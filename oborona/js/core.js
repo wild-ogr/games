@@ -371,7 +371,7 @@ var STAT=(function(){
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
 // STAT_O.S — текущее сохранение: облако подменяет S целиком (cloudMerge), ссылку обновляем там же
-const STAT_O={g:'oborona',gv:'v6.1.1-2521',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S};STAT.init(STAT_O);
+const STAT_O={g:'oborona',gv:'v6.2-122523',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S};STAT.init(STAT_O);
 /* STAT v1.2: настройки сеанса (cfg), прогресс на входе (progress: pl — уровней кампании со звёздами, cn — золото, bt — облако хоть раз отдало сохранение;
    после первого чтения облака, но не позже 2,5 с), баланс золота (bal — в setPills), откуда золото (ern → earn: lvl, ad, gift, chest, buy, quest) */
 function statCfg(){let th='';try{th=window.LOOK&&LOOK.cur?LOOK.cur():(S.th||'');}catch(e){}STAT.cfg({th:th,snd:S.sound?1:0,calm:S.shake?0:1});}
@@ -923,6 +923,11 @@ function adCoins(){return typeof giftGold==='function'?giftGold():40;}
 /* замена награды, которая уже неуместна (бой кончился, окно закрыто): золото по ПОЛНОЙ цене обещанного (n); цены в золоте нет — цена одного ролика adCoins() */
 function adLateCoins(n){n=n>0?Math.round(n):adCoins();adLateC=1;S.gold+=n;ern('ad',n);save();SND.coin();if(typeof setPills==='function')setPills();return Lg('держи золото: +','here is gold: +')+fmtGold(n);}
 function adOther(){return adBusy||interBusy||!!PAUSE.ad||$('ad').classList.contains('on')||document.hidden;}
+/* PROK-2512-v2 adq: каждый настоящий вызов показа рекламы у площадки (наших записей на Android втрое меньше, чем в кабинете). f — int|rew, k — номер вызова за заход, hid — игра уходила в фон,
+   ms — до ответа, r — ok|no|err|to (60 с без ответа)|ph (закрыли страницу). Сам показ и его частоту не меняет */
+let adQN=0;function adQ(f){const q={f:f,k:++adQN,hid:document.hidden?1:0},t0=Date.now();let d=0,t=0;const vis=()=>{if(document.hidden)q.hid=1;},ph=()=>fin('ph');
+  function fin(r){if(d)return;d=1;clearTimeout(t);document.removeEventListener('visibilitychange',vis);window.removeEventListener('pagehide',ph,true);q.ms=Date.now()-t0;q.r=r;try{STAT.ev('adq',q);}catch(e){}}
+  t=setTimeout(()=>fin('to'),60000);document.addEventListener('visibilitychange',vis);window.addEventListener('pagehide',ph,true);return fin;}
 function showRewarded(cb0,onFail0,late0){
   if(adBusy)return;
   if(Date.now()<adCoolT){STAT.ad('rew','hold');toast(Lg('Ролик ещё загружается — подожди несколько секунд','The video is still loading — wait a few seconds'));if(onFail0)onFail0();adDim();return;} // STAT v1.2: нажатие по погасшей (место — от adOn)
@@ -941,11 +946,11 @@ function showRewarded(cb0,onFail0,late0){
   if(PLAT==='vk'&&!VK){if(VK_REAL){STAT.ad('rew','fail','nobridge');toast(AD_FAIL);onFail();}else{STAT.ad('rew','ok','stub');stubAd(cb);}return;}
   if(VK){
     let tries=0;
-    const go=()=>{clearTimeout(adChkT);if(adSt>0){adSt=0;adMark();}adOpen();adWatch(rel);window.vkBridge.send('VKWebAppShowNativeAds',{ad_format:'reward'}).then(r=>{
+    const go=()=>{clearTimeout(adChkT);if(adSt>0){adSt=0;adMark();}adOpen();adWatch(rel);const aq=adQ('rew');window.vkBridge.send('VKWebAppShowNativeAds',{ad_format:'reward'}).then(r=>{aq(r&&r.result?'ok':'no');
         if(st===2){if(r&&r.result)lateOk();else adLateEnd(rec,'fail','late');return;}
         if(st)return;st=1;adUnwatch();adClose();
         if(r&&r.result){stat('ok',tries?'retry':'');adPreload('shown');cb();}else{stat('fail','noresult');toast(AD_FAIL);adPreload('fail');onFail();}
-      },e=>{
+      },e=>{aq('err');
         if(st===2){adLateEnd(rec,'err','late:'+adErrCode(e));return;}
         if(st)return;adUnwatch();
         if(adNoFill(e)&&!tries){tries=1;adWait(1);adPreload('retry');setTimeout(()=>{adWait(0);go();},AD_RETRY_MS);return;} // ролика нет — один тихий повтор; игра остаётся на паузе (adClose — после него)
@@ -986,7 +991,7 @@ function showInterstitial(cb0){if(interBusy)return;interBusy=true;let done=false
   const t=setTimeout(()=>{if(PAUSE.ad)adClose();cb(false,'nofill');},90000);   // площадка не ответила — не держим игрока
   if(PLAT==='vk'&&!VK){if(VK_REAL)cb(false,'nosdk');else stubAd(()=>cb(true,'stub'));return;}
   STAT.adReq('int');
-  if(VK){adOpen();vkSend('VKWebAppShowNativeAds',{ad_format:'interstitial'},60000).then(r=>{adClose();interPre();cb(!(r&&r.result===false));},e=>{adClose();interPre();if(adNoFill(e))cb(false,'nofill');else cb('err',String(adErrCode(e)||'vk'));});return;}
+  if(VK){adOpen();const aq=adQ('int');vkSend('VKWebAppShowNativeAds',{ad_format:'interstitial'},60000).then(r=>{aq(r&&r.result===false?'no':'ok');adClose();interPre();cb(!(r&&r.result===false));},e=>{aq('err');adClose();interPre();if(adNoFill(e))cb(false,'nofill');else cb('err',String(adErrCode(e)||'vk'));});return;}
   if(!ysdk){if(LOCAL)stubAd(()=>cb(true,'stub'));else cb(false,'nosdk');return;}
   try{ysdk.adv.showFullscreenAdv({callbacks:{onOpen:adOpen,onClose:s=>{adClose();cb(s!==false);},onError:()=>{adClose();cb('err','sdk');},onOffline:()=>cb(false,'nofill')}});}catch(e){adClose();cb('err','throw');}}
 /* межэкранная положена (уход с итогов победы), но interReady() не пустил: рано после прошлой межэкранной — gap; после ролика за награду или в первые 5 минут захода — cap;

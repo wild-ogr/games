@@ -141,10 +141,10 @@ try{window.addEventListener('blur',()=>{goBlur=1;});window.addEventListener('foc
 function goOn(){return !SHOT&&nvOn('autogo');}
 function goInit(){G.goT=0;if(!goOn())return;G.goNov=G.tut===1&&!S.wins;G.goT=G.goNov?GO_NOV:GO_T;G.goTap=!(G.wk||G.rule||G.dly);
   if(G.goNov){G.dspd=(G.dspd||1)*GO_SLOW;if(G.waves&&G.waves.length>GO_NW)G.waves=G.waves.slice(0,GO_NW);G.dpause=(G.dpause||1)*GO_NP;}}
-/* PROK-2512 nov2: лесенка 1-2 → 1-4 (Обычный, пока ЭТОТ уровень ни разу не пройден) между первым боем (62 с, нечисть ×0,7) и полной силой.
+/* PROK-2512 nov2: лесенка 1-2 → 1-5 (Обычный, пока ЭТОТ уровень ни разу не пройден) между первым боем (62 с, нечисть ×0,7) и полной силой.
    w — какие волны оставить (последняя, с вожаком, — всегда), hp — здоровье, p — пауза между волнами, go — отсчёт до первой волны, a — с какого прорыва дружина сама тратит лежащие монеты
    уже в первой попытке. Прошёл — повтор прежний, полный; звёзды и награды те же. Подбор — prokachka-2512/oborona-tools/sim.mjs. Выкл.: ?off=nov2 */
-const NOV2={1:{n:7,w:[0,2,3,4,6],hp:.7,p:.7,go:8,a:3},2:{n:8,w:[0,1,2,4,5,7],hp:.75,p:.8,go:10,a:5},3:{n:9,w:[0,1,2,3,5,7,8],hp:.85,p:1,go:12,a:8}};
+const NOV2={1:{n:7,w:[0,2,3,4,6],hp:.7,p:.7,go:8,a:3},2:{n:8,w:[0,1,2,4,5,7],hp:.75,p:.8,go:10,a:5},3:{n:9,w:[0,1,2,3,5,7,8],hp:.85,p:1,go:12,a:8},4:{n:10,w:[0,1,2,3,5,6,8,9],hp:.95,p:1,go:12,a:10}};
 function nov2Init(){G.nov2=0;const q=NOV2[G.li];if(!q||SHOT||!nvOn('nov2')||G.endless||G.wk||G.rule||G.dly||G.ci!==0||(G.dif||'n')!=='n'||G.diff>1||(S.stars||{})['0-'+G.li]||!G.waves||G.waves.length!==q.n)return;
   G.nov2=G.li;G.waves=q.w.map(i=>G.waves[i]);G.hpK*=q.hp;G.dpause=(G.dpause||1)*q.p;if(G.goT>q.go)G.goT=q.go;}
 function goStop(){return typeof ringI!=='undefined'&&ringI>=0||$('modal').classList.contains('on')||goBlur||!G.goTap;}   // отсчёт обычного боя стоит
@@ -290,7 +290,7 @@ function eggD(k){const P=G.map.paths[k.pi];const ok=d=>{const p=pathPos(k.pi,d),
 function kosheyEgg(k){const d=eggD(k);const egg=spawnEnemy('egg',k.pi,d,HP_MUL[G.ci]*(G.endless?Math.pow(1.1,G.wave/2):1));egg.off=0;egg.spd=0;G.egg=egg;
   say(k,Lg('Ха! Я бессмертный!','Ha! I’m deathless!'),2.5);G.banner={title:Lg('Разбей яйцо!','Break the egg!'),sub:Lg('Жми на яйцо пальцем — и заставы помогут','Tap the egg — your outposts will help'),t:0};SND.boss();}
 function leak(e){if(CHX.leak(e))return;   // OB:CH: воришка уносит монеты
-  e.dead=true;G.lives-=e.lives;G.leaks+=e.lives;if(e.fly)G.leakFly=(G.leakFly||0)+e.lives;SND.leak();G.shake=Math.max(G.shake,6);if(e.lead&&G.boss===e)G.boss=null;
+  e.dead=true;G.lives-=e.lives;G.leaks+=e.lives;if(e.fly)G.leakFly=(G.leakFly||0)+e.lives;SND.leak();if(!e.boss&&S.wins<3&&!S.introSeen.leak&&!G.endless)G.lkSay=e.lives;G.shake=Math.max(G.shake,6);if(e.lead&&G.boss===e)G.boss=null;
   addNum(e.x,e.y-30,'−'+e.lives,'#ff5a4a');if(Math.random()<.35)sayAt(e.x,e.y-20,pick(SAY_LEAK));
   if(e.boss){G.leakedBoss={type:e.type,hp:e.hp,max:e.max,pi:e.pi,d:e.d};if(G.boss===e)G.boss=null;
     if(G.wk&&e.type===CH[G.ci].boss){G.wkPct=1-e.hp/e.max;if(G.lives>0){defeat();return;}}}if(e.type==='kosh'&&G.egg){G.egg.dead=true;G.egg=null;}
@@ -413,7 +413,7 @@ function updPools(dt){
 /* ================= чары ================= */
 function spellCd(k){let cd=SPELLS[k].cd;if(k==='thunder'&&forgeN('thunder')>=3)cd-=10;if(k==='cat'&&forgeN('cat')>=3)cd-=15;return cd*(1-.08*(S.village.herb||0))*(G&&G.dcd||1)*(META_HK('SCD',k)||1);}   // OB:DIF G.dcd · OB:SLAVA SCD — множитель перезарядки чар (таланты)
 function castThunder(x,y){const f=forgeN('thunder'),dmg=SPELLS.thunder.dmg*Math.pow(1.35,f)*(1+.1*(S.village.dubl||0))*(G.endless?Math.pow(1.08,G.wave):HP_MUL[G.ci]*.8+.2),r=SPELLS.thunder.r*(f>=2?1.2:1);
-  STAT.move();G.sp.thunder.cd=spellCd('thunder');SND.thunder();G.shake=12;G.spells=(G.spells||0)+1;G.fx.push({k:'thunder',x,y,r,t:0,dur:.6});
+  STAT.move();G.sp.thunder.cd=spellCd('thunder');SND.thunder();G.shake=12;G.spells=(G.spells||0)+1;G.thn=(G.thn||0)+1;G.fx.push({k:'thunder',x,y,r,t:0,dur:.6});
   for(const e of G.en)if(!e.dead&&(e.x-x)**2+(e.y-y)**2<(r+e.r)**2){dmgEnemy(e,dmg,'true');if(!e.dead)e.stunT=Math.max(e.stunT,.5);}}
 function castCat(){STAT.move();const dur=SPELLS.cat.dur+.6*Math.min(2,forgeN('cat'))+.3*(S.village.dubl||0)/* OB:CH: Дуб у Лукоморья */;G.sp.cat.cd=spellCd('cat');SND.purr();G.spells=(G.spells||0)+1;
   for(const e of G.en)if(!e.dead)e.sleepT=Math.max(e.sleepT,e.boss?dur*.35:dur);G.fx.push({k:'cat',t:0,dur:dur});}
@@ -452,7 +452,7 @@ function update(dt){if(!G||G.over)return;G.t+=dt;
   for(const n of G.nums)n.t+=dt;prune(G.nums,n=>n.t<1);
   for(const b of G.bub)b.t+=dt;prune(G.bub,b=>b.t<b.dur&&(!b.e.dead||b.e.fixed));
   if(G.banner){G.banner.t+=dt;if(G.banner.t>(G.banner.wave?1.8:G.banner.key?4.2:3))G.banner=null;}
-  koloTick(dt);advTick(dt);META_HK('FRAME',dt,G); // OB:META1 розетка меты
+  koloTick(dt);advTick(dt);if($('voice').classList.contains('on'))G.cvT=(G.cvT||0)+dt;META_HK('FRAME',dt,G); // OB:META1 розетка меты
   G.shake=Math.max(0,G.shake-dt*30);if(!S.shake)G.shake=0;
   if(!G.over&&G.started&&!G.endless&&G.wave>=G.waves.length&&!G.spawning.length&&!G.en.length)victory();
 }
@@ -470,7 +470,7 @@ function advPick(){const tws=G.tw.filter(Boolean),empty=[];G.map.spots.forEach((
 // страховка самого первого боя (заход 2): пока нет ни одной победы, на 1-1 при каждом новом прорыве дружина сама тратит лежащие монеты —
 // ставит стрельцов на лучшее место или улучшает заставу. Новичок, который поставил одну заставу и смотрит, первый бой не проигрывает.
 // То же на 1-1…1-3 после поражения на этом уровне (повторная попытка).
-// PROK-2512 (флаг nov2): помощь не пропадает разом после 1-1 — на лесенке 1-2…1-4 дружина помогает и в первой попытке, но не сразу: с NOV2.a-го прорыва
+// PROK-2512 (флаг nov2): помощь не пропадает разом после 1-1 — на лесенке 1-2…1-5 дружина помогает и в первой попытке, но не сразу: с NOV2.a-го прорыва
 function novAutoOn(){if(G.nov2&&G.leaks>=NOV2[G.nov2].a)return true;if(G.ci||G.li>2)return false;return G.li===0&&!S.wins||!!(S.lose&&S.lose[G.ci+'-'+G.li]);}
 // не отнимать у того, кто сам строит (копит на пушкарей): кольцо открыто или игрок тратил монеты сам за последние NOV_OWN с — дружина ждёт (прорыв не забыт, поможет позже). G.ownT — последняя трата самого игрока
 const NOV_OWN=15;
@@ -685,7 +685,7 @@ function render(){if(!G||!bgCv)return;const c=ctx;
 function nvTick(){if(SHOT||!nvOn('newbhand')||typeof ringI!=='undefined'&&ringI>=0||$('modal').classList.contains('on'))return;
   if(G.t-(G.nvTap||0)<6&&G.t<15)return;const i=tutSpot();if(G.tw[i]||!tryBuild(i,'arch'))return;
   G.nvF=1;G.adv=null;G.advCd=.5;if(typeof HUDC!=='undefined')HUDC.tut2=1;try{STAT.ev('tut',{s:5});}catch(e){}
-  voice(Lg('Гляди, как надо! Стрельцы уже на месте. Теперь ты: ткни в место, куда показывает палец, — поставь ещё одну заставу.','Watch how it’s done! The archers are in place. Now you: tap the spot the finger points at and build one more outpost.'),VOEV(),'voevoda',12);}
+  voice(Lg('Вот так! Теперь ты — ткни, где палец.','Like that! Now you — tap where the finger is.'),VOEV(),'voevoda',8,1);}
 function nvDraw(){if(!nvOn('newbhand'))return;
   if(typeof ringI!=='undefined'&&ringI>=0){const b=G.tut===1&&document.querySelector('.rbt[data-id="b_arch"]');if(!b)return;const r=b.getBoundingClientRect(),c=ctx,q=(G.t*1.25)%1,dn=q<.35?q/.35:q<.55?1:Math.max(0,1-(q-.55)/.45);
     c.setTransform(VIEW.dpr,0,0,VIEW.dpr,0,0);c.textAlign='center';c.textBaseline='middle';c.font='42px sans-serif';c.fillStyle='#fff';if(r.top>VIEW.top+56)c.fillText('👇',r.left+r.width*.5,r.top-26+dn*10);else c.fillText('👉',r.left-26+dn*10,r.top+r.height*.45);return;}   // кольцо открыто — палец на «Стрельцов» (сверху, у края — слева)
@@ -762,7 +762,8 @@ function drawBubble(b){const c=ctx,e=b.e,x=e.x,y=e.y-(e.r||10)*2.6-(e.fly?18:0)-
 // поверх карты: полоса босса, баннер волны, индикатор следующей волны
 /* OB-FIX 15.10: плашка «Волна 2 из 4 · следующая через 3 с» и кружки волн — только в первом бою новичка (G.goNov), между баннерами волн */
 function goNovPill(c,W){const n=waveCount(),k=Math.min(G.wave,n),nx=G.nextT>0?Math.ceil(G.nextT):0,
-    txt=Lg('Волна '+k+' из '+n,'Wave '+k+' of '+n)+(nx?Lg(' · следующая через '+nx+' с',' · next in '+nx+' s'):k>=n?Lg(' · последняя!',' · final!'):''),y=VIEW.top+24;
+    lf=k>=n&&!nx&&nvOn('vstrip')?G.en.filter(e=>!e.dead).length+G.spawning.reduce((a,s)=>a+Math.max(0,s.n),0):0,
+    txt=lf?Lg('Осталось '+lf+' — и победа!',lf+' left — and victory!'):Lg('Волна '+k+' из '+n,'Wave '+k+' of '+n)+(nx?Lg(' · следующая через '+nx+' с',' · next in '+nx+' s'):k>=n?Lg(' · последняя!',' · final!'):''),y=VIEW.top+24;
   c.font=cvF(800,CVL?15:14);c.textAlign='center';c.textBaseline='middle';const dw=n*12,w=Math.min(W-24,c.measureText(txt).width+dw+40),x0=(W-w)/2;
   if(CVL){c.fillStyle=CVL.ban1;rr(c,x0,y-15,w,30,14);c.fill();c.strokeStyle=CVL.ban2;c.lineWidth=2;c.stroke();c.fillStyle=CVL.banE;}else{c.fillStyle='rgba(20,10,30,.72)';rr(c,x0,y-14,w,28,14);c.fill();c.fillStyle='#ffe7a0';}
   const fc=c.fillStyle;for(let i=0;i<n;i++){c.beginPath();c.arc(x0+16+i*12,y,4.2,0,TAU);if(i<k){c.fillStyle=fc;c.fill();}else{c.strokeStyle=fc;c.lineWidth=1.5;c.stroke();}}

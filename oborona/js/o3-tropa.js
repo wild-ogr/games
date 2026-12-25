@@ -305,6 +305,9 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
   function news(m){var c=[m.querySelector('.soc-o'),m.querySelector('.ob2win'),m.querySelector('.difup'),m.querySelector('p.sub[data-fit="1"]'),m.querySelector('.o3wall')];
     var keep=null;for(var i=0;i<c.length;i++){if(c[i]&&!keep&&c[i].offsetHeight!==0)keep=c[i];else if(c[i]&&c[i]!==keep)hide(c[i]);}
     return keep;}
+  /* PROK-2512-v2 win1: самая первая победа (1-1) учит одному — за что звёзды; других новостей в этом окне нет, шутка мелко и прячется первой */
+  function win1(g){if(!nvOn('win1')||g.o3w0||g.ci!==CH_ORDER[0]||g.li!==0||(g.dif||'n')!=='n')return '';var n=g.leaks|0,s=starsFor();
+    return s<3?Lg('Прорвалось '+n+'. Поставь вторую заставу сразу — будет три звезды.',n+' got through. Build a second outpost right away — that’s three stars.'):n?Lg('Почти никто не прошёл — три звезды!','Almost nobody got through — three stars!'):Lg('Никто не прошёл — три звезды!','Nobody got through — three stars!');}
   function tidy(G0,win){var m=$('mBody');if(!m||!G0||G0.endless||G0.wk||G0.dly||G0.rule)return;var k=m.getAttribute('data-w');if(k!==(win?'win':'lose'))return;
     if(m.querySelector('.o3res'))return;m.classList.add('o3res');
     // o3:QA fitModal на низком экране (360×640) уже спрятал строки data-fit (в т. ч. выбор богатыря) — вернуть до отбора новости, иначе news() их выкинет навсегда
@@ -312,7 +315,7 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
     var ch=[].slice.call(m.children),btns=m.querySelector('.btns.stick')||m.querySelector('.btns');
     if(win){
       var sub=m.querySelector('p.sub[data-fit="4"]'),w=null;try{if(typeof O3T!=='undefined'&&O3T.win)w=O3T.win(G0);}catch(e){O3.err('o3T.win',e);}
-      if(sub){var h=sayH(w&&w.face,w&&w.who,w&&w.txt?esc(w.txt):sub.innerHTML);sub.insertAdjacentHTML('afterend',h);hide(sub);}
+      if(sub){var l1=win1(G0),h=sayH(w&&w.face,w&&w.who,l1?'<span class="o3why">'+l1+'</span>'+(w&&w.txt?'<small class="o3joke">'+esc(w.txt)+'</small>':''):w&&w.txt?esc(w.txt):sub.innerHTML);sub.insertAdjacentHTML('afterend',h);hide(sub);}
       var tr=m.querySelector('.treasury');
       // «Частокол» после первой победы — тоже кандидат в новость
       ch.forEach(function(e){if(e.classList&&e.classList.contains('goal')&&!e.classList.contains('ob2win')&&!e.classList.contains('metaln')&&!e.classList.contains('dzpv')&&/Частокол|Palisade/.test(e.textContent)&&!/Дальше|Next/.test(e.textContent))e.classList.add('o3wall');});
@@ -337,7 +340,7 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
         else if(e.tagName==='P'&&e.classList.contains('sub')&&e!==s0)hide(e);   // «вернули ⏩» — мелочь
         else if(e.tagName==='DIV'&&!e.className)hide(e);});
     }
-    news(m);
+    if(win&&win1(G0))[].forEach.call(m.querySelectorAll('.ob2win,.difup,p.sub[data-fit="1"],.o3wall'),hide);else news(m);
     if(typeof fitModal==='function')fitModal();
     // o3:FIX низкий экран (360×640): выбор богатыря не должен уходить под липкое «Дальше» — переносим его выше награды (сразу под Потапа)
     if(win&&m.scrollHeight>m.clientHeight+1){var hb=m.querySelector('[data-o3h]'),row=hb;while(row&&row.parentNode!==m)row=row.parentNode;
@@ -347,8 +350,21 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
     if(m.scrollHeight>m.clientHeight+1){[].forEach.call(m.querySelectorAll('.o3meta'),hide);}
     if(!win&&m.scrollHeight>m.clientHeight+1)hide(m.querySelector('.o3joke'));   // не влезло — первой уходит шутка, совет остаётся
     // PROK-2512: первые три победы на низком экране — награда важнее шутки и «Завтра» важнее (раньше «+100 золотых» уходило под липкую кнопку «Дальше»)
-    if(win&&(S.wins|0)<=3){var nw2=m.querySelector('.ob2win:not(.o3x)');if(m.scrollHeight>m.clientHeight+1||nw2&&!nw2.offsetHeight){hide(m.querySelector('.o3say'));if(typeof fitModal==='function')fitModal();}}}
+    if(win&&((S.wins|0)<=3||m.querySelector('[data-o3h],#nbWin,.o3nxt'))){var nw2=m.querySelector('.ob2win:not(.o3x)');if(m.scrollHeight>m.clientHeight+1&&win1(G0))hide(m.querySelector('.o3joke'));if(m.scrollHeight>m.clientHeight+1||nw2&&!nw2.offsetHeight){hide(m.querySelector('.o3say'));if(typeof fitModal==='function')fitModal();}}}
   O3R.tidy=tidy;
+  /* PROK-2512-v2 next (?off=next): прошёл землю — видно, куда дальше; последняя земля — «Поход окончен» с тремя дорогами вместо тоста на секунду */
+  OB2.reg('next',{s:'PROK',t:'Куда дальше: после земли, конец похода, крупная кнопка «В бой»'});
+  function starsAll(){var n=0,m=0;CH_ORDER.forEach(function(c){for(var l=0;l<chLvN(c);l++){m+=3;n+=(S.stars||{})[lvKey(c,l)]|0;}});return n+Lg(' из ',' of ')+m;}
+  function nextSlot(g,win){if(!win||!g||g.li!==5||g.endless||g.wk||g.dly||g.rule||(g.dif||'n')!=='n')return null;var c=g.ci,nx=chNext(c);
+    if(c===CH_FIN&&!(g.slPrev>0)){var hc=null;for(var i=0;i<CH_ORDER.length;i++)if(difOpen(CH_ORDER[i],'s')&&!difWon(CH_ORDER[i],'s')){hc=CH_ORDER[i];break;}
+      var b=function(id,t){return '<button class="btn ghost" id="'+id+'" style="flex:1 1 0;min-width:0;min-height:52px;padding:4px 3px;margin:0 2px;font-size:16px;line-height:1.1;white-space:normal">'+t+'</button>';};
+      return {h:'<div class="o3nxt" style="text-align:center"><b>'+Lg('Поход окончен, воевода! ★ ','The trek is over, commander! ★ ')+starsAll()+'</b><div style="display:flex;margin:6px -4px 0">'+(hc!=null?b('nxH',Lg('⚔ Пройти Сложный','⚔ Play Hard')):'')+(dlyOpen()?b('nxD',Lg('🏰 Застава дня','🏰 Outpost of the day')):'')+(typeof O3TR!=='undefined'&&O3TR.open()?b('nxT',Lg('☠ Тропа Кощея','☠ Koschei’s Trail')):'')+'</div></div>',
+        bind:function(d){d.removeAttribute('data-fit');var up=$('rUp');if(up&&hc!=null)up.style.display='none';
+          var go=function(id,k,f){var e=d.querySelector('#'+id);if(e)e.onclick=function(){try{STAT.ev('o3',{a:'next',k:k});}catch(x){}afterAd(true,function(){TMR.go(f);});};};
+          go('nxH','hard',function(){difSet(hc,'s','res');mapSel=hc;toMenu('Map');nxIntro(hc,0);});go('nxD','dly',function(){toMenu('Siege');dlyStart();});go('nxT','tropa',function(){toMenu('Map');O3TR.go(0);});}};}
+    if(nx==null||(S.stars||{})[lvKey(nx,0)])return null;var u=unlockAt(nx,0);
+    return {h:'<span class="o3nxt">🌳 '+Lg('Дальше — ','Next — ')+'<b>'+CH[nx].name+'</b>'+(u.length?': '+u.join(', '):'')+'</span>',bind:function(d){d.removeAttribute('data-fit');d.style.margin='6px 0';d.style.padding='7px 12px';}};}
+  OB2.slot('win','next',nextSlot,95);
   // после всех вставок в окно (META WIN, «Передышка» обёрткой onBattleEnd, письмо воеводе) — следующим тиком
   META_MODS.push({id:'o3res',WIN:function(G0,win){setTimeout(function(){try{tidy(G0,win);}catch(e){O3.err('res',e);}},0);}});
   var css='.o3x{display:none!important}.o3res .o3say{margin:6px 0 8px}.o3res .treasury .o3x2{display:block;margin:8px auto 0;min-height:48px;font-size:16px;padding:6px 14px;width:auto;max-width:100%;white-space:normal}'+
@@ -387,6 +403,7 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
   function head(){var h=$('chHead'),card=h&&h.querySelector('.chh')||($('chCard')&&$('chCard').querySelector('.card'));if(!card||card.querySelector('.o3pot'))return;
     try{var c=mapSel,dm=difOf(c),nl=difNextLv(c,dm),sp=card.querySelector('.row .t span');if(sp&&CH[c]&&CH[c].levels[nl])sp.textContent=Lg('Уровень ','Level ')+(nl===5?'☠':nl===6?'🔥':(nl+1))+' · '+CH[c].levels[nl];
       var pb=$('playNext');if(pb)pb.innerHTML=swordImg()+Lg('В бой','To battle')+(dm!=='n'?' '+difIcon(dm):'');}catch(e){}
+    if(nvOn('next')&&S.wins>0&&S.wins<=5&&pb&&!G)try{var rw=card.querySelector('.row'),lv=CH[mapSel].levels[difNextLv(mapSel,difOf(mapSel))];if(rw&&pb.parentNode===rw){pb.innerHTML=swordImg()+Lg('В бой · ','To battle · ')+lv;pb.style.cssText='display:block;width:100%;min-height:52px;font-size:18px;margin-top:8px';rw.parentNode.insertBefore(pb,rw.nextSibling);}}catch(e){O3.err('next',e);}
     if(!S.wins)return;var w=mapLine();var d=document.createElement('div');d.className='o3pot';
     d.innerHTML='<img src="'+ic(w.face||'voevoda',64)+'" alt=""><span>'+esc(w.txt)+'</span>';var row=card.querySelector('.row');if(row)row.parentNode.insertBefore(d,row);else card.insertBefore(d,card.firstChild);}
   // полоса «Сегодня»: ≤4 кнопки — клики уходят в настоящие фишки (их обработчики и логика модулей)
@@ -394,14 +411,14 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
     var cs=[].slice.call(td.querySelectorAll('[data-td]'));if(!S.wins||!cs.length){if(st)st.remove();return;}
     if(!st){st=document.createElement('div');st.id='o3td';td.parentNode.insertBefore(st,td);}
     var by={};cs.forEach(function(b){by[b.getAttribute('data-td')]=b;});
-    var pick=[],ids=['dly',by.tropa?'tropa':by.dzr?'dzr':by.dch?'dch':'wk'];/* o3:FIX «Наказы» — в «ещё ›» (красная точка на «ещё», ≤12 мест на Карте) */ids.forEach(function(k){if(by[k]&&pick.length<3)pick.push(by[k]);});
+    var pick=[],ids=[nvOn('auto')&&(S.wins|0)>=3?'dq':'',by.newb7?'newb7':'','dly',by.newb7?'':by.tropa?'tropa':by.dzr?'dzr':by.dch?'dch':'wk'];/* o3:FIX «Наказы» — в «ещё ›» (красная точка на «ещё», ≤12 мест на Карте) */ids.forEach(function(k){if(by[k]&&pick.length<3)pick.push(by[k]);});
     var rest=cs.filter(function(b){return pick.indexOf(b)<0;}),hot=rest.some(function(b){return b.classList.contains('hot');})||!!document.querySelector('#tabMap .letbar.hot');
     var h='';pick.forEach(function(b,i){h+='<button class="chip o3c'+(b.classList.contains('hot')?' hot':'')+'" data-o3="'+i+'">'+esc(b.textContent.split(':')[0])+'</button>';});
     h+='<button class="chip o3c o3m'+(hot&&!open?' hot':'')+'" data-o3="m">'+(open?Lg('скрыть ▴','hide ▴'):Lg('ещё ›','more ›'))+'</button>';
     st.innerHTML=h;st.style.gridTemplateColumns='repeat('+(pick.length+1)+',minmax(0,1fr))';   // o3:FIX кнопок 2–3
     [].forEach.call(st.querySelectorAll('[data-o3]'),function(e){e.onclick=function(){var k=e.getAttribute('data-o3');
       if(k==='m'){SND.click();toggle(!open);return;}var b=pick[+k];if(!b)return;
-      if(b.getAttribute('data-td')==='dq'){SND.click();toggle(true);var q=$('nkzBoard')||$('dqBox');if(q)setTimeout(function(){q.scrollIntoView({block:'start',behavior:'smooth'});},30);return;}
+      if(b.getAttribute('data-td')==='dq'){SND.click();try{if(nvOn('auto')&&window.NKZ&&NKZ.o()&&NKZ.chestReady(NKZ.o())){NKZ.chestOpen();return;}}catch(x){O3.err('chest',x);}toggle(true);var q=$('nkzBoard')||$('dqBox');if(q)setTimeout(function(){q.scrollIntoView({block:'start',behavior:'smooth'});},30);return;}
       b.click();};});}
   // раскрывашка «ещё»: всё прочее с Карты
   function more(){var tab=$('tabMap');if(!tab)return null;var mo=$('o3more');if(!mo){mo=document.createElement('div');mo.id='o3more';var st=$('o3td');if(st&&st.nextSibling)tab.insertBefore(mo,st.nextSibling);else tab.appendChild(mo);}
@@ -425,10 +442,10 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
     m.onclick=function(){try{SND.click();}catch(e){}lairOpen[c]=1;b5.classList.remove('o3x');b6.classList.remove('o3x');m.remove();};}
   function tidy(){try{if(typeof G!=='undefined'&&G)return;strip();more();head();locks();lair();}catch(e){O3.err('map',e);}}
   O3R.mapTidy=tidy;
-  // Кузница: сверху одна строка «Дружина N/8» (долгая цель PLAN §1; Илья не входит) — только когда богатырь включён и есть O3H (П1)
+  // Кузница: сверху одна строка «Дружина N из 3» (долгая цель PLAN §1; Илья не входит) — только когда богатырь включён и есть O3H (П1)
   function druzh(){try{if(!O3.on('hero')||typeof O3H==='undefined'||!O3H.list)return;var el=$('tabForge');if(!el||el.querySelector('.o3dr'))return;
     var L=O3H.list()||[];if(!L.length)return;var a=L.map(function(id){var x=O3H.stats?O3H.stats(id).xp|0:0;return esc(O3H.name(id))+(x?' — '+x+' '+Lg(plural(x,'бой','боя','боёв'),x===1?'battle':'battles'):'');});
-    var d=document.createElement('div');d.className='card o3dr';d.innerHTML='<b>'+Lg('🛡 Дружина ','🛡 Druzhina ')+L.length+'/8</b><span>'+a.join(' · ')+'</span>';el.insertBefore(d,el.firstChild);}catch(e){O3.err('druzh',e);}}
+    var d=document.createElement('div');d.className='card o3dr';d.innerHTML='<b>'+Lg('🛡 Дружина ','🛡 Druzhina ')+L.length+Lg(' из 3',' of 3')+'</b><span>'+a.join(' · ')+'</span>';el.insertBefore(d,el.firstChild);}catch(e){O3.err('druzh',e);}}
   (function(){var f=window.renderForge;if(typeof f==='function'&&!f.o3){var w=function(){var r=f.apply(this,arguments);druzh();return r;};w.o3=1;window.renderForge=w;}})();
   function wrap(name){var f=window[name];if(typeof f!=='function'||f.o3)return;var w=function(){var r=f.apply(this,arguments);tidy();return r;};w.o3=1;window[name]=w;}
   wrap('renderMap');wrap('renderChCard');
@@ -464,7 +481,10 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
       var top=null,n=0;for(var k in (y.l||{}))if(y.l[k]>n){n=y.l[k];top=k;}var nm=top&&enN(top);if(nm)a.push(Lg('прорывались больше всех: ','broke through most: ')+nm);}
     try{if(O3.on('hero')&&typeof O3H!=='undefined'&&O3H.cur){var h=O3H.cur(),x=O3H.stats(h).xp|0;if(x)a.push(O3H.name(h)+' — '+x+' '+Lg(plural(x,'бой','боя','боёв'),x===1?'battle':'battles'));}}catch(e){}
     if(!a.length)return '';return '<b>'+Lg('Вчера: ','Yesterday: ')+'</b>'+esc(a.join(' · '));}
-  function tLine(){var a=[];try{if(typeof O3TR!=='undefined'&&O3TR.open()&&O3.newsOk('tropa'))a.push(Lg('Тропа Кощея','Koschei’s Trail'));}catch(e){}
+  function nxName(){for(var i=0;i<CH_ORDER.length;i++)for(var l=0;l<6;l++)if(!(S.stars||{})[lvKey(CH_ORDER[i],l)])return CH[CH_ORDER[i]].levels[l];return '';}
+  function tLine(){var a=[];try{var nb=nvOn('nb7v')&&typeof LET!=='undefined'&&LET.nb?LET.nb():null;if(nb)a.push(nb.rd?Lg('свиток '+nb.k+' из 7 — открой на Карте','scroll '+nb.k+' of 7 — open it on the Map'):Lg('свиток '+nb.k+' из 7 — после первого боя','scroll '+nb.k+' of 7 — after your first battle'));}catch(e){}
+    if(nvOn('next')&&(S.wins|0)>0&&(S.wins|0)<=5){var nn=nxName();if(!a.length&&nn)a.push(Lg('бой «'+nn+'»','battle “'+nn+'”'));if(a.length)return '<b>'+Lg('Сегодня: ','Today: ')+'</b>'+esc(a.join(' · '));}
+    try{if(typeof O3TR!=='undefined'&&O3TR.open()&&O3.newsOk('tropa'))a.push(Lg('Тропа Кощея','Koschei’s Trail'));}catch(e){}
     try{var L=document.querySelectorAll('#tdBox [data-td].hot');for(var i=0;i<L.length&&a.length<2;i++){var k=L[i].getAttribute('data-td');if(/^(dly|dzr|dch|wk|tropa)$/.test(k))a.push(L[i].textContent.replace(/^[^\wА-яЁё]+/,'').trim());}}catch(e){}
     if(!a.length)a.push(Lg('новый уровень ждёт','a new level awaits'));return '<b>'+Lg('Сегодня: ','Today: ')+'</b>'+esc(a.join(' · '));}
   function voice(m){var id='n_1';if(m.querySelector('#letKz'))id='o_afk';else if(/Баюн|Bayun/.test(m.textContent))id='o_bay';else if(m.querySelector('[data-lt=tour]'))id='o_rat';

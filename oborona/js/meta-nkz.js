@@ -478,16 +478,35 @@ function doClaim(i,from){var r=claim(i,from);if(!r){rerender();return null;}SND.
   toast(msg);if(r.badge)setTimeout(function(){toast(Lg('Значок недели: «'+r.badge.b+'»!','Weekly badge: “'+r.badge.be+'”!'));},1800);
   rerender();if(r.chain){if(from==='win')pend=r.chain;else openChain(r.chain);}return r;}
 var pend=null;
+/* PROK-2512-v2 auto (?off=auto): заработанное выдаётся само. С 3-й победы после любого боя готовые наказы (≤3 за бой) и награды Славы — сразу, показ — мелкой строкой в плашке награды (не новость).
+   Дважды не выдать: claim() снимает наказ с доски, famClaim() двигает s.cl; ещё и счётчик на бой G.nkA (после «ещё попытки» продолжается, а не начинается заново). */
+function autoOn(){return ONN&&nvOn('auto');}
+// облако ещё не прочитано или не сведено: сами ничего не выдаём — на втором устройстве те же наказы могли быть уже оплачены, а слияние прибавит золото, полученное до облака.
+// Облако не ответило вовсе — забирают рукой на доске, как в v6.1.1. Долг помнит o.au=0: выплатит autoOld, как только облако придёт (или в другой заход)
+function clWait(){try{return !!cloudPending||(!!ysdk||VK_REAL)&&!cloudLoaded;}catch(e){return false;}}
+function autoClaim(max,from){var o=O(),r={n:0,g:0,sl:0,tr:0};if(!o)return r;for(var i=0;i<3&&r.n<max;i++){var s=o.s[i];if(!s||s.p<s.g)continue;var x=claim(i,from);if(!x)continue;r.n++;r.g+=x.g;r.sl+=x.sl||0;if(x.cap)r.tr++;if(x.chain){r.g+=x.chain.g||0;pend=x.chain;}}return r;}
+function autoEnd(G,win){try{if(!autoOn()||!G||(S.wins|0)+(win?1:0)<3)return;var o=O();if(clWait()){if(o)o.au=0;return;}var T=G.nkT||(G.nkT={n:0,g:0,fam:[]});G.nkA=G.nkA|0;
+  if(o){o.au=1;ensure(o);var r=autoClaim(3-G.nkA,'auto');G.nkA+=r.n;T.n+=r.n;T.g+=r.g;T.tr=(T.tr|0)+r.tr;}
+  if(typeof SL==='function'&&typeof famReady==='function'){var s=SL();if(s&&famReady(s)){var l=slLv(s.x).l;for(var i=s.cl+1;i<=l;i++){var w=famRw(i);if(w)T.fam.push([i,rwText(w)]);}famClaim();}}}catch(e){err('auto',e);}}
+function autoHtml(T){var a=[];if(T.n)a.push('📜 '+Lg(T.n>1?'Наказы: ':'Наказ: ',T.n>1?'Orders: ':'Order: ')+([T.g?'+'+fmtNum(T.g):'',T.tr?Lg('трофей','trophy')+(T.tr>1?' ×'+T.tr:''):''].filter(Boolean).join(Lg(' и ',' and '))||Lg('готово','done')));if(T.fam.length){var f=T.fam[T.fam.length-1];a.push('⭐ '+Lg('Слава ','Fame ')+f[0]+': '+f[1]);}return a.join(' · ');}
+function autoWin(G,win){try{var T=G&&G.nkT;if(!T||!T.n&&!T.fam.length)return;var m=$('mBody'),b=m&&(m.querySelector('.treasury')||m.querySelector('.prog'));if(!b||b.querySelector('.nkA'))return;css();
+  var d=document.createElement('div');d.className='note o3meta nkA';d.style.cssText='font-size:15px;margin-top:4px';d.innerHTML=autoHtml(T);b.appendChild(d);if(m.scrollHeight>m.clientHeight+1&&typeof fitModal==='function'){fitModal();if(m.scrollHeight>m.clientHeight+1)d.remove();}}catch(e){err('autoWin',e);}}
+// первый вход после обновления: на доске лежат старые готовые наказы — рассчитаться один раз (метка o.au; 0 — долг за бой, который кончился до облака)
+var owT=0;
+function autoOld(o){try{if(!autoOn()||o.au||(S.wins|0)<3)return;
+  if(clWait()){if(!owT)owT=setTimeout(function(){owT=0;var q=O();if(!q||inG()||!document.getElementById('nkzBoard'))return;autoOld(q);if(q.au)rerender();},3000);return;}
+  var owe=o.au===0,fm=0;o.au=1;refresh(1);var r=autoClaim(3,'auto');if(owe&&typeof famClaim==='function')fm=famClaim();
+  if(r.n||fm){save();setTimeout(function(){toast(!r.n?Lg('Награды Славы получены: ','Fame rewards received: ')+fm:(owe?Lg('Потап рассчитался за наказы: ','Potap paid up for the orders: '):Lg('Потап рассчитался за старые наказы: ','Potap paid up for the old orders: '))+(r.g?'+'+fmtGold(r.g):'⭐ +'+r.sl));try{setPills();}catch(e){}},900);}}catch(e){err('autoOld',e);}}
 function rerender(){try{if(inG())return;var el=document.getElementById('nkzBoard');if(el){var o=O();if(o){refresh(1);el.innerHTML=boardHTML(o);}}if(typeof renderToday==='function'&&$('tdBox'))renderToday();setPills();}catch(e){err('re',e);}}
-function mapSlot(el){var o=O();if(!o||!S.wins)return;refresh(1);if(pend){var pc=pend;pend=null;setTimeout(function(){if(!inG()&&!$('modal').classList.contains('on'))openChain(pc);else pend=pc;},400);}css();var d=document.createElement('div');d.id='nkzBoard';d.className='nkzb';d.innerHTML=boardHTML(o);bindBoard(d);
+function mapSlot(el){var o=O();if(!o||!S.wins)return;refresh(1);autoOld(o);if(pend){var pc=pend;pend=null;setTimeout(function(){if(!inG()&&!$('modal').classList.contains('on'))openChain(pc);else pend=pc;},400);}css();var d=document.createElement('div');d.id='nkzBoard';d.className='nkzb';d.innerHTML=boardHTML(o);bindBoard(d);
   var side=window.innerWidth>=880&&el.querySelector('.mapside'),td=el.querySelector('#tdBox');
   if(side)side.insertBefore(d,side.firstChild);else if(td&&td.parentNode)td.parentNode.insertBefore(d,td.nextSibling);else el.insertBefore(d,el.firstChild);
   var gl=el.querySelector('#glBox');if(!side&&gl&&d.nextSibling!==gl&&gl.parentNode===d.parentNode)d.parentNode.insertBefore(d,gl);}
 function hot(){var o=O();if(!o||!S.wins)return false;refresh(1);for(var i=0;i<3;i++)if(o.s[i]&&o.s[i].p>=o.s[i].g)return true;return chestReady(o);}
-function todaySlot(a){var o=O();if(!o)return;for(var i=0;i<a.length;i++)if(a[i].id==='dq'){a[i].t=Lg('📜 Наказы ','📜 Orders ')+Math.min(3,o.dn)+'/3';a[i].hot=hot();
+function todaySlot(a){var o=O();if(!o)return;for(var i=0;i<a.length;i++)if(a[i].id==='dq'){a[i].t=Lg('📜 Наказы ','📜 Orders ')+Math.min(3,o.dn)+'/3';a[i].hot=hot();if(autoOn()&&chestReady(o))a[i].t=Lg('🎁 Сундук дня','🎁 Daily chest');
   a[i].fn=function(){var b=document.getElementById('nkzBoard');if(b)b.scrollIntoView({block:'center',behavior:'smooth'});};}}
 function winSlot(G,win){var o=O();if(!o||!S.wins)return null;refresh(1);var best=-1,bv=-1;
-  for(var i=0;i<3;i++){var s=o.s[i];if(!s)continue;var v=s.p>=s.g?2:s.p/s.g;if(v>bv){bv=v;best=i;}}if(best<0)return null;var s2=o.s[best],w=sWho(s2,o);
+  for(var i=0;i<3;i++){var s=o.s[i];if(!s||autoOn()&&s.p>=s.g)continue;var v=s.p>=s.g?2:s.p/s.g;if(v>bv){bv=v;best=i;}}if(best<0)return null;var s2=o.s[best],w=sWho(s2,o);
   if(bv>=2)return {h:'<span>📜 '+Lg('Наказ выполнен: ','Order done: ')+sTxt(s2)+'</span> <button class="btn gold" id="nkzWin" style="padding:6px 14px;min-height:44px">'+Lg('Забрать +','Collect +')+fmtNum(goldFor(s2))+'</button>',
     bind:function(d){d.setAttribute('data-fit','6');var b=d.querySelector('#nkzWin');if(b)b.onclick=function(){SND.click();var r=doClaim(best,'win');d.innerHTML='📜 '+(r?'+'+fmtGold(r.g)+' · '+Lg('новый наказ: ','new order: ')+sTxt(O().s[best]):'');if(typeof fitModal==='function')fitModal();};}};
   if(bv<=0)return null;var left=s2.g-Math.floor(s2.p);
@@ -507,7 +526,7 @@ function wrap(name,mk2){var f=window[name];if(typeof f!=='function')return;windo
 function hooks(){
   if(ONN){
     OB2.on('end',onEnd,'nakaz');
-    if(typeof META_MODS!=='undefined')META_MODS.push({id:'nkz',KILL:function(e,src){if(!OB2.off('nakaz'))onKill(e,src);},DRAW:function(c,G){if(!OB2.off('nakaz'))onDraw(c,G);}});
+    if(typeof META_MODS!=='undefined')META_MODS.push({id:'nkz',END:autoEnd,WIN:autoWin,KILL:function(e,src){if(!OB2.off('nakaz'))onKill(e,src);},DRAW:function(c,G){if(!OB2.off('nakaz'))onDraw(c,G);}});
     OB2.slot('map','nakaz',mapSlot,50);OB2.slot('today','nakaz',todaySlot,50);OB2.slot('win','nakaz',winSlot,60);OB2.slot('vil','nakaz',vilSlot,10);
     wrap('dqClaimable',function(f){return function(){return O()?hot():f.apply(this,arguments);};});
     wrap('dqNote',function(f){return function(){return O()?'':f.apply(this,arguments);};});
@@ -538,6 +557,6 @@ function migrate(o){if(o.mg)return;o.mg=1;o.tu=(S.wins|0)<3?1:0;try{var D=S.dq;i
   if(add2)setTimeout(function(){toast(Lg('Задания дня теперь — наказы. Выполненное засчитано: +','Daily quests are now orders. Done ones are counted: +')+fmtGold(add2));},1500);}}catch(e){err('mig',e);}}
 function boot(){try{hooks();var o=O();if(o){fix(o);migrate(o);ensure(o);quiet=1;refresh();quiet=0;}
   if(!inG()&&typeof curTab!=='undefined'&&curTab==='Map'&&$('tabMap'))renderMap();else if(!inG())try{setPills();}catch(e){}}catch(e){err('boot',e);}}
-return {boot:boot,merge:merge,fix:fix,add:add,claim:claim,refresh:refresh,o:O,wk:wkNow,wkend:wkend,wkIdx:wkIdx,TP:TP,TL:TL,HER:HER,AM:AM,gen:gen,ensure:ensure,capG:capG,U:U,amN:amN,chestReady:chestReady,
+return {boot:boot,merge:merge,fix:fix,add:add,claim:claim,refresh:refresh,o:O,wk:wkNow,wkend:wkend,wkIdx:wkIdx,TP:TP,TL:TL,HER:HER,AM:AM,gen:gen,ensure:ensure,capG:capG,U:U,amN:amN,chestReady:chestReady,chestOpen:chestOpen,autoOn:autoOn,
   _sim:{onEnd:onEnd,put:put,day:day,doClaim:doClaim,swap:swap}};
 })();

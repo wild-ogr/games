@@ -52,8 +52,16 @@ META_MODS.push({id:'let',WIN(g){try{if(!LON()||!cr||cr.G!==g||cr.shown||!cr.r)re
   tr.insertAdjacentHTML('beforeend','<br><span class="note letwin">'+Lg('📅 День '+r.d+' засчитан: +','📅 Day '+r.d+' counted: +')+fmtNum(r.g)+(r.nap?Lg(' · 😺 Баюн простил пропуск',' · 😺 Bayun forgave a missed day'):'')+'</span>');
   if(typeof fitModal==='function')fitModal();}catch(e){console.warn('let win',e);}}});
 // гнездо 'win' (одна строка на окно, у кого выше prio): «свиток новичка ждёт на карте» — только в день, когда он открылся
-OB2.slot('win','newb7',(g)=>{if(!cr||cr.G!==g||!cr.sc)return null;
-  return {h:Lg('📜 Свиток '+nbNext()+' из 7 от воеводы Потапа ждёт на «Карте»','📜 Scroll '+nbNext()+' of 7 from Commander Potap is waiting on the “Map”')};},20);
+/* PROK-2512-v2 nb7v: свиток виден и открывается прямо в окне победы (с 4-й победы или не в первый день), второго окна нет. Выкл.: ?off=nb7v — прежняя строка «ждёт на Карте» */
+const NBV=()=>NON()&&nvOn('nb7v');
+function nbWin(){if(!nbReady()||!((S.wins|0)>=4||typeof O3!=='undefined'&&O3.newsDay&&O3.newsDay()>1||(O().nb|0)>0))return null;const k=nbNext(),r=NB[k-1];
+  return {h:'<span>📜 '+Lg('Свиток '+k+' из 7: ','Scroll '+k+' of 7: ')+nbGiftTxt(r)+'</span> <button class="btn gold" id="nbWin" style="padding:6px 14px;min-height:48px">'+Lg('Открыть','Open')+'</button>',
+    bind:d=>{d.removeAttribute('data-fit');const b=d.querySelector('#nbWin');if(b)b.onclick=()=>{if(!nbReady()||nbNext()!==k)return;b.onclick=null;nbGive(k);SND.up();
+      d.innerHTML='📜 '+Lg('Получено! ','Got it! ')+(k<7?Lg('Завтра: ','Tomorrow: ')+nbGiftTxt(NB[k]):Lg('Неделя новичка пройдена!','Recruit week complete!'));if(typeof fitModal==='function')fitModal();};}};}
+LET.nb=()=>nbOn()?{k:nbNext(),rd:nbReady()}:null;
+OB2.slot('today','nb7v',a=>{if(NBV()&&nbOn()&&(S.wins|0)>=3)a.push({id:'newb7',hot:nbReady()?1:0,t:Lg('🎖 Свиток '+nbNext()+' из 7','🎖 Scroll '+nbNext()+' of 7'),fn:nbOpen});},40);
+OB2.slot('win','newb7',(g)=>{if(NBV())return nbWin();if(!cr||cr.G!==g||!cr.sc)return null;
+  return {h:Lg('📜 Свиток '+nbNext()+' из 7 от воеводы Потапа ждёт на «Карте»','📜 Scroll '+nbNext()+' of 7 from Commander Potap is waiting on the “Map”')};},NBV()?75:20);
 
 /* PROK-2512 tmr2: в окне второй победы — что ждёт завтра (день серии, свиток, наказы — всё уже было в игре, но строку «Завтра» окно 3.0 прячет, а окно TMR — только с 3-й победы и 2-го захода).
    Просьб к VK здесь нет (п. 2.6.3). Выбор богатыря в этом окне пропускаем: его спросили после 1-1 и спросят после следующей победы */
@@ -184,7 +192,7 @@ if(typeof skinCanvas==='function'){const sk0=skinCanvas;
 
 /* ---------- «Карта»: полоска Сказа месяца и лента «Неделя новичка» ---------- */
 OB2.slot('map','let',el=>{const at=el.querySelector('#glBox');if(!at)return;let h='';
-  if(nbOn()){const rd=nbReady();h+='<button class="letbar'+(rd?' hot':'')+'" id="letNb"><b>'+Lg('🎖 Неделя новичка','🎖 Recruit week')+'</b><span>'+(rd?Lg('свиток '+nbNext()+' из 7 — открыть!','scroll '+nbNext()+' of 7 — open it!'):Lg('свиток '+nbNext()+' из 7 — после боя','scroll '+nbNext()+' of 7 — after a battle'))+'</span></button>';}
+  if(nbOn()&&!(NBV()&&(S.wins|0)>=3)){const rd=nbReady();h+='<button class="letbar'+(rd?' hot':'')+'" id="letNb"><b>'+Lg('🎖 Неделя новичка','🎖 Recruit week')+'</b><span>'+(rd?Lg('свиток '+nbNext()+' из 7 — открыть!','scroll '+nbNext()+' of 7 — open it!'):Lg('свиток '+nbNext()+' из 7 — после боя','scroll '+nbNext()+' of 7 — after a battle'))+'</span></button>';}
   if(LON()&&typeof slVis==='function'&&slVis()&&typeof slSaga==='function'){const q=slSaga(),nm=SAGA[((q.id%SAGA.length)+SAGA.length)%SAGA.length],st=sagaStep(q.p),rd=sagaReady(q);
     h+='<button class="letbar saga'+(rd?' hot':'')+'" id="letSaga"><b>📜 '+Lg(nm.n,nm.en)+(rd?' 🎁':'')+'</b><span>'+Lg('ступень '+st+'/'+SAGA_N+' · '+slSagaLeft()+' дн.','step '+st+'/'+SAGA_N+' · '+slSagaLeft()+' d')+'</span>'+
       '<i class="lb"><i style="width:'+Math.round((st>=SAGA_N?1:(q.p%SAGA_P)/SAGA_P)*100)+'%"></i></i></button>';}

@@ -48,7 +48,7 @@ function openTab(t){curTab=t;hmk('t:'+t);STAT.once('menu');STAT.once('ready',{ms
 function nvQL(){return !!(G&&!G.over&&!G.win&&G.started&&G.wave>=2&&!G.endless&&!G.wk&&!G.rule&&!G.dly&&(G.dif||'n')==='n'&&nvOn('quitlose'));}
 function nvQP(){return Math.round(START_COINS[G.ci]*.15*Math.min(3,((S.lose&&S.lose[G.ci+'-'+G.li])||0)+1));}   // подмога после зачёта (как pityCoins)
 function nvQuit(){if(!nvQL())return;S.lose=S.lose||{};const k=G.ci+'-'+G.li;S.lose[k]=(S.lose[k]||0)+1;save();}
-function toMenu(tab){const won=!!(G&&G.win&&!G.endless);if(G&&!G.over)STAT.end('quit',{w:Math.max(0,G.wave-1)});if(G&&!G.win){boostRefund(.5);save();}G=null;cloudApply();document.body.classList.remove('run');closeRing();hideModal();$('voice').classList.remove('on');musicMode('menu');openTab(tab||curTab);
+function toMenu(tab){const won=!!(G&&G.win&&!G.endless);if(G&&!G.over)STAT.end('quit',Object.assign({w:Math.max(0,G.wave-1)},endX(G)));if(G&&!G.win){boostRefund(.5);save();}G=null;cloudApply();document.body.classList.remove('run');closeRing();hideModal();$('voice').classList.remove('on');musicMode('menu');openTab(tab||curTab);
   if(!loginOffer()&&won)setTimeout(retOffer,700);}
 
 /* ================= КАРТА ================= */
@@ -210,14 +210,33 @@ function nvIntroFit(){if(!nvOn('introfit'))return;const m=$('mBody');if(!m)retur
 /* ================= БОЙ: запуск ================= */
 function startLevel(c,l){hideModal();if(G&&!G.win){boostRefund(.5);save();}S.lastCh=c;mapSel=c;const g=newBattle({ci:c,li:l});enterBattle();{const p=difOf(c)==='n'?pityCoins(c,l):0;if(p)setTimeout(()=>toast(Lg('Подмога воеводы: +'+coinsTxt(p)+' на старте','Commander’s aid: +'+coinsTxt(p)+' at the start')),600);}
   const k=lvKey(c,l);
-  if(g.tut===1){S.introSeen[k]=1;save();setTimeout(()=>{if(G&&G.tut===1)voice(G.goNov?Lg('Нечисть идёт! Поставь заставу тут — ткни в светлое место у дороги.','Monsters are coming! Build an outpost here — tap the bright spot by the road.'):nvOn('newbhand')?Lg('Нечисть лезет из леса! Ткни в светлое место у дороги — там встанут стрельцы.','Monsters are coming out of the forest! Tap the bright spot by the road — the archers will stand there.'):Lg('Нечисть лезет из леса! Нажми на мигающее место у дороги и выбери стрельцов.','Monsters are coming out of the forest! Tap the blinking spot by the road and pick the archers.'),VOEV(),'voevoda',30);},500);}
+  if(g.tut===1){S.introSeen[k]=1;save();setTimeout(()=>{if(G&&G.tut===1)voice(G.goNov?Lg('Нечисть идёт в город! Ткни сюда — стрельцы её остановят.','Monsters are heading for the city! Tap here — the archers will stop them.'):nvOn('newbhand')?Lg('Нечисть лезет из леса! Ткни в светлое место у дороги — там встанут стрельцы.','Monsters are coming out of the forest! Tap the bright spot by the road — the archers will stand there.'):Lg('Нечисть лезет из леса! Нажми на мигающее место у дороги и выбери стрельцов.','Monsters are coming out of the forest! Tap the blinking spot by the road and pick the archers.'),VOEV(),'voevoda',30);},500);}
   else if(!S.introSeen[k]){S.introSeen[k]=1;save();voice(CH[c].intro[l],VOEV(),'voevoda',8);}}
 function startEndless(){hideModal();if(G&&!G.win&&!G.over){boostRefund(.5);save();}newBattle({endless:true,ci:2});enterBattle();if(!S.introSeen.end){S.introSeen.end=1;save();}else return;voice(Lg('Бесконечная осада на Калиновом мосту! Волны всё злее. Держись сколько сможешь — рекорд запишем в летопись.','Endless siege at Kalinov Bridge! Each wave is nastier. Hold out as long as you can — we’ll write your record in the chronicle.'),VOEV(),'voevoda',8);}
 function enterBattle(){STAT.once('ready',{ms:Math.round(performance.now())});STAT.screen('battle');document.body.classList.add('run');closeRing();layout();musicMode('battle');hudTick(true);}
 let voiceT=0;
-function voice(text,who,img,dur){$('voice').classList.toggle('low',!!G);$('voiceImg').src=ic(img||'voevoda');$('voiceTxt').innerHTML='<b>'+(who||VOEV())+'</b>'+text;$('voice').classList.add('on');
-  clearTimeout(voiceT);voiceT=setTimeout(()=>$('voice').classList.remove('on'),Math.max(dur||6,3+text.length*.06)*1000);}
-$('voice').onclick=()=>$('voice').classList.remove('on');
+/* PROK-2512-v2 vstrip: в бою на телефоне Потап — узкая полоска (лицо 40, текст 16, ≤2 строк, ≤60 px), без подписи; длинное слово листается страницами по 2 строки, время то же.
+   Полоска касания не ловит (pointer-events:none): касание по ней гасит её и как обычно попадает в поле. Закрыла место пальца или ворота — переезжает под верхние плашки. Выкл.: ?off=vstrip */
+let vsAdv=-1,vsUp=0;   // vsAdv — время боя, когда показан совет (поставил/улучшил — гаснет); vsUp — полоска сверху
+function vsOn(){return !!G&&!VIEW.wide&&nvOn('vstrip');}
+function vsPages(text){if(/[<&]/.test(text))return [text];ctx.save();ctx.font=cvF(600,16);const w=Math.min(VIEW.W*.94,420)-40-6-28,n=s=>wrapText(ctx,s,w).length,out=[];let cur='';
+  for(const q of text.match(/[^.!?…]+[.!?…]*[»”")]*\s*/g)||[text]){const s=q.trim();if(!s)continue;if(cur&&n(cur+' '+s)<=2){cur+=' '+s;continue;}if(cur)out.push(cur);cur=s;
+    if(n(s)>2){const l=wrapText(ctx,s,w);cur='';for(let i=0;i<l.length;i+=2){const p=l.slice(i,i+2).join(' ');if(i+2<l.length)out.push(p);else cur=p;}}}
+  if(cur)out.push(cur);ctx.restore();return out;}
+function vsHit(up){const H=60,x0=VIEW.W/2-Math.min(VIEW.W*.94,420)/2,x1=VIEW.W-x0,y0=up?VIEW.top+44:$('hudB').getBoundingClientRect().top-H-8,y1=y0+H;
+  const hit=(x,y,a,b)=>{const p=toScreen(x,y),s=VIEW.s;return p.x>x0-8&&p.x<x1+8&&p.y-a*s<y1&&p.y+b*s>y0;};let n=0;
+  const i=G.tut===1?tutSpot():G.adv?G.adv.i:-1;if(i>=0){const s=G.map.spots[i];if(hit(s.x,s.y,40,34))n+=10;}
+  for(const P of G.map.paths){const k=P.xs.length-1;if(hit(P.xs[k],P.ys[k],30,14)){n+=1;break;}}return n;}
+function vsPlace(first){const a=vsHit(0),b=vsHit(1),up=first?(a>b?1:0):vsUp?(b>a?0:1):(a>b?1:0);if(up!==vsUp||first){vsUp=up;const e=$('voice');e.classList.toggle('up',!!up);e.style.top=up?VIEW.top+44+'px':'';e.style.bottom=up?'auto':Math.round(VIEW.H-$('hudB').getBoundingClientRect().top+8)+'px';}}
+function vsTick(){const e=$('voice');if(!e.classList.contains('on')||!e.classList.contains('vs'))return;if(!vsOn()||vsAdv>=0&&G.spendT>vsAdv){vHide();return;}vsPlace();}
+function vHide(){clearTimeout(voiceT);vsAdv=-1;$('voice').classList.remove('on');}
+function voice(text,who,img,dur,adv){const v=$('voice'),vs=vsOn();v.classList.toggle('low',!!G);v.classList.toggle('vs',vs);vsAdv=vs&&adv?G.t:-1;$('voiceImg').src=ic(img||'voevoda');clearTimeout(voiceT);
+  if(!vs){v.classList.remove('up');v.style.top=v.style.bottom='';vsUp=0;$('voiceTxt').innerHTML='<b>'+(who||VOEV())+'</b>'+text;v.classList.add('on');voiceT=setTimeout(vHide,Math.max(dur||6,3+text.length*.06)*1000);return;}
+  const pg=vsPages(text),all=adv?Math.max(dur,2+text.length*.04):Math.max(dur||6,3+text.length*.06)/* шутки и рассказ — прежнее время, советы короче */,len=text.length||1;let i=0;
+  const next=()=>{if(i>=pg.length){vHide();return;}const p=pg[i++];$('voiceTxt').innerHTML=p;voiceT=setTimeout(next,Math.max(pg.length>1?2.4:0,all*p.length/len)*1000);};
+  vsPlace(1);v.classList.add('on');next();}
+$('voice').onclick=()=>vHide();
+document.addEventListener('pointerdown',e=>{const v=$('voice');if(!v.classList.contains('on')||!v.classList.contains('vs'))return;const r=v.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)vHide();},true);
 
 /* ---------- HUD ---------- */
 const HUDC={};
@@ -240,13 +259,15 @@ function hudTick(force){if(!G)return;if(force)for(const k in HUDC)delete HUDC[k]
   const hot=S.boost<60;if(HUDC.hot!==hot){HUDC.hot=hot;$('boostBtn').classList.toggle('hot',hot);}
   // запас ускорения на первых двух уровнях не показываем (лишнее понятие новичку), если он не кончается
   const bh=!G.endless&&G.ci===0&&G.li<2&&!hot;if(HUDC.bh!==bh){HUDC.bh=bh;$('boostBtn').style.display=bh?'none':'';}
-  if(G.tut===2&&!HUDC.tut2){HUDC.tut2=1;const gs=G.started||G.goNov;voice(G.goNov?Lg('Отлично! Ставь ещё заставы у дороги — палец покажет где. Монеты дают за нечисть.','Great! Build more outposts by the road — the finger shows where. Monsters pay coins.'):Lg((gs?'Отлично! Ставь ещё заставы у дороги — монеты за нечисть.':'Отлично! Потрать все монеты: поставь ещё две заставы у дороги и жми «В бой!» внизу справа.')+' Теперь так: нажми на значок заставы, потом ещё раз — построить.',(gs?'Great! Keep building outposts by the road — monsters pay coins.':'Great! Spend all your coins: build two more outposts by the road and press “To battle!” at the bottom right.')+' From now on: tap an outpost icon, then tap it again to build.'),VOEV(),'voevoda',G.goNov?7:10);}   // OB-FIX: в первом бою новичка заставы строятся с одного касания — без «потом ещё раз»
-  if(G.tut===3&&!HUDC.tut3){HUDC.tut3=1;G.tut=4;voice(Lg('Нечисть идёт! За каждую — монеты. Нажми на готовую заставу, чтобы её улучшить.','Here they come! Every monster pays coins. Tap a built outpost to upgrade it.'),VOEV(),'voevoda',9);}
+  if(G.tut===2&&!HUDC.tut2){HUDC.tut2=1;const gs=G.started||G.goNov;voice(G.goNov?Lg('Отлично! Ещё одну — где палец.','Great! One more — where the finger is.'):Lg((gs?'Отлично! Ставь ещё заставы у дороги — монеты за нечисть.':'Отлично! Потрать все монеты: поставь ещё две заставы у дороги и жми «В бой!» внизу справа.')+' Теперь так: нажми на значок заставы, потом ещё раз — построить.',(gs?'Great! Keep building outposts by the road — monsters pay coins.':'Great! Spend all your coins: build two more outposts by the road and press “To battle!” at the bottom right.')+' From now on: tap an outpost icon, then tap it again to build.'),VOEV(),'voevoda',G.goNov?4:10,1);}   // OB-FIX: в первом бою новичка заставы строятся с одного касания — без «потом ещё раз»
+  if(G.tut===3&&!HUDC.tut3){HUDC.tut3=1;G.tut=4;voice(Lg('За нечисть платят. Нажми на заставу — усилишь.','Monsters pay coins. Tap an outpost to make it stronger.'),VOEV(),'voevoda',4,1);}
   // советчик новичка (advTick в game.js): первые советы боя и советы «нечисть прорывается» — словами воеводы, дальше — только кольцо со стрелкой
-  if(G.autoSay){G.autoSay=0;if(!$('modal').classList.contains('on'))voice(Lg('Нечисть прорывается! Дружина сама поставила заставу на твои монеты. Монеты не копи — ставь заставы и улучшай их!','Monsters are breaking through! The men built an outpost with your coins themselves. Don’t hoard coins — build outposts and upgrade them!'),VOEV(),'voevoda',7);}
+  if(G.autoSay){G.autoSay=0;if(G.lkSay){G.lkSay=0;S.introSeen.leak=1;}if(!$('modal').classList.contains('on'))voice(Lg('Прорвались! Дружина сама поставила заставу. Монеты не копи.','They broke through! The guards built an outpost themselves. Don’t hoard coins.'),VOEV(),'voevoda',6);}
+  else if(G.lkSay){const n=G.lkSay;G.lkSay=0;if(!S.introSeen.leak){S.introSeen.leak=1;if(!$('modal').classList.contains('on'))voice(Lg('Один прошёл в город: −'+n+' ❤. Кончатся сердца — проиграем.','One got into the city: −'+n+' ❤. No hearts left — we lose.'),VOEV(),'voevoda',5);}}   // PROK-2512-v2: первый прорыв за игру — что такое сердца
   if(G.adv&&HUDC.advO!==G.adv){HUDC.advO=G.adv;const a=G.adv;if((a.n<=3||a.hot)&&!(G.tut===2&&(!G.started||G.goNov))&&!$('modal').classList.contains('on')){const pre=a.hot?Lg('Нечисть прорывается! ','Monsters are breaking through! '):'';
-    const fg=typeof fgrOn==='function'&&fgrOn();if(fg)voice(pre+(a.k==='build'?Lg('Монет хватает — ставь ещё заставу!','You have the coins — build another outpost!'):Lg('Монет хватает — улучши заставу!','You have the coins — upgrade an outpost!')),VOEV(),'voevoda',4);
-    else voice(pre+(a.k==='build'?Lg('Монет хватает на новую заставу — нажми на место со стрелкой. Чем больше застав, тем крепче оборона!','You have enough coins for a new outpost — tap the spot with the arrow. More outposts, stronger defense!'):Lg('Монет хватает на улучшение — нажми на заставу со стрелкой и сделай её сильнее!','You have enough coins for an upgrade — tap the outpost with the arrow and make it stronger!')),VOEV(),'voevoda',6);}}
+    const fg=typeof fgrOn==='function'&&fgrOn();if(fg)voice(pre+(a.k==='build'?Lg('Монет хватает — ставь ещё заставу!','You have the coins — build another outpost!'):Lg('Монет хватает — улучши заставу!','You have the coins — upgrade an outpost!')),VOEV(),'voevoda',4,1);
+    else voice(pre+(a.k==='build'?Lg('Монет хватает: ставь, где стрелка.','You have the coins: build where the arrow is.'):Lg('Монет хватает: усиль, где стрелка.','You have the coins: upgrade where the arrow is.')),VOEV(),'voevoda',5,1);}}
+  vsTick();
   if(ringI>=0)ringRefresh();
 }
 
@@ -393,8 +414,8 @@ function openPause(){if(!G||G.over)return;STAT.screen('pause');G.paused=true;clo
   on('pRe',()=>{nvQuit();const e=G.endless,c=G.ci,l=G.li,wk=G.wk,rule=G.rule,dl=G.dly;hideModal();if(dl)dlyStart();else if(wk)startWeekly();else if(rule)startDaily();else if(e)startEndless();else startLevel(c,l);});
   on('pExit',()=>{const b=$('pExit');if(!b.dataset.ok&&G&&G.started){b.dataset.ok=1;b.style.flexDirection='column';b[nvQL()?'innerHTML':'textContent']=nvQL()?Lg('Точно выйти? Будет поражение<small>подмога в новом бою +'+coinsTxt(nvQP())+'</small>','Really leave? It counts as a defeat<small>aid next time +'+coinsTxt(nvQP())+'</small>'):Lg('Точно выйти? Бой не засчитается','Really leave? The battle won’t count');return;}
     if(G&&G.endless&&G.wave>1){G.paused=false;G.quit=true;G.lives=0;defeat();hideModal();return;}nvQuit();toMenu('Map');});
-  on('pSnd',()=>{S.sound=S.sound?0:1;save();G.paused=false;openPause();});
-  on('pMus',()=>{S.music=S.music?0:1;save();musicSync();G.paused=false;openPause();});
+  on('pSnd',()=>{S.sound=S.sound?0:1;save();sndEv('snd',S.sound);G.paused=false;openPause();});
+  on('pMus',()=>{S.music=S.music?0:1;save();sndEv('mus',S.music);musicSync();G.paused=false;openPause();});
   on('pShk',()=>{S.shake=S.shake?0:1;save();G.paused=false;openPause();});}
 
 /* ---------- время ускорения ---------- */
@@ -429,9 +450,12 @@ function bestTwHTML(){if(!G)return '';const L=G.tw.filter(Boolean).concat(G.gone
     return '<div class="twrow"><img src="'+ic('ti_'+k+'_3',64)+'" alt=""><div class="t"><b>'+TW[k].n+(o.n>1?' ×'+o.n:'')+'</b><div class="bar"><i style="width:'+p+'%"></i></div></div><span>'+p+'%<small>'+Lg('одолели ','defeated ')+o.k+'</small></span></div>';}).join('');
   const head='<img src="'+ic(towerKey(best).replace('t_','ti_'),64)+'" alt=""><span>'+Lg('🏅 Лучшая застава: ','🏅 Best outpost: ')+'<b>'+nm(best)+'</b> — '+Math.round(best.dmgd/tot*100)+Lg('% урона','% of damage')+'</span>';
   return Object.keys(by).length>1?'<details class="besttw" data-fit="1"><summary>'+head+'</summary>'+rows+'</details>':'<div class="besttw one" data-fit="1">'+head+'</div>';}
+// PROK-2512-v2 замеры в end: cv — % времени боя с карточкой Потапа, p — пушек, g — ударов Громом
+function endX(G){return {cv:G.t>0?Math.round(100*(G.cvT||0)/G.t):0,p:G.tw.filter(t=>t&&t.type==='pushka').length,g:G.thn||0};}
+function sndEv(k,v){try{STAT.ev('snd',{k:k,v:v,sc:G?'battle':'menu'});}catch(e){}}
 function onBattleEnd(win){if(!G)return;closeRing();$('voice').classList.remove('on');
   // STAT: итог боя (после «ещё попытки» — второй итог с режимом cont); w — отбито волн, st — звёзды, lk — прорвалось; осада всегда кончается lose
-  {const o={w:Math.max(0,win&&!G.endless?G.wave:G.wave-1),lk:G.leaks};if(win&&!G.endless&&!G.wk)o.st=starsFor();if(G.wk)o.k=G.wkKill?1:0;if(win&&!G.endless&&!G.wk&&!G.dly&&!G.rule&&!difStars(G.ci,G.li,G.dif||'n'))o.f=1;STAT.end(win?'win':G.quit?'quit':'lose',o);
+  {const o={w:Math.max(0,win&&!G.endless?G.wave:G.wave-1),lk:G.leaks};if(win&&!G.endless&&!G.wk)o.st=starsFor();if(G.wk)o.k=G.wkKill?1:0;if(win&&!G.endless&&!G.wk&&!G.dly&&!G.rule&&!difStars(G.ci,G.li,G.dif||'n'))o.f=1;Object.assign(o,endX(G));if(!win&&!G.quit&&!G.endless)try{o.y=loseWhy(1);}catch(e){}STAT.end(win?'win':G.quit?'quit':'lose',o);
    if(win&&!G.endless&&!G.wk&&!S.wins)STAT.ev('tut',{s:4});}
   // бой может кончиться дважды («ещё попытка» после поражения) — счётчики и задания пополняем только приростом
   const P=G.paid||(G.paid={kills:0,kt:{},built:0,ups:0,spells:0,n:0,best0:S.endBest||0,gold:0,waves:0,x2:0}),dK=G.kills-P.kills;
@@ -520,7 +544,7 @@ function onBattleEnd(win){if(!G)return;closeRing();$('voice').classList.remove('
         b.onclick=()=>{b.disabled=true;STAT.ev('mod',{m:'soc',a:'ok_'+(o.k||'ret')});const r=o.run();
           if(o.k==='ntf'){const d=m.querySelector('.soc-o');if(d)d.remove();Promise.resolve(r).then(y=>{if(y&&o.ok)toast(o.ok);}).catch(()=>{});}};}
       if(!(o&&o.k==='ntf')&&m.classList.contains('rc')){m.classList.remove('rc');fitModal();}}catch(e){}}
-    if(l===5&&c===CH_FIN)setTimeout(()=>toast(Lg('Тридевятое царство спасено! Осада и Босс недели ждут.','The Thrice-Nine Kingdom is saved! The Siege and the Boss of the Week await.')),800);
+    if(l===5&&c===CH_FIN)setTimeout(()=>nvOn('next')&&$('mBody').querySelector('.o3nxt')||toast(Lg('Тридевятое царство спасено! Осада и Босс недели ждут.','The Thrice-Nine Kingdom is saved! The Siege and the Boss of the Week await.')),800);
   }else{const cons=loseGold(c,G.wave);S.gold+=cons;ern('lvl',cons);S.lose=S.lose||{};if(dmN)S.lose[key]=(S.lose[key]||0)+1;else DIF_LOSE[dm+key]=(DIF_LOSE[dm+key]||0)+1;const pity=dmN?pityCoins(c,l):0;const bref=boostRefund(.5);save();
     const lines=Lg(['Нечисть прорвалась в город и съела все пирожки. Все!','Ворота не выдержали. Воевода чешет бороду: «Строить надо больше!»','Прорвались, окаянные! Ничего — отстроимся и всыплем им.'],
       ['The monsters broke into the city and ate all the pies. ALL of them!','The gates gave way. The commander scratches his beard: “We need to build more!”','They got through, the rascals! Never mind — we’ll rebuild and give them what for.']);
@@ -570,16 +594,17 @@ function tomorrowHTML(){const a=[];
   a.push(Lg('новые задания дня','new daily quests'));if(S.stars['0-5'])a.push(Lg('новое испытание дня','a new daily challenge'));
   return '<div class="goal tmr" data-fit="2"><b>'+Lg('📅 Завтра:','📅 Tomorrow:')+'</b> '+a.join(' · ')+'</div>';}
 // почему проиграл — по тому, что осталось на поле (диагностика: новичок проигрывает с непотраченными монетами и не знает почему)
-function loseWhy(){const tws=G.tw.filter(Boolean),empty=G.map.spots.length-tws.length;let cheap=1e9;for(const t of TW_ORDER)if(towerUnlocked(t))cheap=Math.min(cheap,buildCost(t));
+// code=1 — вернуть только код причины (поле y в end): few — мало застав, coin0/coin — монеты лежали, up — прокачка, fly — летучие, boss, lvl1 — без улучшений, other
+function loseWhy(code){const tws=G.tw.filter(Boolean),empty=G.map.spots.length-tws.length;let cheap=1e9;for(const t of TW_ORDER)if(towerUnlocked(t))cheap=Math.min(cheap,buildCost(t));
   const n=Math.min(empty,Math.floor(G.coins/cheap)),canUp=tws.some(t=>t.lvl<3&&G.coins>=upCost(t)),air=tws.filter(t=>t.st.air).length;
-  if(G.ci===0&&G.li<3&&!G.endless&&tws.length<=2)return Lg('Застав было всего '+tws.length+', а нужно 4–5. Монеты за нечисть трать сразу, прямо в бою.','You only had '+tws.length+' '+(tws.length===1?'outpost':'outposts')+' — you need 4–5. Spend monster coins right away, during the battle.');   // PROK-2512
-  if(n>=1&&tws.length<=4)return Lg('В кошельке осталось '+coinsTxt(G.coins)+' — хватило бы ещё на '+n+' '+plw(n,'заставу','заставы','застав')+'. Монеты за нечисть для того и нужны: ставь заставы прямо во время боя!','You had '+coinsTxt(G.coins)+' left — enough for '+n+' more '+(n===1?'outpost':'outposts')+'. That’s what monster coins are for: build outposts right in the middle of the battle!');
-  if(n>=1||canUp)return Lg('В кошельке осталось '+coinsTxt(G.coins)+'. Трать сразу: новая застава на свободном месте или улучшение — над заставой горит стрелка ▲.','You had '+coinsTxt(G.coins)+' left. Spend them right away: a new outpost on a free spot or an upgrade — look for the ▲ arrow above an outpost.');
-  {const up=typeof difUpTip==='function'?difUpTip():'';if(up)return up;}   // OB:DIF «прокачай X»: свободные звёзды кузницы / золото на постройку
-  if((G.leakFly||0)>=G.leaks*.4&&G.leaks>0&&air<3)return Lg('Прорвались летучие. Пушка, изба и дуб их не достают — летучих бьют только стрельцы и колдун. Поставь их побольше.','The flyers got through. The cannon, the hut and the oak can’t reach them — only archers and the sorcerer hit flyers. Build more of those.');
-  if(G.leakedBoss)return Lg('Босс дошёл до ворот. Ставь заставы вдоль всей дороги, улучшай их и бей по боссу Громом Перуна.','The boss reached the gate. Line the whole road with outposts, upgrade them and strike the boss with Perun’s Thunder.');
-  if(tws.length>=4&&tws.every(t=>t.lvl===1))return Lg('Все заставы 1-го уровня. Улучшай: нажми на заставу со стрелкой ▲ — второй уровень бьёт почти вдвое сильнее.','All your outposts are level 1. Upgrade them: tap an outpost with the ▲ arrow — level 2 hits almost twice as hard.');
-  return pick(TIPS);}
+  if(G.ci===0&&G.li<3&&!G.endless&&tws.length<=2)return code?'few':Lg('Застав было всего '+tws.length+', а нужно 4–5. Монеты за нечисть трать сразу, прямо в бою.','You only had '+tws.length+' '+(tws.length===1?'outpost':'outposts')+' — you need 4–5. Spend monster coins right away, during the battle.');   // PROK-2512
+  if(n>=1&&tws.length<=4)return code?'coin0':Lg('В кошельке осталось '+coinsTxt(G.coins)+' — хватило бы ещё на '+n+' '+plw(n,'заставу','заставы','застав')+'. Монеты за нечисть для того и нужны: ставь заставы прямо во время боя!','You had '+coinsTxt(G.coins)+' left — enough for '+n+' more '+(n===1?'outpost':'outposts')+'. That’s what monster coins are for: build outposts right in the middle of the battle!');
+  if(n>=1||canUp)return code?'coin':Lg('В кошельке осталось '+coinsTxt(G.coins)+'. Трать сразу: новая застава на свободном месте или улучшение — над заставой горит стрелка ▲.','You had '+coinsTxt(G.coins)+' left. Spend them right away: a new outpost on a free spot or an upgrade — look for the ▲ arrow above an outpost.');
+  {const up=typeof difUpTip==='function'?difUpTip():'';if(up)return code?'up':up;}   // OB:DIF «прокачай X»: свободные звёзды кузницы / золото на постройку
+  if((G.leakFly||0)>=G.leaks*.4&&G.leaks>0&&air<3)return code?'fly':Lg('Прорвались летучие. Пушка, изба и дуб их не достают — летучих бьют только стрельцы и колдун. Поставь их побольше.','The flyers got through. The cannon, the hut and the oak can’t reach them — only archers and the sorcerer hit flyers. Build more of those.');
+  if(G.leakedBoss)return code?'boss':Lg('Босс дошёл до ворот. Ставь заставы вдоль всей дороги, улучшай их и бей по боссу Громом Перуна.','The boss reached the gate. Line the whole road with outposts, upgrade them and strike the boss with Perun’s Thunder.');
+  if(tws.length>=4&&tws.every(t=>t.lvl===1))return code?'lvl1':Lg('Все заставы 1-го уровня. Улучшай: нажми на заставу со стрелкой ▲ — второй уровень бьёт почти вдвое сильнее.','All your outposts are level 1. Upgrade them: tap an outpost with the ▲ arrow — level 2 hits almost twice as hard.');
+  return code?'other':pick(TIPS);}
 /* ---------- итог Босса недели ---------- */
 function weekEnd(dq0){const w=G.wk.w,b=CH[G.ci].boss,kill=!!G.wkKill;let pct=G.wkPct||0;
   if(!kill){const e=G.en.find(x=>!x.dead&&x.type===b);if(e)pct=Math.max(pct,1-e.hp/e.max);}
@@ -861,7 +886,7 @@ function openSettings(){STAT.screen('settings');const oo=v=>v?Lg('Вкл','On'):
   '<div class="btns stick"><button class="btn ghost" id="sCred">'+Lg('🎻 Благодарности','🎻 Credits')+'</button><button class="btn big" id="sOk">'+Lg('Готово','Done')+'</button></div>');
   for(const b of document.querySelectorAll('[data-lang]'))b.onclick=()=>{SND.click();setLang(b.dataset.lang,true);openSettings();};
   for(const b of document.querySelectorAll('[data-th]'))b.onclick=()=>{SND.click();LOOK.set(b.dataset.th);openSettings();};
-  on('sSnd',()=>{S.sound=S.sound?0:1;save();openSettings();});on('sMus',()=>{S.music=S.music?0:1;save();musicSync();openSettings();});on('sOk',hideModal);
+  on('sSnd',()=>{S.sound=S.sound?0:1;save();sndEv('snd',S.sound);openSettings();});on('sMus',()=>{S.music=S.music?0:1;save();sndEv('mus',S.music);musicSync();openSettings();});on('sOk',hideModal);
   on('sShk',()=>{S.shake=S.shake?0:1;save();openSettings();});on('sStat',()=>{STAT.toggle();openSettings();});on('sCred',openCredits);on('sSoc',openSocial);
   // покупки Яндекса (js/pay.js) — только в меню; нет платежей — раздела нет
   if(typeof payHere==='function'&&payHere()){STAT.screen('shop');const c=document.createElement('div');  // STAT v1.2: покупки — в ⚙ (своего магазина нет)

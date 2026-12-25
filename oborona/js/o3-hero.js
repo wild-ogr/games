@@ -202,15 +202,15 @@ var O3H=(function(){
   function won(c,l){try{return !!(S.stars&&S.stars[lvKey(c,l)]);}catch(e){return false;}}
   function add(id){var d=D();if(!d)return;var l=list();if(l.indexOf(id)<0){l.push(id);d.o=l.join(',');}d.a=id;try{save();}catch(e){}}
   function winSlot(g,win){var d=D();if(!d||!win||!O3.on('hero'))return null;var l=list();
-    if(l.length===1&&won(CH_ORDER[0],0)&&newsOk('hero2')){var A=(typeof OK!=='undefined'&&OK)?['vas','ale']:['ale','vas'];
-      var bt=function(id){return '<button class="btn gold" data-o3h="'+id+'" style="padding:6px 14px;min-height:48px;font-size:16px;margin:2px 4px">'+name(id,1)+'</button>';};
-      return {h:'<span style="font-size:16px">🛡 '+L('Кого позовём — ','Who shall we call — ')+name(A[0],1)+L(' или ',' or ')+name(A[1],1)+'?</span><div>'+bt(A[0])+bt(A[1])+'</div>',
+    if(l.length===1&&won(CH_ORDER[0],nvOn('win1')?2:0)/* PROK-2512-v2 win1: выбор — награда за 1-3, а не вопрос после самого первого боя */&&newsOk('hero2')){var A=(typeof OK!=='undefined'&&OK)?['vas','ale']:['ale','vas'];
+      var bt=function(id){return '<button class="btn gold" data-o3h="'+id+'" style="padding:6px 14px;min-height:48px;font-size:16px;margin:2px 4px">'+(nvOn('win1')?name(id)+(id==='ale'?L(' — стреляет далеко',' — shoots far'):L(' — колдует',' — casts spells')):name(id,1))+'</button>';};
+      return {h:'<span style="font-size:16px">🛡 '+(nvOn('win1')?'<b>'+L('Второй богатырь в дружину!','A second hero for your crew!')+'</b>':L('Кого позовём — ','Who shall we call — ')+name(A[0],1)+L(' или ',' or ')+name(A[1],1)+'?')+'</span><div>'+bt(A[0])+bt(A[1])+'</div>',
         bind:function(el){el.removeAttribute('data-fit');/* o3:QA выбор богатыря — не прятать fitModal'ом (360×640: иначе второй богатырь не приходит никогда; кнопки окна липкие) */var B2=el.querySelectorAll('[data-o3h]');for(var i=0;i<B2.length;i++)B2[i].onclick=function(){var id=this.getAttribute('data-o3h');try{SND.click();}catch(e){}add(id);
           O3.ev('hero',{k:'pick',h:id});el.innerHTML='🛡 '+name(id)+L(' придёт в следующий бой!',' will join the next battle!');if(typeof fitModal==='function')fitModal();};}};}
     if(l.length===2&&won(CH_ORDER[1],5)&&newsOk('hero3')){var nx=['vas','ale'].filter(function(x){return l.indexOf(x)<0;})[0];if(!nx)return null;add(nx);O3.ev('hero',{k:'pick',h:nx,auto:1});
       return {h:'<span style="font-size:16px">🛡 '+L('Пришёл','Joined:')+' '+name(nx)+'! '+L('Кого брать в бой — выбери перед боем.','Pick who fights in the window before battle.')+'</span>'};}
     return null;}
-  OB2.slot('win','hero',winSlot,70);
+  OB2.slot('win','hero',winSlot,nvOn('win1')?85:70);
   // плашка «Богатырь: Добрыня ▸» в окне перед боем (нажатие — следующий)
   function plq(){var l=list();if(l.length<2||!O3.on('hero'))return;var mb=document.getElementById('mBody');if(!mb||mb.querySelector('.o3hp'))return;
     var d=document.createElement('button');d.className='btn ghost o3hp';d.style.cssText='display:block;width:100%;min-height:48px;font-size:16px;margin:6px 0;text-align:left;padding:6px 12px';

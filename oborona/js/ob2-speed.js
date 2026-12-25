@@ -56,9 +56,13 @@ var SP=(function(){
     var reg=MG_REG;window.MG_REG=function(g){try{var o=g&&g.id&&MG.by[g.id];if(o&&o.__stub){delete MG.by[g.id];var i=MG.list.indexOf(o);if(i>=0)MG.list.splice(i,1);if(MG.num[o.num]===o)delete MG.num[o.num];}}catch(e){}return reg(g);};
     for(var n in MG_INFO){var I=MG_INFO[n];if(!I||MG.by[I.id])continue;
       (function(n,I){var f=MG_OPENF[n],ic=MG_ICO[n];reg({id:I.id,num:+n,n:{ru:I.n[0],en:I.n[1]},icon:ic&&typeof ART!=='undefined'&&ART[ic]?ic:'mg_i'+n,kind:I.k,__stub:1,open:f?function(){try{return f();}catch(e){return false;}}:undefined,run:function(){}});})(+n,I);}}
+  var mgBad={},mgUrl={},mgTry=0,mgRe=0;try{mgRe=+sessionStorage.getItem('ldfail')||0;}catch(e){}   // mgRe — страницу только что перезагрузил предохранитель (index.html): без preload и по новым адресам, WebKit помнит неудачу и после перезагрузки
   function mgLoad(){if(mgSt===2)return Promise.resolve();if(mgP)return mgP;mgSt=1;var L=(window.SP_MG||[]).slice(),t0=performance.now();
+    // PROK-2512-v2: качаем все файлы сразу (preload), выполняем по-прежнему по одному и по порядку — прежняя защита от двойной загрузки цела.
+    // Safari помнит неудачный preload до перезагрузки страницы: файл с ошибкой берём по новому адресу (?r=N), иначе повтор не сработал бы никогда
+    try{L.forEach(function(f){if(mgTry||mgRe)return;var l=document.createElement('link');l.rel='preload';l.as='script';l.href=f;l.onerror=function(){mgBad[f]=(mgBad[f]||0)+1;if(l.parentNode)l.parentNode.removeChild(l);};document.head.appendChild(l);});}catch(e){}mgTry++;
     mgP=new Promise(function(ok,no){(function next(){if(!L.length){mgSt=2;try{STAT.ev('lazy',{a:'mg',ms:Math.round(performance.now()-t0)});}catch(e){}ok();return;}
-      var f=L.shift();(window.OB2&&OB2.need?OB2.need(f,30000):loadScript(f,30000)).then(function(){mgN++;bar();setTimeout(next,0);},function(e){mgP=null;mgSt=0;no(e);});})();});
+      var f0=L.shift(),f=mgUrl[f0]||(mgBad[f0]||mgRe?f0+'?r='+((mgBad[f0]||0)+10*mgRe):f0);(window.OB2&&OB2.need?OB2.need(f,30000):loadScript(f,30000)).then(function(){mgUrl[f0]=f;mgN++;bar();setTimeout(next,0);},function(e){mgBad[f0]=(mgBad[f0]||0)+1;mgP=null;mgSt=0;no(e);});})();});
     return mgP;}
   var ind=null;
   function bar(){if(!ind)return;var i=ind.querySelector('.bar i');if(i){i.style.animation='none';i.style.width=Math.round(8+88*mgN/Math.max(1,(window.SP_MG||[]).length))+'%';}}

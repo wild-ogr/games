@@ -20,11 +20,9 @@ var O3T=(function(){
   // id: {w — кто, t:[ru,en], g — где (для справки)}
   var B={
     // --- Ю5 первая минута 1-1 ---
-    f_hi:{t:['Я воевода Потап. Ткни в светлое место у дороги — поставим стрельцов. Меня самого так в первый день поставили.','I’m Commander Potap. Tap the bright spot by the road — we’ll put archers there. That’s how they put me in charge on my first day.'],g:'1-1, первые секунды'},
     f_tw:{t:['Стоят. Стрельцы обученные: в нечисть попадают, в своих — почти никогда.','There they stand. Trained archers: they hit monsters, and almost never their own.'],g:'первая застава'},
-    f_coin:{t:['За каждую нечисть — монеты. Казна не моя, можно тратить.','Every monster drops coins. It’s not my treasury — spend away.'],g:'первая волна'},
     f_idle:{t:['Монеты лежат без дела. Нечисть взяток не берёт — я спрашивал.','The coins are just lying there. Monsters don’t take bribes — I asked.'],g:'монеты без дела'},
-    f_win:{t:['Город цел. Пишу в рапорт: «Новобранец. Годен. Даже подозрительно».','The city is safe. Writing in my report: “Recruit. Fit for duty. Suspiciously so.”'],g:'первая победа 1-1'},
+    f_win:{t:['Я воевода Потап. Пишу в рапорт: «Новобранец. Годен. Даже подозрительно».','I’m Commander Potap. Writing in my report: “Recruit. Fit for duty. Suspiciously so.”'],g:'первая победа 1-1'},
     f_aid:{t:['Дружина поставила заставу сама, на твои монеты. Не благодари — им стоять скучно было.','The guards built an outpost themselves, with your coins. Don’t thank them — they were bored standing around.'],g:'дружина сама поставила'},
     // --- Ю1 окно победы ---
     // --- Ю2 окно поражения ---
@@ -165,8 +163,6 @@ OB2.field('f',{id:'hum',def:function(){return {g:0,l:0,q:''};},fix:function(v){i
   O3.hook('frame','first',function(dt,g){
     if(g.goNov&&!st.dec&&g.t>.3){st.dec=1;if(!hero()&&!(g.nvTap>0))g.nvTap=-2;}
     if(g.goNov&&!st.hgo&&g.en.length){var h=hero();if(h)try{var e=g.en[0],P=g.map.paths[e.pi],p=pathPos(e.pi,Math.max(e.d+40,P.len*.4));var g0=h.go;O3H.goTo(p.x,p.y);h.go=g0;st.hgo=1;}catch(x){st.hgo=1;}}
-    // «первая волна пошла»: в первом бою, когда первая нечисть упала и стоят 2 заставы
-    if(g.goNov&&!st.coin&&g.kills>=1&&g.tw.filter(Boolean).length>=2){st.coin=1;try{voice(L(T.bank.f_coin.t),VOEV(),'voevoda',7);}catch(x){}}
     // подарок Яги
     var G_=st.gift;if(G_&&!G_.v&&g.started&&g.t>=G_.at){var P0=g.map.paths[0];if(P0){var q=pathPos(0,P0.len*.5);G_.v=1;G_.x=q.x+14;G_.y=q.y+4;G_.t=0;G_.life=12;}}
     if(G_&&G_.v===1){G_.t+=dt;if(G_.t>G_.life){G_.v=3;O3.ev('gift',{a:'miss'});}}
@@ -192,7 +188,7 @@ OB2.field('f',{id:'hum',def:function(){return {g:0,l:0,q:''};},fix:function(v){i
   O3.hook('end','o3',function(g,win){if(st.tap&&!st.tapE){st.tapE=1;O3.ev('tyk',{n:st.tap});}});
 
   function newEnemy(g,e){var t=e.type,b=EN[t];if(!b)return;
-    if(O3.on('first')&&!e.boss&&!e.lead&&!st.seen0[t]&&t!=='egg'&&t!=='snowb'){st.seen0[t]=1;var ln=T.en3[T._alias[t]||t],tx=ln?L(ln[0]):(b.about||'');
+    if(O3.on('first')&&!e.boss&&!e.lead&&!st.seen0[t]&&t!=='egg'&&t!=='snowb'&&!(nvOn('vstrip')&&n11(g)&&g.tw.filter(Boolean).length<2)){st.seen0[t]=1;var ln=T.en3[T._alias[t]||t],tx=ln?L(ln[0]):(b.about||'');
       st.pl.push({n:b.n,s:tx,t:0,d:Math.min(4,Math.max(1.5,tx.length*.05))});}
     if(O3.on('hum'))humSpawn(g,e);}
 
@@ -201,7 +197,7 @@ OB2.field('f',{id:'hum',def:function(){return {g:0,l:0,q:''};},fix:function(v){i
     var G_=st.gift;if(G_&&(G_.v===1||G_.v===2))drawGift(c,G_,g);
     if(st.zap){st.zap.t+=1/60;var z=st.zap;if(z.t>.35)st.zap=null;else{c.save();c.globalAlpha=1-z.t/.35;c.strokeStyle='#dff4ff';c.lineWidth=3;c.beginPath();c.moveTo(z.x-6,z.y-90);c.lineTo(z.x+6,z.y-55);c.lineTo(z.x-4,z.y-45);c.lineTo(z.x+2,z.y-8);c.stroke();c.restore();}}
     if(!st.pl.length||g.tut===1||(n11(g)&&g.banner))return;var P=st.pl[0],q=P.t/P.d,a=q<.12?q/.12:q>.85?(1-q)/.15:1;
-    c.save();try{var d=VIEW.dpr;c.setTransform(d,0,0,d,0,0);c.globalAlpha=Math.max(0,a);var W=Math.min(VIEW.W-24,380),x0=(VIEW.W-W)/2,y0=VIEW.top+64;
+    c.save();try{var d=VIEW.dpr;c.setTransform(d,0,0,d,0,0);c.globalAlpha=Math.max(0,a);var W=Math.min(VIEW.W-24,380),x0=(VIEW.W-W)/2,y0=VIEW.top+64+(vsUp&&$('voice').classList.contains('on')?46:0);
       c.font=cvF(600,15);var lines=wrap(c,P.s,W-24,3),h=34+lines.length*19;
       c.fillStyle='rgba(255,247,230,.97)';if(typeof rr==='function'){rr(c,x0,y0,W,h,12);c.fill();}else c.fillRect(x0,y0,W,h);
       c.strokeStyle='#8a5a2b';c.lineWidth=3;c.stroke();
@@ -217,10 +213,6 @@ OB2.field('f',{id:'hum',def:function(){return {g:0,l:0,q:''};},fix:function(v){i
     else{c.globalAlpha=Math.max(0,1-t);c.strokeStyle='#ffd84a';c.lineWidth=3;c.beginPath();c.arc(x,y-6,12+t*30,0,Math.PI*2);c.stroke();}
     c.restore();}
 
-  /* ---------- Потап знакомится (Ю5): подмена первой реплики обучения ---------- */
-  if(typeof window.voice==='function'){var oV=window.voice;window.voice=function(text,who,img,dur){
-    try{if(O3.on('first')&&G&&G.tut===1&&G.t<5&&/^(Нечисть идёт|Нечисть лезет|Monsters are)/.test(String(text)))text=L(T.bank.f_hi.t);}catch(x){}
-    return oV.call(this,text,who,img,dur);};}
 
   /* ---------- без окна вступления на 1-1…1-3 (первый проход Обычного) ---------- */
   if(typeof window.openIntro==='function'){var oI=window.openIntro;window.openIntro=function(c,l){
