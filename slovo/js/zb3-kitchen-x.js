@@ -134,12 +134,12 @@ b.onclick=function(){on=!on;K.voiceSet(on);b.textContent='🗣 Голос Зин
 var bt=c.querySelector('.btns');if(bt)bt.parentNode.insertBefore(b,bt);else c.appendChild(b);});return r;};w.__z3v=1;window.openSettings=w;}
 var CHC=['#f3e1ea','#e3efd9','#dfe8f7','#f7eccb','#efe3f5','#e8e0d0','#fbe1d8','#ece6da'];
 K.chAdd=function(n){if(typeof ZBCH==='undefined'||typeof CHAPTERS==='undefined')return;
-var C4=(KD()&&KD().ch4)||[];while(CHAPTERS.length<n){var i=CHAPTERS.length-100,x=C4[i%Math.max(1,C4.length)]||['Сверх программы','📖',''];CHAPTERS.push({n:x[0],e:x[1],c:CHC[i%CHC.length],s:x[2]});}
+var C4=(KD()&&KD().ch4)||[];while(CHAPTERS.length<n){var i=CHAPTERS.length-100,j5=i-K.Z4_N/20,p5=(window.LV_ZB5_CH||[])[Math.floor(j5/(K.Z5_P/20))],x=j5>=0&&p5&&p5[j5%(K.Z5_P/20)]||C4[i%Math.max(1,C4.length)]||['Сверх программы','📖',''];CHAPTERS.push({n:x[0],e:x[1],c:CHC[i%CHC.length],s:x[2]});}
 while(ZBCH.list.length<n){var m=ZBCH.list.length+1,src=ZBCH.list[(m-26)%50+25],t=CHAPTERS[m-1];
 ZBCH.list.push({n:m,place:src.place,pn:src.pn,v:src.v,from:(m-1)*20+1,to:m*20,hard:m%2===1?1:0,cell:'',cells:src.cells.slice(),cls:12,boss:0,
 name:t.n,e:t.e,c:t.c,s:t.s,end:'',souv:'',se:'',note:''});}};
 K.endNote=function(){var c=document.getElementById('mcard');if(!c||c.querySelector('.z3k-end'))return;var d=K.next4(),h=c.querySelector('h2');
-if(h)h.textContent='Сверх программы — глава в неделю';
+if(h)h.textContent='Все тетради исписаны!';
 var p=document.createElement('p');p.className='z3k-end';
 p.innerHTML=d>0?'Следующая глава откроется '+(d===1?'<b>завтра</b>':'через <b>'+d+' '+plural(d,'день','дня','дней')+'</b>')+'. А пока — домашка на повторение и <b>газета</b>: в архиве номеров задачек на месяц вперёд.'
 :'Все главы «Сверх программы» пройдены! Новые я уже пишу. А пока — домашка на повторение и <b>газета</b> с архивом номеров.';
@@ -148,7 +148,7 @@ if(b&&!ZB2.off('num')){var g=document.createElement('button');g.className='btn g
 g.onclick=function(){try{hideModal();}catch(e){}snd();ZB.go('vech',{arch:1});};b.insertBefore(g,b.firstChild);}
 Z3.ev('z3k',{a:'end4',d:d,o:K.open4()});};
 var SE_CH=6;
-K.seasonOf=function(idx){if(idx<2000)return null;var c=Math.floor((idx-2000)/20),s=Math.floor(c/SE_CH)+1,nch=Math.floor(K.Z4_N/20),
+K.seasonOf=function(idx){if(idx<2000)return null;var c=Math.floor((idx-2000)/20),s=Math.floor(c/SE_CH)+1,nch=K.open4(),
 len=Math.max(1,Math.min(SE_CH,nch-(s-1)*SE_CH)),ci=c%SE_CH+1,k=ci===1?1:(ci===len?3:(ci===Math.floor(len/2)+1?2:0));
 return{s:s,ci:ci,len:len,k:k,from:2001+(s-1)*SE_CH*20,to:2000+(s-1)*SE_CH*20+len*20};};
 K.seasonTxt=function(s){var L=(KD()&&KD().se)||[];return L.length?L[(s-1)%L.length]:null;};

@@ -162,7 +162,7 @@ function winModal(g,r,again){
 const{first,reward,dw,isNew}=r,hasDef=!!dw;
 const streakTxt=r.streak?`<p>🔥 Серия: <b>${r.streak} ${plural(r.streak,'день','дня','дней')}</b></p>`:'';
 const last=!g.daily&&first&&g.idx+1>=LEVELS.length,chapDone=!g.daily&&first&&!last&&(g.idx+1)%CH_LEN===0;
-const lastAll=last&&!(typeof ZBCH!=='undefined'&&ZBCH.total&&g.idx+1<ZBCH.total());
+const lastAll=last&&!(typeof ZBCH!=='undefined'&&ZBCH.total&&g.idx+1<(ZBCH.full||ZBCH.total)());
 const title=r.title||(r.title=lastAll?'Все уровни пройдены!':last?'Глава пройдена!':chapDone?'Глава пройдена!':sayAvoid('win',(zina.h||[]).join(' ')));
 const nextI=last?-1:g.daily?(S.lv<LEVELS.length?S.lv:-1):first?g.idx+1:S.lv<LEVELS.length?S.lv:-1;
 const ch=chapOf(g.idx),chDone=clamp(S.lv-Math.floor(g.idx/CH_LEN)*CH_LEN,0,CH_LEN);
@@ -309,6 +309,7 @@ function goalHtml(){const gi=goalItem();
 if(!gi)return'Все облики куплены — баба Зина при параде!';const[t,it]=gi,nm=`<span class="nw">«${it.n}»</span>`;
 return S.coins>=it.p?`Хватает на ${t==='o'?'наряд':'блюдце'} ${nm} — <b class="lnk">посмотреть ›</b>`:`До ${t==='o'?'наряда':'блюдца'} ${nm} осталось <b>${it.p-S.coins}</b> ${COIN_I}`;}
 function onCloud(){const on=document.querySelector('.screen.on');updCoins();
+if(G&&!G.daily&&!G.mode&&G.idx<3&&!BOOT0&&S.lv>G.idx+2){const g=G,home=()=>{if(G!==g)return;hideModal();G=null;openMenu();updCoins();toast('Нашла твою тетрадь! Дальше — урок '+(S.lv+1),5000);};if(g.won)setTimeout(home,2500);else home();return;}
 if(G&&!G.daily&&G.idx===0&&S.lv>0&&!G.won&&!G.words.some(w=>w.found)){if(introOn)hideModal();G=null;openMenu();}
 else if(on&&on.id==='menu')openMenu();
 if(G&&!G.won)updPrices();toast('Прогресс загружен');}
@@ -379,17 +380,24 @@ $('zAv').onclick=()=>{if(G&&G.rid&&!G.won){SND.tap();riddleSay(6);return;}if(G&&
 const wh=$('wheel');
 wh.addEventListener('pointerdown',wheelDown);
 window.addEventListener('pointermove',wheelMove);
-window.addEventListener('pointerup',wheelUp);window.addEventListener('pointercancel',wheelUp);
+window.addEventListener('pointerup',wheelUp);window.addEventListener('pointercancel',wheelCancel);
+wh.addEventListener('touchmove',e=>{if(dragging&&e.cancelable)e.preventDefault();},{passive:false});
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!(G&&G.won&&$('game').classList.contains('on')))hideModal();});
 window.addEventListener('resize',()=>{layoutWheel();fitSub();});
 window.addEventListener('orientationchange',()=>setTimeout(()=>layoutWheel(),300));
 }
-let znW=0;const ZN_WAIT=(m=>m?(m[1]==='1'?1500:0):typeof OK!=='undefined'&&OK?300:1000)(/[?&]vk_is_app_user=([01])/.exec(location.search));
+let znW=0;const ZN_WAIT=(m=>m?(m[1]==='1'?8000:0):typeof OK!=='undefined'&&OK?5000:1000)(/[?&]vk_is_app_user=([01])/.exec(location.search));
+const ZN_BTN=3000;
 function znWait(){if(znW||!ZN_WAIT||BOOT.ts||typeof ZB2==='undefined'||ZB2.off('walk')||ZB2.off('nbwait')||/[?&](nosdk|lv)=?/.test(location.search))return false;znW=1;
-const m=$('menu'),t0=Date.now();if(m)m.style.visibility='hidden';let no=0;
+const m=$('menu'),t0=Date.now();if(m)m.style.visibility='hidden';let no=0,skip=0;
+let box=null;const card=()=>{box=document.createElement('div');box.id='znFind';box.style.cssText='position:absolute;left:0;top:0;right:0;bottom:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#fff8ec;color:#1f3a63';
+box.innerHTML='<div style="width:130px;height:130px">'+zinaSVG('norm')+'</div><p style="font-size:21px;font-weight:800;margin:14px 0 4px">Ищу твою тетрадь…</p><p style="font-size:16px;margin:0;max-width:300px">Она у меня на полке, сейчас достану.</p>'+
+'<button type="button" class="btn ghost noenter" id="znSkip" style="margin-top:22px;visibility:hidden">Начать, не дожидаясь</button>';
+($('app')||document.body).appendChild(box);$('znSkip').onclick=()=>{skip=1;};};
+setTimeout(()=>{if(znW===1)card();},ZN_WAIT>1000?250:1e9);setTimeout(()=>{const b=$('znSkip');if(b)b.style.visibility='';},ZN_BTN);
 window.addEventListener('error',e=>{const t=e&&e.target;if(t&&t.src&&/\/sdk\.js|vk-bridge/.test(t.src))no=1;},true);
-const go=()=>{if(m)m.style.visibility='';znW=2;onRoute();};
-const tick=()=>{if(cloudReady||cloudFails>0||no&&PLAT!=='vk'||Date.now()-t0>=ZN_WAIT){const o={a:'wait',ms:Date.now()-t0,lv:S.lv,c:cloudReady?1:0};if(window.STATZB&&STATZB.z2)STATZB.z2('nb2',o);else if(typeof STAT!=='undefined'&&STAT.ev)STAT.ev('nb2',o);go();}else setTimeout(tick,100);};
+const go=()=>{if(m)m.style.visibility='';znW=2;if(box)box.remove();onRoute();};
+const tick=()=>{if(cloudReady||cloudFails>0||no&&PLAT!=='vk'||skip||Date.now()-t0>=ZN_WAIT){const o={a:'wait',ms:Date.now()-t0,lv:S.lv,c:cloudReady?1:0,sk:skip};if(window.STATZB&&STATZB.z2)STATZB.z2('nb2',o);else if(typeof STAT!=='undefined'&&STAT.ev)STAT.ev('nb2',o);go();}else setTimeout(tick,100);};
 setTimeout(tick,100);return true;}
 function onReady(){
 bind();updCoins();

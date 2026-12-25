@@ -73,8 +73,9 @@ if(G.tut&&on('l1')){var idle=now-Math.max(st.touch,st.t0,st.repT);
 if(idle>=(st.rep?7000:5000)){st.rep++;st.repT=now;l1Line();var w=shortestOpen();if(w){pulse(w.w,st.miss>0);if(typeof startTutorial==='function')startTutorial();}
 if(st.rep===1||st.rep===3)ev({a:'rep',n:st.rep});}
 return;}
-if(on('hand')&&!G.daily&&firstTime()&&G.idx<=2&&!(G.idx===0&&window.ZB2N&&ZB2N.l1On&&ZB2N.l1On())){var lim=G.idx===0?6000:12000,w2=shortestOpen();
-if(w2&&!st.hand[w2.w]&&now-st.fT>=lim&&now-st.touch>=3000&&!(G.idx>0&&Object.keys(st.hand).length)){
+if(on('hand')&&!G.daily&&firstTime()&&G.idx<=2&&!(G.idx===0&&window.ZB2N&&ZB2N.l1On&&ZB2N.l1On())){
+var lim=G.idx===0?6000:((G.miss||0)>=2?3000:8000),w2=shortestOpen();
+if(w2&&!st.hand[w2.w]&&now-st.fT>=lim&&now-st.touch>=(G.idx===0?3000:2500)&&!(G.idx>0&&Object.keys(st.hand).length>=2)){
 st.hand[w2.w]=1;hand(w2.w);pulse(w2.w,false);
 zina(G.idx===0?'Ещё слово: '+upw(w2.w)+'!':'Смотри, как я: '+upw(w2.w)+'.','happy',6);ev({a:'hand',l:G.idx+1,w:w2.w.length});}}
 });},1000);

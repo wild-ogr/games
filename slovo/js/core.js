@@ -40,6 +40,7 @@ music:1,ex:'',skin:'gzhel',outfit:'lilac',own:{},bestStreak:0,ask:{},vib:1,big:0
 let S=freshSave();
 const SHOT=/[?&]shot=/.test(location.search);
 try{const r=!SHOT&&localStorage.getItem(SKEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object'&&!Array.isArray(o))S=Object.assign(S,o);}}catch(e){}
+const BOOT0=S.ts||0;
 const BOOT={ts:S.ts||0,coins:+S.coins||0,jar:+S.jar||0,hb:+S.hb||0};
 const bootSnap=()=>({ts:S.ts,coins:+S.coins||0,jar:+S.jar||0,hb:+S.hb||0});
 function synced(s){Object.assign(BOOT,s);}
@@ -308,7 +309,7 @@ progress:progress,pl:setPl,bal:bal,move:move,earn:earn,frame:frame,ab:ab,cfg:cfg
 _dbg:function(){return{on:on,dev:dev,cut:cut,Q:Q,pend:pend,st:st,hdr:hdr,lvl:lvl,lastErr:lastErr,srv:srv,nm:nm,fails:fails,nextT:nextT,sP:!!sP,cb:cb,fN:fN,fHg:fHg,fJ:fJ,pl:place,own:!!lnk.own,di:ls('stat-di-'+G)};}};
 })();
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'slovo',gv:'v7.3-110614',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'slovo',gv:'v7.4-122521',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 let statPr=0;function statProg(){if(statPr)return;statPr=1;STAT.progress({pl:+S.lv||0,cn:+S.coins||0,bt:S.cl?1:0});}
 setTimeout(statProg,2500);STAT.bal(+S.coins||0);STAT.cfg({snd:S.sound?1:0});
 const PR=new Set();
@@ -786,7 +787,7 @@ const ADBG=typeof ZB2==='undefined'||ZB2.reg('adbg',{t:'Межэкранная: 
 if(typeof ZB2!=='undefined')ZB2.reg('int6',{t:'Межэкранная после мини-игры',who:'TECH'});
 let INT_POLL_MS=30000,INT_PRE_MS=15000,INT_E10_MS=180000,INT_TICK_MS=5000,intTickT=0;
 function intWant(){return!!VK&&!SHOT&&!(typeof PAY!=='undefined'&&PAY.own('no_ads'))&&!zbTiho()&&S.lv>=AD.minLv;}
-function intPoll(){if(!VK||document.hidden||interOn||adBusy||vkIntBusy||!intWant())return;const now=Date.now();
+function intPoll(){if(!VK||document.hidden||interOn||interPend||adBusy||vkIntBusy||!intWant())return;const now=Date.now();
 if(now<intPauseT)return;
 if(vkIntOk===false&&now-vkIntT>=INT_POLL_MS){vkIntLoad();return;}
 const due=Math.max(lastInter+AD.gap*1000,lastRew+AD.afterRew*1000,T0+AD.sess*1000,intPauseT);
@@ -794,18 +795,48 @@ if(now>=due-INT_PRE_MS&&now<due+INT_POLL_MS&&vkIntT<due-INT_PRE_MS)vkIntLoad();}
 function intTick(){if(intTickT||!VK||!ADBG)return;intTickT=setInterval(()=>{try{intPoll();}catch(e){}},INT_TICK_MS);}
 function intErr10(e){return ADBG&&+adErrCode(e)===10;}
 function intMgBack(opt){const b0=opt&&opt.back;if(typeof b0!=='function'||b0.__zi||opt.mode==='win'||(typeof ZB2!=='undefined'&&ZB2.off('int6')))return opt;
-const b=function(r){if(r)maybeInterstitial(()=>b0(r));else b0(r);};b.__zi=1;return Object.assign({},opt,{back:b});}
+const b=function(r){if(r){const f=()=>b0(r);f.__mg=1;maybeInterstitial(f);}else b0(r);};b.__zi=1;return Object.assign({},opt,{back:b});}
+let INT_WD_MS=15000,INT_BACK_MS=5000,INT_NOTE_MS=4000,interPend=0,interAt=null;const interLater=[];
+function interScr(){const e=document.querySelector('.screen.on');return e?e.id:'';}
+function interMg(){return document.documentElement.classList.contains('zmg-open');}
+function interMark(){interAt={g:typeof G!=='undefined'?G:null,mg:interMg(),scr:interScr()};}
+function interStay(f){const a=interAt;if(!a||!f)return'';const g=typeof G!=='undefined'?G:null;
+if(g&&g!==a.g&&!g.won&&interScr()==='game')return interMg()&&!a.mg?'mg':'lvl';
+if(interMg()&&!a.mg)return'mg';
+return!f.__mg&&interScr()!==a.scr?'scr':'';}
+function interGo(f){if(!f)return;const w=interStay(f);if(!w){f();return;}
+try{STAT.ev('intw',{a:'drop',w:w});}catch(e){}
+if(f.__mg)interLater.push(f);}
+if(typeof ZB!=='undefined')ZB.on('home',()=>{if(interLater.length&&!interOn)setTimeout(()=>{if(interScr()==='menu'){const f=interLater.shift();if(f)f();}},0);});
 function maybeInterstitial(cb){
-if(interOn){interNext=cb;return;}
+if(interOn){interNext=cb;interMark();return;}
 S.plays=(S.plays||0)+1;
 if(!interDue()){interWhy();cb();return;}
 if(!intPre()){cb();return;}
-const prev=lastInter;lastInter=Date.now();interOn=true;const done=()=>{interOn=false;const f=interNext||cb;interNext=null;f();};
+let own=false;try{own=!!(window.Z4AD&&Z4AD.mine());}catch(e){}
+const prev=lastInter;lastInter=Date.now();interOn=true;interMark();
+const done=()=>{if(!interOn)return;interOn=false;const f=interNext;interNext=null;if(own)cb();interGo(f||(own?null:cb));interAt=null;};
 if(!ysdk&&!VK&&!LOCAL){lastInter=prev;interOn=false;STAT.ad('int','none','nosdk');cb();return;}
 STAT.adReq('int');
-if(VK){const fin=()=>{adClose();done();setTimeout(vkIntLoad,3000);};adOpen();vkIntOk=null;vkSend('VKWebAppShowNativeAds',{ad_format:'interstitial'},60000).then(r=>{if(r&&r.result)STAT.ad('int','show');else STAT.ad('int','none','nofill');if(!(r&&r.result))lastInter=prev;intRes(!!(r&&r.result));}).catch(e=>{if(intErr10(e)){STAT.ad('int','none','e10');lastInter=prev;intFails=0;intPauseT=Date.now()+INT_E10_MS;vkIntOk=false;vkIntT=Date.now();return;}
-if(adNoFill(e))STAT.ad('int','none','nofill');else STAT.ad('int','err',adErrCode(e));lastInter=prev;intRes(false);})
-.then(fin,fin);return;}
+if(VK){const t0=Date.now();let away=0,wasAway=0,back=t0,free=0,tk=0,noted=0;
+const out=()=>{away=1;wasAway=1;},inn=()=>{if(away){away=0;back=Date.now();}},vis=()=>{document.hidden?out():inn();},
+tap=()=>{inn();if(free)calm();},EV=['pointerdown','touchstart','keydown'],
+calm=()=>{EV.forEach(n=>document.removeEventListener(n,tap,true));if(free===1){free=2;if(!adBusy)adClose();}},
+off=()=>{clearInterval(tk);window.removeEventListener('blur',out);window.removeEventListener('focus',inn);document.removeEventListener('visibilitychange',vis);};
+window.addEventListener('blur',out);window.addEventListener('focus',inn);document.addEventListener('visibilitychange',vis);EV.forEach(n=>document.addEventListener(n,tap,true));
+tk=setInterval(()=>{const n=Date.now();
+if(!noted&&!own&&!wasAway&&n-t0>=INT_NOTE_MS){noted=1;toast('Минутку, открываю…',3000);}
+if(away||n-t0<INT_WD_MS||wasAway&&n-back<INT_BACK_MS)return;
+off();free=1;interPend=1;try{STAT.ev('intw',{a:'free',ms:n-t0,aw:wasAway});}catch(e){}done();},250);
+const fin=r=>{off();calm();EV.forEach(n=>document.removeEventListener(n,tap,true));
+if(free){interPend=0;try{STAT.ev('intw',{a:'late',r:r,ms:Date.now()-t0});}catch(e){}if(r==='show')lastInter=Date.now();}
+else{adClose();done();}
+setTimeout(vkIntLoad,3000);};
+adOpen();vkIntOk=null;let res='err';
+vkSend('VKWebAppShowNativeAds',{ad_format:'interstitial'},60000).then(r=>{const ok=!!(r&&r.result);res=ok?'show':'none';if(ok)STAT.ad('int','show');else{STAT.ad('int','none','nofill');lastInter=prev;}intRes(ok);})
+.catch(e=>{if(intErr10(e)){res='none';STAT.ad('int','none','e10');lastInter=prev;intFails=0;intPauseT=Date.now()+INT_E10_MS;vkIntOk=false;vkIntT=Date.now();return;}
+if(adNoFill(e)){res='none';STAT.ad('int','none','nofill');}else STAT.ad('int','err',adErrCode(e));lastInter=prev;intRes(false);})
+.then(()=>fin(res),()=>fin(res));return;}
 if(!ysdk&&LOCAL){STAT.ad('int','show','stub');stubAd(done);return;}
 let fin=0,wd=0,opened=0;const end=(r,c)=>{if(fin)return;fin=1;clearTimeout(wd);STAT.ad('int',r,c);if(r!=='show'&&!opened)lastInter=prev;adClose();done();};
 wd=setTimeout(()=>end('err','wd'),8000);

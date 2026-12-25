@@ -15,11 +15,16 @@ F.yat=Z.reg('z3s-yat',{t:'«Ять откроет слово» за ролик, 
 function yatX(){return ZB.load('js/zb3-kiosk-data.js').then(null,function(){}).then(function(){return ZB.load('js/zb3-kiosk-yat.js');});}
 function yatCore(){var C=window.Z3K;return!!(C&&C.onHard&&C.on&&C.on.hard);}
 function yatReg(){var C=window.Z3K;if(!F.yat||!yatCore()||C.onHard.__z3s)return;C.onHard.__z3s=1;
-C.onHard.push(function(box){try{if(!adsOk())return;}catch(e){return;}yatX().then(function(){if(window.Z3YAT)Z3YAT.onHard(box);},function(){});});}
+C.onHard.push(function(box){try{if(!adsOk())return;}catch(e){return;}var g=typeof G!=='undefined'?G:null,k=0;
+(function go(){yatX().then(function(){if(window.Z3YAT&&(typeof G==='undefined'||G===g)&&document.body.contains(box))Z3YAT.onHard(box);},
+function(){if(++k<4&&typeof G!=='undefined'&&G===g&&g&&!g.won)setTimeout(go,YAT_RETRY*k);});})();});
+yatPre();}
+var YAT_RETRY=8000,yPre=0;
+function yatPre(){if(yPre||window.Z3YAT||(+S.lv||0)<28)return;yPre=1;setTimeout(function(){yatX().then(null,function(){yPre=0;});},4000);}
 function yatSt(o){if(!F.yat||!o||window.Z3YAT||yatCore()||(+S.lv||0)<25||o.l<=25&&!o.daily)return;try{if(!adsOk())return;}catch(e){return;}
 yatX().then(null,function(){});}
 yatReg();
-if(F.yat&&ZB.startHook)ZB.startHook.push(yatSt);
+if(F.yat&&ZB.startHook){ZB.startHook.push(yatSt);ZB.startHook.push(function(){if(yatCore())yatPre();});}
 function pigShow(){return F.pig&&has('kopilka');}
 function uzShow(){try{return has('starter')&&ZBECO.uzelokOn();}catch(e){return false;}}
 function dm(ms){var d=new Date(ms);return('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2);}

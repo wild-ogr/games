@@ -152,9 +152,9 @@ const small=H<=700||wide,fixed=(small?52:120)+Math.round(clamp(H*.06,38,50))+34,
 const room=H-fixed-gh*cell-18;
 const n=G.letters.length,dmin0=n>=7&&H>=680?190:small?172:180;
 const D0=WIDE3()?Math.round(clamp(H-330,220,310)):Math.round(clamp(Math.min(W-150,H*.33,room),dmin0,wide&&H>=900?350:300));
-const big=!!S.big&&(H-fixed-60-D0)/gh<(W-20)/gw;
-const D=big?Math.round(clamp(D0*.92,dmin0-10,280)):D0;
-const bigL=!!S.big&&(n<=6||D>=210),ls=Math.round(D*(n<=5?.27:n<=6?.25:n<=7?.225:.205)*(bigL?1.08:1)),R=D/2-ls*.62-8;
+const free=H-fixed-60-D0-gh*Math.min((W-20)/gw,(H-fixed-60-D0)/gh);
+const D=S.big&&!WIDE3()?Math.round(clamp(Math.min(W-132,D0+Math.max(0,free)),D0,Math.max(D0,300))):D0;
+const ls=Math.round(D*(S.big?(n<=5?.29:n<=6?.27:n<=7?.24:.23):(n<=5?.27:n<=6?.25:n<=7?.225:.205))),R=D/2-ls*(S.big&&n>=7?.56:.62)-8;
 const wh=$('wheel');wh.style.width=wh.style.height=D+'px';
 WH={D,R,ls,pts:[],els:[...wh.querySelectorAll('.let')],rect:null};
 wh.querySelectorAll('.let').forEach((e,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;const x=D/2+Math.cos(a)*R,y=D/2+Math.sin(a)*R;WH.pts[i]=[x,y];
@@ -187,17 +187,47 @@ if(s.length>1&&s[s.length-2]===i){s.pop();SND.letter(s.length-1);updSel();return
 if(s.includes(i))return;s.push(i);SND.letter(s.length-1);updSel();
 }
 let dragging=false;
-function wheelDown(e){if(!G||G.won||G.hintMode)return;const i=letterAt(e.clientX,e.clientY);if(i<0)return;
+let wPid=null,wT0=0,wLast=null,wTap=null,whcN=0,whcG=null,whcK=0;
+function whc(o){if(whcN++<12)try{o.l=G.idx+1;STAT.ev('whc',o);}catch(e){}}
+function wheelDown(e){if(!G||G.won||G.hintMode)return;
+if(dragging&&e.pointerId!==wPid&&!e.isPrimary){whc({a:'finger',n:G.sel.length});return;}
+const i=letterAt(e.clientX,e.clientY);if(i<0)return;
 ac();WH.rect=null;poke();e.preventDefault();
 if(G.tap&&G.sel.length){const s=G.sel;
 if(s[s.length-1]===i){s.pop();SND.letter(Math.max(0,s.length-1));}else if(!s.includes(i)){s.push(i);SND.letter(s.length-1);}
-updSel();drawLine();return;}
+wTap={id:e.pointerId,i,g:G};updSel();drawLine();return;}
 if(isSmallH())zinaHide(true);
+wTap=null;wPid=e.pointerId;wT0=Date.now();wStart(e.clientX,e.clientY,i);
 dragging=true;G.sel=[];selAdd(i);drawLine(e.clientX,e.clientY);try{$('wheel').setPointerCapture(e.pointerId);}catch(_){}}
-let wmE=null,wmRaf=0;
-function wheelMove(e){if(!dragging)return;wmE={x:e.clientX,y:e.clientY};if(!wmRaf)wmRaf=requestAnimationFrame(wheelMoveNow);}
-function wheelMoveNow(){wmRaf=0;if(!dragging||!wmE)return;selAdd(letterAt(wmE.x,wmE.y));drawLine(wmE.x,wmE.y);}
-function wheelUp(e){if(!dragging)return;if(e&&e.clientX!=null){wmE={x:e.clientX,y:e.clientY};wheelMoveNow();}dragging=false;
+let wmE=null,wmRaf=0;const wmQ=[];
+function wheelMove(e){
+if(wTap&&!dragging&&e.pointerId===wTap.id){if(!G||G!==wTap.g||G.won){wTap=null;return;}const j=letterAt(e.clientX,e.clientY);if(j<0||j===wTap.i)return;
+const i=wTap.i;wTap=null;wPid=e.pointerId;wT0=Date.now();{const r=wheelRect(),k=uiZoom();wStart(r.left+WH.pts[i][0]*k,r.top+WH.pts[i][1]*k,i);}dragging=true;G.tap=false;G.sel=[];selAdd(i);whc({a:'swipe',n:1});}
+if(!dragging||e.pointerId!==wPid)return;wmE={x:e.clientX,y:e.clientY};
+const co=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];if(co.length>1)for(const c of co)wmQ.push({x:c.clientX,y:c.clientY});wmQ.push(wmE);if(!wmRaf)wmRaf=requestAnimationFrame(wheelMoveNow);}
+const W_OUT=.62,W_ANG=50*Math.PI/180;
+function wIn(){const n=WH.pts.length;return n<=4?W_OUT:n===5?.36:.3;}
+let wZ=null;
+function wZone(i,x,y){wZ={i,ok:true,en:[x,y],mp:[x,y],md:0};}
+function wLeave(x,y,end){const z=wZ;wZ=null;if(!z||z.ok||!G||G.sel.includes(z.i))return;if(end){selAdd(z.i);return;}
+const ax=z.mp[0]-z.en[0],ay=z.mp[1]-z.en[1],bx=x-z.mp[0],by=y-z.mp[1];if(Math.abs(Math.atan2(ax*by-ay*bx,ax*bx+ay*by))>W_ANG)selAdd(z.i);}
+function wPoint(x,y){let i=-1,d=W_OUT*WH.ls;WH.pts.forEach((c,j)=>{const q=Math.hypot(c[0]-x,c[1]-y);if(q<d){d=q;i=j;}});
+if(!wZ||wZ.i!==i){wLeave(x,y);if(i<0)return;wZ={i,ok:false,en:[x,y],mp:[x,y],md:1e9};}
+if(d<wZ.md){wZ.md=d;wZ.mp=[x,y];}if(!wZ.ok&&d<wIn()*WH.ls){wZ.ok=true;selAdd(i);}}
+function wheelPath(cx,cy){const r=wheelRect(),k=uiZoom(),x=(cx-r.left)/k,y=(cy-r.top)/k,a=wLast||[x,y],n=Math.min(200,Math.max(1,Math.ceil(Math.hypot(x-a[0],y-a[1])/3)));
+for(let j=1;j<=n;j++)wPoint(a[0]+(x-a[0])*j/n,a[1]+(y-a[1])*j/n);wLast=[x,y];}
+function wStart(cx,cy,i){const r=wheelRect(),k=uiZoom();wLast=[(cx-r.left)/k,(cy-r.top)/k];wZone(i,wLast[0],wLast[1]);wmQ.length=0;wmE=null;}
+function wheelMoveNow(){if(wmRaf){cancelAnimationFrame(wmRaf);wmRaf=0;}if(!dragging||!wmE||!G)return;for(const q of wmQ.splice(0))wheelPath(q.x,q.y);drawLine(wmE.x,wmE.y);}
+function wheelCancel(e){if(wTap&&e.pointerId===wTap.id)wTap=null;if(!dragging||e.pointerId!==wPid)return;
+if(wmE)wheelMoveNow();dragging=false;wPid=null;if(!G)return;
+const n=G.sel.length,w=G.sel.map(i=>G.letters[i]).join(''),hit=!G.won&&G.words.some(x=>x.w===w&&!x.found);
+whc({a:'cancel',n,ms:Date.now()-wT0,y:wmE?Math.round(100*wmE.y/(window.innerHeight||1)):0,ok:hit?1:0});
+G.sel=[];G.tap=false;drawLine();updSel();
+if(hit){$('preview').firstElementChild.textContent=w;submit(w);return;}
+if(whcG!==G){whcG=G;whcK=0;}
+if(++whcK===2&&!G.tut)zina('Палец соскользнул? Не беда. Можно просто нажимать буквы по одной, а потом ✔.','happy',7);}
+function wheelUp(e){if(wTap&&e&&e.pointerId===wTap.id)wTap=null;if(!dragging||e&&e.pointerId!=null&&e.pointerId!==wPid)return;
+if(e&&e.clientX!=null){wmE={x:e.clientX,y:e.clientY};wmQ.push(wmE);wheelMoveNow();}wLeave(0,0,true);dragging=false;wPid=null;if(!G)return;
 if(G.sel.length===1){G.tap=true;updSel();drawLine();tapTip();return;}
 const w=G.sel.map(i=>G.letters[i]).join('');G.sel=[];G.tap=false;drawLine();
 (WH.els||[]).forEach(e=>e.classList.remove('on'));updSel();$('preview').firstElementChild.textContent=w;submit(w);}

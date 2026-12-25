@@ -71,7 +71,7 @@ for(var i=0;i<ns.length;i++)if(ns[i].nodeType===3&&/[А-Яа-яЁё]/.test(ns[i]
 if(tx){var ic=tx.previousSibling&&tx.previousSibling.nodeType===1,v=(ic?' ':'▶ ')+'Играть ';if(tx.nodeValue!==v)tx.nodeValue=v;}
 var e=b.querySelector('.rsh-sub');if(!e){e=document.createElement('small');e.className='rsh-sub';b.appendChild(e);}
 var t=sub();if(e.textContent!==t)e.textContent=t;}finally{lab=0;}}
-function sub(){if(typeof S==='undefined'||!S||typeof LEVELS==='undefined')return'';if(S.lv>=LEVELS.length)return'все уроки пройдены';
+function sub(){if(typeof S==='undefined'||!S||typeof LEVELS==='undefined')return'';if(S.lv>=LEVELS.length){var fl=typeof ZBCH!=='undefined'&&ZBCH.full?ZBCH.full():0;return S.lv<fl?'урок '+(S.lv+1):'все уроки пройдены';}
 var c=ZB.chapAt(S.lv),ch=ZB.chap(c),len=ch.to-ch.from+1,k=Math.max(0,Math.min(len-1,S.lv-ch.from));
 return'урок '+(S.lv+1)+' · '+ch.name+' · '+(k+1)+' из '+len;}
 var akey='';

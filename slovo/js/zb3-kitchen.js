@@ -8,7 +8,8 @@ x:function(){return K.ui?Promise.resolve(K):Z3.need(X).then(function(){return ZB
 K.on={hard:Z3.reg('zhard',{t:'Трудный уровень: место для кнопки KIOSK «Ять откроет слово»',who:'CORE'})};
 if(!Z3.on)return;
 var Z4_N=520,Z4_V="d15205cf";
-K.Z4_N=Z4_N;K.Z4_V=Z4_V;
+var Z5_N=2500,Z5_P=500,Z5_V="36352012 fae519ed ed8188ff 83b35f4c 1731ea9c";
+K.Z4_N=Z4_N;K.Z4_V=Z4_V;K.Z5_N=Z5_N;K.Z5_P=Z5_P;K.Z5_V=Z5_V;
 function num(x){x=+x;return isFinite(x)&&x>0?Math.floor(x):0;}
 Z3.field('z3k',{def:{m:0,r:{},c:0,s:0,f:0,t:0,q:0,n:0,z:0},
 fix:function(z){['m','c','s','f','t','q','n','z'].forEach(function(k){z[k]=num(z[k]);});if(!z.r||typeof z.r!=='object'||Array.isArray(z.r))z.r={};
