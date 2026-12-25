@@ -1,0 +1,48 @@
+(function(){'use strict';if(typeof startFish!=='function'||typeof finish!=='function'||typeof G==='undefined')return;var W=window,$=function(id){return document.getElementById(id);};var WIN_S=[3.5,3,2.5,2,1.7,1.4],HK=WIN_S.length,HK_SES=4,AUTO_S=5,WAIT_S=3,WAIT_CASTS=6,RIV=1;function rg(id,t){try{if(typeof R2!=='object'||!R2.reg)return true;R2.reg(id,{s:'ZAVTRA',t:t});return!R2.off('zv')&&!R2.off(id);}catch(e){return true;}}
+var ON={wish:rg('zv.wish','желание Золотой рыбки — в итогах рыбалки'),tmr:rg('zv.tmr','итоги первой рыбалки: что будет завтра'),riv:rg('zv.riv','на следующий день — Речка с Петровичем, один раз'),learn:rg('zv.learn','новичок учится подсекать сам')};function err(w,e){try{console.warn('zv '+w,e&&e.message||e);}catch(x){}}
+function tp(){if(!S.tips||typeof S.tips!=='object')S.tips={};return S.tips;}
+function n(k){return+tp()[k]||0;}
+function dk(){return dayNum();}
+function ev(o){try{STAT.ev('r3',o);}catch(e){}}
+function plain(g){return!!g&&!g.tourn&&!g.cup&&!g.guest&&!g.lg&&!W.__demo;}
+function vet(){try{return!!(S.r3c&&S.r3c.v);}catch(e){return false;}}
+function learn(){try{return ON.learn&&plain(G)&&!G.over&&!vet()&&(+S.sessions||0)<HK_SES&&n('hkn')<HK;}catch(e){return false;}}
+var up=update;update=function(dt){var g=G,p0=g&&g.phase,r=up.apply(this,arguments);try{if(ON.learn&&g&&g===G&&!g.over){var p=g.phase;if(p0==='fly'&&p==='wait'&&plain(g)&&!vet()&&(+S.sessions||0)<2&&(+S.casts||0)<=WAIT_CASTS){g.quiet=false;g.tw=Math.min(g.tw,WAIT_S);}
+if(p0==='nibble'&&p==='bite'&&learn()){g.zvB=1;g.win=g.uiFirst?1e6:Math.max(g.win,WIN_S[n('hkn')]);}
+if(p==='bite'&&g.zvB&&g.uiFirst&&g.t>AUTO_S){g.zvB=0;g.r3auto=1;try{doHook();}finally{g.r3auto=0;}ev({a:'zv',k:'ahk',n:g.used});try{say('petr',L('Утонул поплавок — сразу жми! Этого я подсёк, следующего сам.',''),3500);}catch(e){}}
+if(p!=='bite')g.zvB=0;}}catch(e){err('up',e);}
+return r;};var dh=doHook;doHook=function(){var g=G,own=!!g&&g.phase==='bite'&&!g.r3auto&&plain(g),r=dh.apply(this,arguments);try{if(own&&ON.learn&&n('hkn')<HK){tp().hkn=n('hkn')+1;ev({a:'zv',k:'hk',n:tp().hkn});}}catch(e){err('hook',e);}return r;};var rd=render;render=function(){var r=rd.apply(this,arguments);try{var g=G;if(g&&g.zvB&&g.phase==='bite'&&g.fl&&W.R3FST&&R3FST.hand&&!(g.uiFirst&&tutCast()&&R3FST.newb()&&R3FST.go)){var u=Math.max(GEO.u,Math.min(GEO.W,GEO.H)/30);R3FST.hand(cx,g.fl.x+u*3,g.fl.y+u*1.5,u,false,((g.ptime||0)*1.2)%1);}}catch(e){}
+return r;};function owed(){var k=n('r3gw');return k>=1&&k<=3&&!n('r3g'+k)?k:0;}
+function due(){if(vet())return 0;for(var k=2;k<=3;k++)if(!n('r3g'+k))return n('r3g'+(k-1))>0&&dk()>n('r3g'+(k-1))?k:0;return 0;}
+function owe(k){var t=tp();if(n('r3g'+k))return;if(n('r3gw')!==k){t.r3gw=k;t.r3gwd=dk();}save();}
+function grant(k,i,day,df){var L0=R3FST.wishes(k),x=L0[i];if(!x||n('r3g'+k))return null;tp()['r3g'+k]=day||dk();tp().rsGw=dk();x[4]();save();var o={a:'gold',k:k,w:x[0],at:'res',g:R3FST.grp};if(df)o.df=1;ev(o);try{R3.emit('first:wish',k,x[0]);}catch(e){}return x;}
+function caught(k,box,nx){if(!ON.wish)return false;owe(k);[].forEach.call(box.children,function(e){if(e.tagName==='P')e.style.display='none';});var p=document.createElement('p');p.className='zvP';p.innerHTML='<b>✨ '+L('Золотая рыбка','Golden fish')+'</b>'+(k===1?L('Отпусти меня! Закончишь рыбалку — исполню желание.','Let me go! Finish the trip and I will grant a wish.'):L('Опять ты! Уговор помню: закончишь рыбалку — '+(k===2?'второе':'третье')+' желание.','You again! Finish the trip — another wish.'));var ref=nx.parentNode!==box?nx.parentNode:nx;ref.parentNode.insertBefore(p,ref);css();nx.textContent='🙏 '+L('Отпустить рыбку','Let it go');try{SND.bell();}catch(e){}ev({a:'gold',k:k,s:'prom',g:R3FST.grp});return true;}
+function settle(){if(!ON.wish)return;var k=owed(),d=n('r3gwd');if(!k||!d||dk()<=d)return;var x=grant(k,2,d,1);if(x)try{toast('✨ '+L('Рыбка не забыла вчерашнее желание: ','Yesterday\'s wish: ')+x[3],3600,true);}catch(e){}}
+function rivDue(){try{return ON.riv&&LANG!=='en'&&n('r3rv')>0&&!n('r3rvD')&&dk()>n('r3rv')&&!S.open[RIV]&&!W.__demo;}catch(e){return false;}}
+var sf=startFish;startFish=function(pi,opt){try{settle();}catch(e){err('settle',e);}
+if(pi!==0||(opt&&(opt.tourn||opt.guest||opt.cup))||!rivDue())return sf.apply(this,arguments);var o={},k;for(k in opt||{})o[k]=opt[k];o.guest=1;var r=sf.call(this,RIV,o);try{if(G&&G.pi===RIV&&G.guest){G.guest=0;G.r3riv=1;var x=n('r3gx');if(x>0){G.extra=(G.extra||0)+x;tp().r3gx=0;save();}updHud();}}catch(e){err('riv',e);}
+return r;};var ct=curTk;curTk=function(){return G&&G.r3riv?TOURN_TK:ct();};var dc=doCast;doCast=function(){var r=dc.apply(this,arguments);try{if(G&&G.r3riv&&!n('r3rvD')){tp().r3rvD=dk();save();ev({a:'zv',k:'riv',n:dk()-n('r3rv')});}}catch(e){}return r;};function rowH(ic,t){return'<div class="zvR"><i>'+ic+'</i><b>'+t+'</b></div>';}
+function tmrRows(g){if(!g.zvT)return'';var h='';if(g.zvT.w)h+=rowH('✨',L('Второе желание','Second wish'));if(g.zvT.r)h+=rowH(PLACES[RIV].ic,L('Речка с Петровичем','The stream with Petrovich'));if(g.zvT.g)h+=rowH('🧺',L('Гостинец: ','A treat: ')+'+'+coinsTxt(40)+' · '+esc(nm(BAIT[g.zvT.g]).toLowerCase())+' ×10');return h?'<div class="zvT"><p>'+L('Приходи завтра:','Come back tomorrow:')+'</p>'+h+'</div>':'';}
+function html(g){if(!g)return'';var h='',k=g.zvK;if(k){if(g.zvW)h+='<p class="zvD">✨ <b>'+L('Исполнено!','Granted!')+'</b> '+esc(g.zvW[3])+'</p>';else h+='<p class="zvQ">✨ <b>'+L('Золотая рыбка','Golden fish')+':</b> '+(k===1?L('желание?','make a wish!'):k===2?L('второе желание!','second wish!'):L('третье, последнее желание!','third and last wish!'))+'</p>'
++'<div class="zvB">'+R3FST.wishes(k).map(function(x,i){return'<button class="noenter" data-zv="'+i+'"><i>'+x[1]+'</i><b>'+esc(x[3].replace(/ (в следующей рыбалке|next trip|on the next trip)$/,''))+'</b></button>';}).join('')+'</div>';}
+h+=tmrRows(g);if(g.r3riv&&!S.open[RIV]){var P=PLACES[RIV],m=P.p-S.coins;h+='<p class="zvD">'+P.ic+' '+L('Понравилась Речка? Путёвка насовсем — ','Liked it? A permanent trip — ')+coinsTxt(P.p)+(m>0?L(', осталось ',', left: ')+coinsTxt(m):'')+'</p>';}
+return h?'<div class="zvW">'+h+'</div>':'';}
+function pickW(g,i,df){if(!g||!g.zvK||g.zvW)return;var x=grant(g.zvK,i,0,df);g.zvW=x||['','','',L('уже исполнено','already granted')];if(x&&!df){try{SND.coin();}catch(e){}try{if(!calm())FX.burst(.5,.3,30,'star',1);}catch(e){}}return x;}
+function bind(root,g,again){[].forEach.call(root.querySelectorAll('[data-zv]'),function(b){b.onclick=function(e){e.stopPropagation();pickW(g,+b.getAttribute('data-zv'));again();};});}
+function old(g){var mc=$('mcard'),t=$('rWin');if(!mc||!t||!mc.contains(t))return;var e=$('zvOld');if(!e){e=document.createElement('div');e.id='zvOld';t.parentNode.insertBefore(e,t.nextSibling);}
+e.innerHTML=html(g);bind(e,g,function(){old(g);var c=$('rCoins');if(c)c.textContent='+'+coinsTxt(g.earned);});if(W.LOOK&&LOOK.walk)try{LOOK.walk(e);}catch(x){}}
+var fi=finish;finish=function(){var g=G,was=!g||g.over;try{if(!was&&plain(g)){css();if(ON.wish&&W.R3FST&&R3FST.wishes&&g.used>0){var k=owed()||due();if(k){owe(k);g.zvK=k;}}
+if(ON.tmr&&!(+S.sessions>0)&&g.used>0){var b='';try{if(!R2.off('tmr')&&!R2.off('morning'))b=a3BestBait(0);}catch(e){}
+g.zvT={w:g.zvK===1?1:0,r:ON.riv&&!S.open[RIV]&&LANG!=='en'?1:0,g:b};if(g.zvT.r&&!n('r3rv'))tp().r3rv=dk();}}}catch(e){err('pre',e);}
+var r=fi.apply(this,arguments);try{if(!was&&g&&(g.zvK||g.zvT||g.r3riv)&&$('rWin')){if(g.zvT){var q=$('mcard').querySelector('.r2f-tmr');if(q)q.style.display='none';ev({a:'zv',k:'tmr',n:(g.zvT.w?1:0)+(g.zvT.r?1:0)+(g.zvT.g?1:0)});}
+if(g.zvK)ev({a:'gold',k:g.zvK,s:'show',at:'res',g:R3FST.grp});if(g.r3riv)ev({a:'zv',k:'rivend',n:g.catch.length});if(!$('mcard').classList.contains('rsRes'))old(g);save();}}catch(e){err('fin',e);}
+return r;};var ar=afterRes;afterRes=function(g,where){try{if(g&&g.zvK&&!g.zvW){var x=pickW(g,2,1);if(x)toast('✨ '+L('Рыбка решила сама: ','The fish chose for you: ')+x[3],2600);}
+if(g&&g.r3riv&&where==='again'&&!S.open[RIV]&&S.coins<PLACES[RIV].p)g.pi=0;}catch(e){err('after',e);}
+return ar.apply(this,arguments);};function css(){if($('zvCss'))return;var s=document.createElement('style');s.id='zvCss';s.textContent='.zvW{background:linear-gradient(135deg,#fff3c4,#ffd970);color:#4a3200;border-radius:16px;padding:10px 12px;margin:0 0 10px;text-align:left}'
++'.zvW p,.zvW b,.zvW span{color:#4a3200!important}.zvT p{margin:0 0 2px!important}.zvW p{margin:0 0 6px;font-size:17px;line-height:1.25}.zvW p:last-child{margin-bottom:0}.zvB+p{margin-top:8px}'
++'.zvB{display:-ms-grid;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.zvB button{background:#fffaf0;border:2px solid #d9a92e;border-radius:12px;padding:6px 4px;min-height:58px;font:inherit;color:#4a3200;cursor:pointer}'
++'.zvB i,.zvR i{font-style:normal}.zvB i{display:block;font-size:26px;line-height:1.15}.zvB b{display:block;font-size:17px;line-height:1.15;font-weight:700}'
++'.zvT{border-top:1px solid rgba(74,50,0,.25);margin-top:8px;padding-top:6px}.zvW>.zvT:first-child{border:0;margin:0;padding:0}.zvT p{font-weight:800}'
++'.zvR{display:flex;align-items:center;padding:1px 0}.zvR i{font-size:20px;width:30px;flex:0 0 30px}.zvR b{flex:1;min-width:0;font-size:17px;line-height:1.25;font-weight:600}'
++'.zvP{background:linear-gradient(135deg,#fff3c4,#ffd970);color:#4a3200!important;border-radius:14px;padding:8px 12px;margin:6px 0 10px;font-size:17px;line-height:1.3;text-align:left}.zvP b{display:block;color:#7a5000!important}';document.head.appendChild(s);}
+W.R3ZV={on:ON,learn:learn,owed:owed,due:due,caught:caught,html:html,bind:bind,rivDue:rivDue,settle:settle};})();
