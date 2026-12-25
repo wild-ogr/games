@@ -327,7 +327,8 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
     }else{
       var sy=m.querySelector('.say'),l=null;try{if(typeof O3T!=='undefined'&&O3T.lose)l=O3T.lose(G0);}catch(e){O3.err('o3T.lose',e);}
       var s0=m.querySelector('p.sub[data-fit="3"]');hide(s0);
-      if(sy&&l&&l.txt){var d=sy.querySelector('div');if(d)d.innerHTML='<b class="who">'+esc(l.who||Lg('Воевода Потап','Commander Potap'))+'</b>'+esc(l.txt)+(l.miss?'<br><small>'+esc(l.miss)+'</small>':'');var im=sy.querySelector('img');if(im&&l.face)im.src=ic(l.face);}
+      if(sy&&l&&l.txt){var d=sy.querySelector('div');if(d){var why=[].filter.call(d.childNodes,function(q){return !(q.classList&&q.classList.contains('who'));}).map(function(q){return q.nodeType===3?esc(q.nodeValue):q.outerHTML||'';}).join('');   // PROK-2512: совет loseWhy() — первым и крупно (v6.0 затирала его шуткой), шутка — мелко под ним
+          d.innerHTML='<b class="who">'+esc(l.who||Lg('Воевода Потап','Commander Potap'))+'</b>'+(why?'<span class="o3why">'+why+'</span><small class="o3joke">'+esc(l.txt)+'</small>':esc(l.txt))+(l.miss?'<br><small>'+esc(l.miss)+'</small>':'');}var im=sy.querySelector('img');if(im&&l.face)im.src=ic(l.face);}
       var pg=m.querySelector('.prog');if(sy&&pg&&pg.parentNode===sy.parentNode)pg.parentNode.insertBefore(sy,pg);   // Потап — сразу под заголовком (блок 1)
       ch.forEach(function(e){if(!e.classList||e===pg||e===sy||e===btns)return;
         if(e.classList.contains('metaln')){if(pg&&day3()){var q=document.createElement('div');q.className='note o3meta';q.innerHTML=e.innerHTML;pg.appendChild(q);}hide(e);}
@@ -343,12 +344,15 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
       var sy2=m.querySelector('.o3say')||m.querySelector('.say'),tr2=m.querySelector('.treasury');
       if(row&&row.offsetHeight){if(sy2&&sy2.parentNode===m)m.insertBefore(row,sy2.nextSibling);else if(tr2&&tr2.parentNode===m)m.insertBefore(row,tr2);m.scrollTop=0;}}
     // низкий экран: не влезло — сначала уходит мелкая строка Славы/соседей
-    if(m.scrollHeight>m.clientHeight+1){[].forEach.call(m.querySelectorAll('.o3meta'),hide);}}
+    if(m.scrollHeight>m.clientHeight+1){[].forEach.call(m.querySelectorAll('.o3meta'),hide);}
+    if(!win&&m.scrollHeight>m.clientHeight+1)hide(m.querySelector('.o3joke'));   // не влезло — первой уходит шутка, совет остаётся
+    // PROK-2512: первые три победы на низком экране — награда важнее шутки и «Завтра» важнее (раньше «+100 золотых» уходило под липкую кнопку «Дальше»)
+    if(win&&(S.wins|0)<=3){var nw2=m.querySelector('.ob2win:not(.o3x)');if(m.scrollHeight>m.clientHeight+1||nw2&&!nw2.offsetHeight){hide(m.querySelector('.o3say'));if(typeof fitModal==='function')fitModal();}}}
   O3R.tidy=tidy;
   // после всех вставок в окно (META WIN, «Передышка» обёрткой onBattleEnd, письмо воеводе) — следующим тиком
   META_MODS.push({id:'o3res',WIN:function(G0,win){setTimeout(function(){try{tidy(G0,win);}catch(e){O3.err('res',e);}},0);}});
   var css='.o3x{display:none!important}.o3res .o3say{margin:6px 0 8px}.o3res .treasury .o3x2{display:block;margin:8px auto 0;min-height:48px;font-size:16px;padding:6px 14px;width:auto;max-width:100%;white-space:normal}'+
-    '.o3res .treasury .o3meta{display:block;font-size:16px;margin-top:6px}.o3res .prog .note{display:block;font-size:16px;margin-top:4px}.o3res .ob2win .btn{min-height:48px}';
+    '.o3why{display:block}.o3joke{display:block;margin-top:5px;font-size:14px;opacity:.8}.o3res .treasury .o3meta{display:block;font-size:16px;margin-top:6px}.o3res .prog .note{display:block;font-size:16px;margin-top:4px}.o3res .ob2win .btn{min-height:48px}';
   try{var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);}catch(e){}
 })();
 

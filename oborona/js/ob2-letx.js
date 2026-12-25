@@ -55,6 +55,14 @@ META_MODS.push({id:'let',WIN(g){try{if(!LON()||!cr||cr.G!==g||cr.shown||!cr.r)re
 OB2.slot('win','newb7',(g)=>{if(!cr||cr.G!==g||!cr.sc)return null;
   return {h:Lg('📜 Свиток '+nbNext()+' из 7 от воеводы Потапа ждёт на «Карте»','📜 Scroll '+nbNext()+' of 7 from Commander Potap is waiting on the “Map”')};},20);
 
+/* PROK-2512 tmr2: в окне второй победы — что ждёт завтра (день серии, свиток, наказы — всё уже было в игре, но строку «Завтра» окно 3.0 прячет, а окно TMR — только с 3-й победы и 2-го захода).
+   Просьб к VK здесь нет (п. 2.6.3). Выбор богатыря в этом окне пропускаем: его спросили после 1-1 и спросят после следующей победы */
+OB2.reg('tmr2',{s:'PROK',t:'«Завтра» после второй победы'});
+OB2.slot('win','tmr2',(g,win)=>{if(!win||S.wins!==2||!g||g.endless||g.wk||g.dly||g.rule||!LON())return null;const a=['<b>+'+fmtGold(loginTomorrow())+'</b>'+Lg(' за первый бой',' for your first battle')];
+  if(nbOn())a.push(Lg('свиток Потапа с подарком','Potap’s scroll with a gift'));a.push(Lg('новые наказы','new orders'));
+  if(!g.tmr2){g.tmr2=1;STATe('mod',{m:'ret',a:'tmr2'});}
+  return {h:'<b>'+Lg('🎁 Завтра на заставе:','🎁 Tomorrow at the outpost:')+'</b> '+a.join(', ')+'.'};},90);
+
 /* ---------- Соседи: «до Марфы 35» в окне победы ---------- */
 function tourNow(){try{if(typeof tourTick!=='function')return null;const o=tourTick();if(!o)return null;const tb=tourTable(o,nowMs()),pl=tourPlace(tb),me=tb[pl-1].pts;
   const up=pl>1?tb[pl-2]:null,dn=tb[pl];return {o:o,pl:pl,pts:me,up:up,gap:up?up.pts-me+1:0,lead:dn?me-dn.pts:0};}catch(e){return null;}}

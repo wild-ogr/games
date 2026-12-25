@@ -238,7 +238,7 @@ function trfHubHTML(t){const segs=[['ord',Lg('📜 Заказы','📜 Orders'),
       const can=left>0&&(g.k==='pack'?S.gold>=g.c:TRF_N(g.k==='ex'?g.from:g.id)>=g.n);
       const btn=left<=0?'<span class="tag ok">✓</span>':'<button class="btn '+(can?'gold':'ghost')+'" data-tb="'+i+'" '+(can?'':'disabled')+'>'+(g.k==='pack'?'<img src="'+ic('ingot',40)+'" alt="">'+fmtNum(g.c):g.k==='ex'?Lg('Обменять','Swap'):Lg('Взять','Take'))+'</button>';
       h+='<div class="card"><div class="row"><img class="ic" src="'+ic(ico)+'" alt=""><div class="t"><b>'+name+'</b><span>'+sub+'</span></div>'+btn+'</div></div>';});
-    if(al>0&&adOk())h+='<div class="btns"><button class="btn ad" id="trPdAd">'+Lg('🎬 Новый товар за рекламу','🎬 New goods for an ad')+' · '+al+'/'+TRF.pdAd+'</button></div>';}
+    if(al>0&&adOk()&&!nvOn('adless'))h+='<div class="btns"><button class="btn ad" id="trPdAd">'+Lg('🎬 Новый товар за рекламу','🎬 New goods for an ad')+' · '+al+'/'+TRF.pdAd+'</button></div>';}
   else if(trfSeg==='wk'){const w=trfWk(t),ks=trfWkList(t),dn=trfWkDone(t);
     h+='<p class="sub">'+Lg('Пять больших дел на неделю. Сделаешь все — сундук недели: трофеи, ускорение и Слава.','Five big deeds for the week. Do them all for the Chest of the Week: trophies, speed-up and Fame.')+'</p>';
     for(const k of ks){const D=TRF_WK[k],v=Math.min(w.c[k]||0,D.n),ok=v>=D.n;

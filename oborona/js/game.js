@@ -141,6 +141,12 @@ try{window.addEventListener('blur',()=>{goBlur=1;});window.addEventListener('foc
 function goOn(){return !SHOT&&nvOn('autogo');}
 function goInit(){G.goT=0;if(!goOn())return;G.goNov=G.tut===1&&!S.wins;G.goT=G.goNov?GO_NOV:GO_T;G.goTap=!(G.wk||G.rule||G.dly);
   if(G.goNov){G.dspd=(G.dspd||1)*GO_SLOW;if(G.waves&&G.waves.length>GO_NW)G.waves=G.waves.slice(0,GO_NW);G.dpause=(G.dpause||1)*GO_NP;}}
+/* PROK-2512 nov2: лесенка 1-2 → 1-4 (Обычный, пока ЭТОТ уровень ни разу не пройден) между первым боем (62 с, нечисть ×0,7) и полной силой.
+   w — какие волны оставить (последняя, с вожаком, — всегда), hp — здоровье, p — пауза между волнами, go — отсчёт до первой волны, a — с какого прорыва дружина сама тратит лежащие монеты
+   уже в первой попытке. Прошёл — повтор прежний, полный; звёзды и награды те же. Подбор — prokachka-2512/oborona-tools/sim.mjs. Выкл.: ?off=nov2 */
+const NOV2={1:{n:7,w:[0,2,3,4,6],hp:.7,p:.7,go:8,a:3},2:{n:8,w:[0,1,2,4,5,7],hp:.75,p:.8,go:10,a:5},3:{n:9,w:[0,1,2,3,5,7,8],hp:.85,p:1,go:12,a:8}};
+function nov2Init(){G.nov2=0;const q=NOV2[G.li];if(!q||SHOT||!nvOn('nov2')||G.endless||G.wk||G.rule||G.dly||G.ci!==0||(G.dif||'n')!=='n'||G.diff>1||(S.stars||{})['0-'+G.li]||!G.waves||G.waves.length!==q.n)return;
+  G.nov2=G.li;G.waves=q.w.map(i=>G.waves[i]);G.hpK*=q.hp;G.dpause=(G.dpause||1)*q.p;if(G.goT>q.go)G.goT=q.go;}
 function goStop(){return typeof ringI!=='undefined'&&ringI>=0||$('modal').classList.contains('on')||goBlur||!G.goTap;}   // отсчёт обычного боя стоит
 function goTick(dt){if(G.started||!(G.goT>0))return;if(G.goNov?$('modal').classList.contains('on'):goStop())return;
   G.goT-=dt/Math.max(1,G.speed||1);if(G.goT<=0){G.goT=0;G.goA=1;callWave();}}   // отсчёт — в настоящих секундах (×2/×3 его не ускоряют)
@@ -170,7 +176,7 @@ function newBattle(o){hmk('nb');
   if(typeof difApply==='function')difApply(o);   // OB:DIF режим главы: здоровье по таблице, жизни/монеты/пауза/скорость/вожаки/запрет (js/dif.js)
   if(!endless)for(const k in G.sp){const u=SPELL_UNLOCK[k];if(ci<u[0]||(ci===u[0]&&o.li<u[1])||rule==='nospell')G.sp[k].locked=1;}
   if(o.dly){G.dly=o.dly;G.theme=CH[o.dly.th]||G.theme;} // OB:META1 «Застава дня»: карта и вид главы — по дате, у всех одинаковые
-  goInit();   // OB-GO: бой начинается сам (отсчёт на «В бой!», у новичка — волна через 2,5 с)
+  goInit();nov2Init();   // OB-GO: бой начинается сам (отсчёт на «В бой!», у новичка — волна через 2,5 с)
   layout();   // OB:VIS вид поля (стоя/лёжа) мог смениться — пересчёт масштаба; внутри renderBg и warmBattle
   try{STAT.lvl(statLv(),statMode(),statX());if(G.tut===1&&!S.wins)STAT.ev('tut',{s:1});}catch(e){} // STAT: старт боя (уровень «1-3», осада, Босс недели)
   META_HK('RUN',G); // OB:META1 розетка меты
@@ -178,7 +184,7 @@ function newBattle(o){hmk('nb');
 // STAT: «уровень» боя — строка «глава-уровень» с 1 (1-1…8-6), осада — 'siege', Босс недели — 'week'; режим — сложность / испытание дня
 function statLv(){return G.dly?'daily':G.wk?'week':G.endless?'siege':(G.ci+1)+'-'+(G.li+1);}
 /* OB:FINAL STAT: доп. поля события уровня — ly:1 бой «лёжа» (ПК), b:1 в бою сила от Дозорной избы, n — место главы в порядке прохождения (1…11), sg — номер забега осады за день (с 4-го золото ×0,25, ENDG) */
-function statX(){const x={};try{if(typeof visRot==='function'&&visRot())x.ly=1;if(typeof mgBuf==='function'&&mgBuf()&&typeof mgCampaign==='function'&&mgCampaign(G))x.b=1;if(!G.endless&&!G.wk&&!G.dly&&typeof chNum==='function')x.n=chNum(G.ci);if(G.endless&&!G.wk&&!G.dly&&typeof sgToday==='function')x.sg=sgToday()+1;}catch(e){}return x;}
+function statX(){const x={};try{if(typeof visRot==='function'&&visRot())x.ly=1;if(typeof mgBuf==='function'&&mgBuf()&&typeof mgCampaign==='function'&&mgCampaign(G))x.b=1;if(!G.endless&&!G.wk&&!G.dly&&typeof chNum==='function')x.n=chNum(G.ci);if(G.endless&&!G.wk&&!G.dly&&typeof sgToday==='function')x.sg=sgToday()+1;if(G.nov2)x.n2=1;}catch(e){}return x;}
 function statMode(){return G.wk||G.endless?'':G.rule?'dch:'+G.rule:G.dif==='s'?'hard':G.dif==='h'?'hell':'';}   // OB:DIF '' — Обычный, hard — ⚔ Сложный, hell — 🔥 Адский
 // спрайты этого боя рисуем заранее (заставы, снаряды, нечисть уровня и подмога боссов), остальное — при первом показе
 /* ob2:SPEED П4 прогрев по частям: сразу — места, ворота, снаряды, заставы 1-й ступени, нечисть первых 2 волн (в осаде — земли осады);
@@ -215,9 +221,9 @@ function tstat(type,lvl,br){const d=TW[type],b=lvl===4?d.br[br-1]:null,i=lvl-1,F
 function towerKey(t){const k='t_'+t.type+'_'+(t.lvl<4?t.lvl:t.lvl+(t.br===1?'a':'b')),sk=typeof skinOf==='function'?skinOf(t.type):'';return sk?k+'~'+sk:k;}
 function tryBuild(i,type){const c=buildCost(type);if(!G||G.tw[i]||G.coins<c||!towerUnlocked(type))return false;
   const s=G.map.spots[i];G.coins-=c;G.tw[i]={i,type,lvl:1,br:0,x:s.x,y:s.y,cd:.3,inv:c,ang:-Math.PI/2,stunT:0,frostT:0,bounce:0,kills:0,dmgd:0,aim:(G.aimDef&&G.aimDef[type])||'first'};
-  G.spendT=G.t;G.goTap=1;G.tw[i].st=tstat(type,1,0);fxBuild(G.tw[i],0);/* OB:VIS */SND.build();dust(s.x,s.y+6);G.built=(G.built||0)+1;if(G.tut===1){G.tut=2;G.advCd=1.5;if(!S.wins)STAT.ev('tut',{s:2});}STAT.move();return true;}
+  G.spendT=G.ownT=G.t;G.goTap=1;G.tw[i].st=tstat(type,1,0);fxBuild(G.tw[i],0);/* OB:VIS */SND.build();dust(s.x,s.y+6);G.built=(G.built||0)+1;if(G.tut===1){G.tut=2;G.advCd=1.5;if(!S.wins)STAT.ev('tut',{s:2});}STAT.move();return true;}
 function tryUpgrade(i,br){const t=G&&G.tw[i];if(!t||t.lvl>=4)return false;if(t.lvl===3&&(!br||!branchUnlocked()))return false;
-  const c=upCost(t,br);if(G.coins<c)return false;G.coins-=c;G.spendT=G.t;t.inv+=c;t.lvl++;if(t.lvl===4)t.br=br;t.st=tstat(t.type,t.lvl,t.br);fxBuild(t,1);/* OB:VIS */SND.up();dust(t.x,t.y+6);G.ups=(G.ups||0)+1;
+  const c=upCost(t,br);if(G.coins<c)return false;G.coins-=c;G.spendT=G.ownT=G.t;t.inv+=c;t.lvl++;if(t.lvl===4)t.br=br;t.st=tstat(t.type,t.lvl,t.br);fxBuild(t,1);/* OB:VIS */SND.up();dust(t.x,t.y+6);G.ups=(G.ups||0)+1;
   sparkle(t.x,t.y-20,'#ffd84a',14);STAT.move();return true;}
 function sellTower(i){const t=G&&G.tw[i];if(!t)return false;STAT.move();const v=Math.round(t.inv*.7);G.coins+=v;G.tw[i]=null;G.gone.push(t);SND.sell();dust(t.x,t.y+6);addNum(t.x,t.y-20,'+'+v,'#ffd84a');return true;}
 function refreshTowerStats(){if(G)for(const t of G.tw)if(t)t.st=tstat(t.type,t.lvl,t.br);}
@@ -464,10 +470,22 @@ function advPick(){const tws=G.tw.filter(Boolean),empty=[];G.map.spots.forEach((
 // страховка самого первого боя (заход 2): пока нет ни одной победы, на 1-1 при каждом новом прорыве дружина сама тратит лежащие монеты —
 // ставит стрельцов на лучшее место или улучшает заставу. Новичок, который поставил одну заставу и смотрит, первый бой не проигрывает.
 // То же на 1-1…1-3 после поражения на этом уровне (повторная попытка).
-function novAutoOn(){if(G.ci||G.li>2)return false;return G.li===0&&!S.wins||!!(S.lose&&S.lose[G.ci+'-'+G.li]);}   // первый бой; на 1-1…1-3 — ещё и после поражения на этом уровне
-function novAuto(){if(!novAutoOn()||G.leaks<=(G.autoLk||0)||G.t-G.spendT<1.5)return;const p=advPick();G.autoLk=G.leaks;if(!p)return;
-  if(p.k==='build'?tryBuild(p.i,'arch'):tryUpgrade(p.i)){G.auto=(G.auto||0)+1;G.adv=null;G.autoSay=1;}}
-function advTick(dt){if(!advOn())return;novAuto();const a=G.adv;
+// PROK-2512 (флаг nov2): помощь не пропадает разом после 1-1 — на лесенке 1-2…1-4 дружина помогает и в первой попытке, но не сразу: с NOV2.a-го прорыва
+function novAutoOn(){if(G.nov2&&G.leaks>=NOV2[G.nov2].a)return true;if(G.ci||G.li>2)return false;return G.li===0&&!S.wins||!!(S.lose&&S.lose[G.ci+'-'+G.li]);}
+// не отнимать у того, кто сам строит (копит на пушкарей): кольцо открыто или игрок тратил монеты сам за последние NOV_OWN с — дружина ждёт (прорыв не забыт, поможет позже). G.ownT — последняя трата самого игрока
+const NOV_OWN=15;
+function novAuto(){if(!novAutoOn()||G.leaks<=(G.autoLk||0)||G.t-G.spendT<1.5)return;if(typeof ringI!=='undefined'&&ringI>=0||G.ownT!=null&&G.t-G.ownT<NOV_OWN)return;const own=G.ownT,p=advPick();G.autoLk=G.leaks;if(!p)return;
+  if(p.k==='build'?tryBuild(p.i,'arch'):tryUpgrade(p.i)){G.ownT=own;G.auto=(G.auto||0)+1;G.adv=null;G.autoSay=1;}}
+/* PROK-2512 палец (флаг fgr): в двух первых боях (1-1 без побед, 1-2 до победы). Сразу после первой заставы на 1-1 и всякий раз, когда 10 с нет хода, а монет хватает, —
+   палец «Ставь ещё!» / «Улучши!» на месте совета. До этого реплика «палец покажет где» обещала палец, а рисовался он, только если первую заставу поставил воевода (G.nvF) */
+const FGR=10;
+function fgrOn(){return !!(G.goNov||G.nov2)&&nvOn('fgr');}
+function fgrEv(k,a){G.fgN=G.fgN||{};if((G.fgN[k]=(G.fgN[k]||0)+1)<=3)try{STAT.ev('o3',{a:'fgr',k:k,w:a.k==='up'?'u':'b'});}catch(e){}}
+function fgrTick(){if(!fgrOn()){G.fg=0;return;}const a=G.adv,idle=G.t-Math.max(G.spendT,G.fgT||0),want=idle>=FGR||G.goNov&&G.tw.filter(Boolean).length<2;
+  if(!a){if(G.fg){G.fg=0;G.fgT=G.t;}if(idle>=FGR)G.advCd=0;return;}
+  if(!G.fg&&want){G.fg=1;a.t=0;fgrEv('show',a);}}
+function advTick(dt){if(!advOn())return;novAuto();fgrTick();const a=G.adv;
+  if(a&&G.fg){a.t+=dt;const t=G.tw[a.i],done=a.k==='build'?!!t:!t||t.lvl!==a.lv;if(done)fgrEv('do',a);if(done||a.t>14&&G.tw.filter(Boolean).length>1||a.k==='up'&&G.coins<upCost(t)){G.adv=null;G.fg=0;G.fgT=done?0:G.t;}return;}
   if(a){a.t+=dt;const t=G.tw[a.i];if(a.t>9||(a.k==='build'?!!t:!t||t.lvl!==a.lv))G.adv=null;return;}
   G.advCd-=dt;if(G.advCd>0||G.advN>=14||typeof ringI!=='undefined'&&ringI>=0)return;
   const hot=G.leaks>(G.advLk||0),pre=G.tut===2&&(!G.started||G.goNov);   // обучение: после первой заставы стрелка на следующее место — сразу (реплика воеводы уже говорит «поставь ещё»)
@@ -660,7 +678,7 @@ function render(){if(!G||!bgCv)return;const c=ctx;
   // прицел молнии
   if(G.aim&&G.aimPt){const p=G.aimPt,r=SPELLS.thunder.r*(forgeN('thunder')>=2?1.2:1);c.strokeStyle='rgba(160,220,255,.9)';c.fillStyle='rgba(140,200,255,.15)';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.fill();c.stroke();c.setLineDash([]);}
   drawOverlay();
-  if(G.tut===1||G.nvF)nvDraw();   // ob2-NOVICE newbhand: затемнение и палец
+  if(G.tut===1||G.nvF||G.fg)nvDraw();   // ob2-NOVICE newbhand: затемнение и палец
 }
 /* ob2-NOVICE newbhand (05-first-retention 1.1–1.2): первый шаг — всё темнеет, кроме места; палец тычет; 6 с без касания (или 15 с без заставы) — воевода ставит стрельцов сам,
    вторую заставу новичок ставит по пальцу. G.nvTap — время последнего касания (ui.js), G.nvF — воевода поставил сам */
@@ -672,15 +690,15 @@ function nvDraw(){if(!nvOn('newbhand'))return;
   if(typeof ringI!=='undefined'&&ringI>=0){const b=G.tut===1&&document.querySelector('.rbt[data-id="b_arch"]');if(!b)return;const r=b.getBoundingClientRect(),c=ctx,q=(G.t*1.25)%1,dn=q<.35?q/.35:q<.55?1:Math.max(0,1-(q-.55)/.45);
     c.setTransform(VIEW.dpr,0,0,VIEW.dpr,0,0);c.textAlign='center';c.textBaseline='middle';c.font='42px sans-serif';c.fillStyle='#fff';if(r.top>VIEW.top+56)c.fillText('👇',r.left+r.width*.5,r.top-26+dn*10);else c.fillText('👉',r.left-26+dn*10,r.top+r.height*.45);return;}   // кольцо открыто — палец на «Стрельцов» (сверху, у края — слева)
   let i=-1;const dim=G.tut===1;
-  if(dim)i=tutSpot();else if(G.tut===2&&(!G.started||G.goNov)&&G.adv&&G.adv.k==='build'&&G.tw.filter(Boolean).length<2)i=G.adv.i;
-  if(i<0||G.tw[i])return;const c=ctx,d=VIEW.dpr,s=G.map.spots[i],x=VIEW.ox+s.x*VIEW.s,y=VIEW.oy+(s.y+2)*VIEW.s,r=clamp(26*VIEW.s,30,44),fk=clamp(VIEW.s,1,1.4);
+  let isUp=false;if(dim)i=tutSpot();else if(G.fg&&G.adv){i=G.adv.i;isUp=G.adv.k==='up';}else if(G.tut===2&&(!G.started||G.goNov)&&G.adv&&G.adv.k==='build'&&G.tw.filter(Boolean).length<2)i=G.adv.i;
+  if(i<0||!!G.tw[i]!==isUp)return;const c=ctx,d=VIEW.dpr,s=G.map.spots[i],x=VIEW.ox+s.x*VIEW.s,y=VIEW.oy+(s.y+(isUp?-12:2))*VIEW.s,r=clamp(26*VIEW.s,30,44),fk=clamp(VIEW.s,1,1.4);
   c.setTransform(d,0,0,d,0,0);
   if(dim){c.fillStyle='rgba(8,6,22,'+(Math.min(1,G.t/.5)*(G.started?.42:.66))+')';c.beginPath();c.rect(0,0,VIEW.W,VIEW.H);c.moveTo(x+r,y);c.arc(x,y,r,0,TAU,true);c.fill();
     const p=.5+.5*Math.sin(G.t*6);c.strokeStyle=rgba('#ffe14a',.6+p*.4);c.lineWidth=4;c.beginPath();c.arc(x,y,r-2+p*4,0,TAU);c.stroke();}
   const q=(G.t*1.25)%1,dn=q<.35?q/.35:q<.55?1:Math.max(0,1-(q-.55)/.45),fy=y+r*.55+18*fk-dn*12*fk,fx=x+r*.25;   // палец снизу тычет в место
   if(dn>.95){c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;c.beginPath();c.arc(x,y,r*.6+(q-.35)*40,0,TAU);c.stroke();}
   c.textAlign='center';c.textBaseline='middle';c.font=Math.round(46*fk)+'px sans-serif';c.fillStyle='#fff';c.fillText('👆',fx,fy+22*fk);
-  const t=Lg('Ткни сюда!','Tap here!');c.font=cvF(900,18);const w=c.measureText(t).width+26,up=y-r-30>VIEW.top+14,ty=up?y-r-22:fy+64*fk;
+  const t=dim||!G.fg?Lg('Ткни сюда!','Tap here!'):isUp?Lg('Улучши!','Upgrade!'):Lg('Ставь ещё!','Build more!');c.font=cvF(900,18);const w=c.measureText(t).width+26,up=y-r-30>VIEW.top+14,ty=up?y-r-22:fy+64*fk;
   c.fillStyle='rgba(255,225,74,.97)';rr(c,x-w/2,ty-16,w,32,16);c.fill();c.fillStyle='#3a2208';c.fillText(t,x,ty+1);}
 function tutSpot(){const s=G.map.spots;let best=0,bd=-1;for(let i=0;i<s.length;i++){if(s[i].r<3||s[i].r>8)continue;const v=-Math.abs((G.map.rot?s[i].y:s[i].x)-180);/* OB:VIS */if(v>bd){bd=v;best=i;}}return best;}
 function drawTower(t){const TB=fxTowerB(t),bdy=TB?TB.dy:0;/* OB:VIS подскок при постройке/улучшении — js/fx.js */

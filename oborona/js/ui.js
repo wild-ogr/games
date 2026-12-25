@@ -245,7 +245,8 @@ function hudTick(force){if(!G)return;if(force)for(const k in HUDC)delete HUDC[k]
   // советчик новичка (advTick в game.js): первые советы боя и советы «нечисть прорывается» — словами воеводы, дальше — только кольцо со стрелкой
   if(G.autoSay){G.autoSay=0;if(!$('modal').classList.contains('on'))voice(Lg('Нечисть прорывается! Дружина сама поставила заставу на твои монеты. Монеты не копи — ставь заставы и улучшай их!','Monsters are breaking through! The men built an outpost with your coins themselves. Don’t hoard coins — build outposts and upgrade them!'),VOEV(),'voevoda',7);}
   if(G.adv&&HUDC.advO!==G.adv){HUDC.advO=G.adv;const a=G.adv;if((a.n<=3||a.hot)&&!(G.tut===2&&(!G.started||G.goNov))&&!$('modal').classList.contains('on')){const pre=a.hot?Lg('Нечисть прорывается! ','Monsters are breaking through! '):'';
-    voice(pre+(a.k==='build'?Lg('Монет хватает на новую заставу — нажми на место со стрелкой. Чем больше застав, тем крепче оборона!','You have enough coins for a new outpost — tap the spot with the arrow. More outposts, stronger defense!'):Lg('Монет хватает на улучшение — нажми на заставу со стрелкой и сделай её сильнее!','You have enough coins for an upgrade — tap the outpost with the arrow and make it stronger!')),VOEV(),'voevoda',6);}}
+    const fg=typeof fgrOn==='function'&&fgrOn();if(fg)voice(pre+(a.k==='build'?Lg('Монет хватает — ставь ещё заставу!','You have the coins — build another outpost!'):Lg('Монет хватает — улучши заставу!','You have the coins — upgrade an outpost!')),VOEV(),'voevoda',4);
+    else voice(pre+(a.k==='build'?Lg('Монет хватает на новую заставу — нажми на место со стрелкой. Чем больше застав, тем крепче оборона!','You have enough coins for a new outpost — tap the spot with the arrow. More outposts, stronger defense!'):Lg('Монет хватает на улучшение — нажми на заставу со стрелкой и сделай её сильнее!','You have enough coins for an upgrade — tap the outpost with the arrow and make it stronger!')),VOEV(),'voevoda',6);}}
   if(ringI>=0)ringRefresh();
 }
 
@@ -295,7 +296,7 @@ function ringRefresh(){const sig=ringItems().map(i=>i.id+i.no).join();if(sig!==r
 function ringTap(id){const t=G.tw[ringI],s=G.map.spots[ringI];if(!s||(!t&&!id.startsWith('b_'))){closeRing();return;}SND.click();   // fix0910: кольцо от уже исчезнувшей заставы (сбой iOS ui.js:266, t.type)
   // 🎯 — сразу следующая цель по кругу (без второго нажатия: ничего не стоит и не ломается); новые заставы этого вида в бою берут её же
   if(id==='aim'&&t&&AIM_BY[t.type]){const L=AIM_BY[t.type];t.aim=L[(L.indexOf(t.aim||'first')+1)%L.length];G.aimDef=G.aimDef||{};G.aimDef[t.type]=t.aim;ringSel=null;ringBuild();return;}
-  if(ringSel!==id&&!((G.tut===1||G.goNov)&&id.startsWith('b_')&&towerUnlocked(id.slice(2))&&G.coins>=buildCost(id.slice(2)))){ringSel=id;
+  if(ringSel!==id&&!((G.tut===1||G.goNov||G.nov2===1)&&id.startsWith('b_')&&towerUnlocked(id.slice(2))&&G.coins>=buildCost(id.slice(2)))){ringSel=id;
     if(id.startsWith('b_')){const ty=id.slice(2);if(!towerUnlocked(ty)){const u=TW_UNLOCK[ty];showInfo('<b>'+TW[ty].n+'</b><p>'+Lg('Откроется в главе '+(u[0]+1)+', уровень '+(u[1]+1)+'.','Unlocks in chapter '+(u[0]+1)+', level '+(u[1]+1)+'.')+'</p>');ringBuild();return;}
       const st=tstat(ty,1,0);G.preview={x:s.x,y:s.y,r:st.rng};showInfoType(ty,1,0,buildCost(ty));}
     else if(id==='up'){const st=tstat(t.type,t.lvl+1,0);G.preview={x:t.x,y:t.y,r:st.rng};showInfoType(t.type,t.lvl+1,0,upCost(t),t);}
@@ -571,6 +572,7 @@ function tomorrowHTML(){const a=[];
 // почему проиграл — по тому, что осталось на поле (диагностика: новичок проигрывает с непотраченными монетами и не знает почему)
 function loseWhy(){const tws=G.tw.filter(Boolean),empty=G.map.spots.length-tws.length;let cheap=1e9;for(const t of TW_ORDER)if(towerUnlocked(t))cheap=Math.min(cheap,buildCost(t));
   const n=Math.min(empty,Math.floor(G.coins/cheap)),canUp=tws.some(t=>t.lvl<3&&G.coins>=upCost(t)),air=tws.filter(t=>t.st.air).length;
+  if(G.ci===0&&G.li<3&&!G.endless&&tws.length<=2)return Lg('Застав было всего '+tws.length+', а нужно 4–5. Монеты за нечисть трать сразу, прямо в бою.','You only had '+tws.length+' '+(tws.length===1?'outpost':'outposts')+' — you need 4–5. Spend monster coins right away, during the battle.');   // PROK-2512
   if(n>=1&&tws.length<=4)return Lg('В кошельке осталось '+coinsTxt(G.coins)+' — хватило бы ещё на '+n+' '+plw(n,'заставу','заставы','застав')+'. Монеты за нечисть для того и нужны: ставь заставы прямо во время боя!','You had '+coinsTxt(G.coins)+' left — enough for '+n+' more '+(n===1?'outpost':'outposts')+'. That’s what monster coins are for: build outposts right in the middle of the battle!');
   if(n>=1||canUp)return Lg('В кошельке осталось '+coinsTxt(G.coins)+'. Трать сразу: новая застава на свободном месте или улучшение — над заставой горит стрелка ▲.','You had '+coinsTxt(G.coins)+' left. Spend them right away: a new outpost on a free spot or an upgrade — look for the ▲ arrow above an outpost.');
   {const up=typeof difUpTip==='function'?difUpTip():'';if(up)return up;}   // OB:DIF «прокачай X»: свободные звёзды кузницы / золото на постройку
@@ -941,6 +943,8 @@ function silhouette(key){const id='sil:'+key;if(mapCache[id])return mapCache[id]
   const g=c.getContext('2d');g.drawImage(s,0,0);g.globalCompositeOperation='source-in';g.fillStyle='rgba(0,0,0,.45)';g.fillRect(0,0,128,128);return mapCache[id]=c;}
 
 /* ================= запуск ================= */
+// PROK-2512 nvback: ушёл из первого боя без победы и вернулся — снова сразу в бой 1-1, а не на пустую карту (метка S.tut ставится на СТАРТЕ боя). Есть любой прогресс — карта, как раньше
+function nvBack(){return nvOn('nvback')&&!S.wins&&!Object.keys(S.stars||{}).length&&!S.endBest&&!S.endRuns;}
 function onSaveMerged(){if(LK)LOOK.sync();if(!G){openTab(curTab);if(!loginOffer())META_HK('MENU');}} // OB:META1 MENU — окно модуля меты после облака
 // язык сменился (js/lang.js): меню и HUD перерисовать; окна перерисовывает тот, кто сменил (настройки)
 function onLang(){for(const k in HUDC)delete HUDC[k];if(typeof cv==='undefined'||!cv)return;if(G)hudTick(true);else if($('menu'))openTab(curTab);}
@@ -965,7 +969,7 @@ function onReady(){
     if(S.tut&&typeof O3LZ!=='undefined'&&O3LZ.wait()&&Date.now()-t0<2500){setTimeout(go,100);return;}   // o3:FIX меню 3.0 (Карта/Рапорт) — ждать ленивую часть js/o3-tropa.js до 2,5 с, чтобы не мигать; новичок — сразу в бой
     dailyBoost();openTab('Map');$('loading').style.display='none';
     // новичок — сразу в первый бой, без окна и стены текста (разблокировка звука — в core.js, на любое касание)
-    if(!S.tut){S.tut=1;save();setTimeout(()=>{if(!G){if(window.SP)SP.go(()=>{if(!G)startLevel(0,0);},1);else startLevel(0,0);}},250);   /* ob2:SPEED первый бой новичка — под шторкой */}
+    if(!S.tut||nvBack()){S.tut=1;save();setTimeout(()=>{if(!G){if(window.SP)SP.go(()=>{if(!G)startLevel(0,0);},1);else startLevel(0,0);}},250);   /* ob2:SPEED первый бой новичка — под шторкой */}
     else if(!loginOffer()&&!META_HK('MENU')&&afkGold()>=afkReadyAt())toast(Lg('В казне накопилось ','Your treasury has piled up ')+fmtGold(afkGold())+'!');};
   go();
   window.addEventListener('orientationchange',()=>setTimeout(()=>window.dispatchEvent(new Event('resize')),300));

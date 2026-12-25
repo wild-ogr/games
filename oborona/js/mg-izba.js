@@ -119,7 +119,7 @@ function MG_IZBA(){if(!mgIzbaOpen()){toast(Lg('Дозорная изба отк�
   if(D.n){const rw=MG_RW[D.n],mx=rw?Math.max.apply(null,rw.tr):0;
     h+='<div class="card dzDay">'+(D.played?'':'<i class="dzDot"></i>')+'<div class="dzRib">'+Lg('Дело дня · ','Deed of the day · ')+wdN[wd]+'</div><div class="row"><img class="dzIc" src="'+mgIc(D.n,168)+'" alt=""><div class="t"><b style="font-size:19px">'+mgNameN(D.n)+'</b><span>'+mgAbout(D.n)+'</span>'+
       '<em>'+(D.played?Lg('✓ Сыграно сегодня','✓ Played today'):Lg('Награда: до '+mx+' '+plw(mx,'трофея','трофеев','трофеев','trophy','trophies').split(' ').pop()+' и Слава','Reward: up to '+mx+' trophies and Fame'))+'</em></div></div>'+
-      '<div class="btns">'+(D.played?(!D.ad&&adOk()?'<button class="btn ad" id="dzAd">'+Lg('🎬 Ещё заход за рекламу — ½ награды','🎬 One more run for an ad — ½ reward')+'</button>':'')+'<button class="btn ghost" id="dzDay">'+Lg('Поиграть ещё (тренировка)','Play more (training)')+'</button>'
+      '<div class="btns">'+(D.played?(!D.ad&&adOk()&&!nvOn('adless')?'<button class="btn ad" id="dzAd">'+Lg('🎬 Ещё заход за рекламу — ½ награды','🎬 One more run for an ad — ½ reward')+'</button>':'')+'<button class="btn ghost" id="dzDay">'+Lg('Поиграть ещё (тренировка)','Play more (training)')+'</button>'
         :'<button class="btn big" id="dzDay">'+Lg('Играть','Play')+'</button>')+'</div>'+
       (tomorrow?'<span class="note">'+Lg('Завтра: ','Tomorrow: ')+mgNameN(tomorrow)+Lg(' · идёт 4-м заданием дня — в сундук дня',' · counts as the 4th daily quest — into the daily chest')+'</span>':'')+'</div>';}
   else h+='<div class="card"><b>'+Lg('Скоро здесь будет «Дело дня»','The Deed of the Day is coming soon')+'</b></div>';
@@ -200,7 +200,7 @@ function MG_FIN_UI(g,o,r,opt){const c=MG.cur,host=c&&c.host;if(!host){MG_CLOSE()
   const z=DZ(),b=[];
   if(opt.battle&&!r.train)b.push('<button class="btn big" data-k="battle">'+Lg('В бой!','To battle!')+(r.buf&&r.buf.h?' (+'+r.buf.h+' ❤)':'')+'</button>');
   b.push('<button class="btn'+(b.length?' ghost':' big')+'" data-k="ok">'+(opt.battle?Lg('На карту','To the map'):Lg('Готово','Done'))+'</button>');
-  if(o.mode==='day'&&!z.d.a&&adOk())b.push('<button class="btn ad" id="mgAgain" data-k="ad">'+Lg('🎬 Ещё заход за рекламу — ½ награды','🎬 One more run for an ad — ½ reward')+'</button>');
+  if(o.mode==='day'&&!z.d.a&&adOk()&&!nvOn('adless'))b.push('<button class="btn ad" id="mgAgain" data-k="ad">'+Lg('🎬 Ещё заход за рекламу — ½ награды','🎬 One more run for an ad — ½ reward')+'</button>');
   if(n===8&&!r.train&&r.buf&&r.buf.c)b.push('<button class="btn ghost" data-k="alt" style="white-space:normal">'+Lg('Вместо монет — 2 трофея','2 trophies instead of coins')+'</button>');   // OB:FINAL выбор Ополчения (extra.alt)
   if(r.train)b.push('<button class="btn ghost" data-k="again">'+Lg('Ещё раз','Play again')+'</button>');
   h+='<div class="btns">'+b.join('')+'</div></div>';v.innerHTML=h;host.root.appendChild(v);
