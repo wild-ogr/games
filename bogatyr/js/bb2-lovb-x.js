@@ -109,7 +109,7 @@ function fin(ids,res){css();var tot={},me=0,rows='',i,j,c,first=!X.troeDone(),x=
     (first&&(gw||tro)?'<p class="sub" style="text-align:center">'+L('Награда недели: ','Weekly reward: ')+(gw?'<b>+'+fmtNum(gw)+L(' золота','gold')+'</b>':'')+(tro?' · <b>+'+tro+' '+(typeof troName==='function'?troName(tid):'')+'</b>':'')+'</p>':
       '<p class="sub" style="text-align:center">'+L('Награда — за первое троеборье недели. Теперь — на лучшую сумму','The reward is for the week’s first triathlon. Now go for a better sum')+'</p>')+
     '<div class="btns"><button class="btn gold big" data-k="again">'+L('↻ Ещё раз','↻ Again')+'</button><button class="btn ghost" data-k="back">'+L('Хватит','Enough')+'</button></div>';
-  showModal(h,'troe');var m=$('mBody');m.querySelector('[data-k=again]').onclick=function(){try{SND.click();}catch(e){}hideModal();X.troe();};
+  showModal(h,'troe');var m=$('mBody');if(!m.querySelector('[data-k=again]'))return;m.querySelector('[data-k=again]').onclick=function(){try{SND.click();}catch(e){}hideModal();X.troe();};
   m.querySelector('[data-k=back]').onclick=function(){try{SND.click();}catch(e){}hideModal();try{zabScreen();}catch(e){}};
   X.last={ids:ids,me:me,pl:pl,gw:gw,tro:tro};}
 function card(){var ids=X.games(),d=X.troeDone(),x=ZREC.x('troe');

@@ -51,8 +51,10 @@
   function yagaImg(){try{return '<img class="b3ya" src="'+ic('yaga',96)+'" alt="">';}catch(e){return '';}}
 
   /* ================= 1. СТРАЖ ОКОН ПРИ ВХОДЕ ================= */
-  var tIn=0,ran=0,AUTO={land:1,yard:1,evutro:1,login:1,today:1,cup:1};
+  var tIn=0,ran=0,AUTO={land:1,evutro:1,login:1,today:1,cup:1},tapNow=0;
   ['pointerdown','touchstart','mousedown','keydown'].forEach(function(t){try{document.addEventListener(t,function(){tIn=Date.now();},true);}catch(e){}});
+  /* 25.12: деревня жмёт кнопку карточки программно (bt.click() из нажатия по холсту) — внутри настоящего нажатия это тоже игрок */
+  ['click','pointerup','touchend'].forEach(function(t){try{window.addEventListener(t,function(e){if(e.isTrusted===false)return;tapNow=1;setTimeout(function(){tapNow=0;},0);},true);}catch(e){}});
   function userNow(){var e=window.event;return !!(e&&e.isTrusted!==false&&/^(click|pointerup|pointerdown|touchend|touchstart|mouseup|mousedown|keydown|keyup)$/.test(e.type));}
   function hold(k,html){var t=(/<h3[^>]*>([\s\S]*?)<\/h3>/.exec(html||'')||[])[1]||'';t=t.replace(/<[^>]+>/g,'').slice(0,30);
     if(k==='land'){sv().ld=1;sav();}st('sor',{k:'held',w:k,t:t});
@@ -65,8 +67,10 @@
     if(!on()||!op())return true;
     if(kind==='tmrw'){hold(kind,html);return false;}   /* «Завтра в деревне» — строкой и 🔔 у Сороки */
     if(ran||inRun()||!(S.runs|0)||kind==='b3sor')return true;
-    if(userNow())return true;
-    if(!AUTO[kind]&&Date.now()-tIn<2500)return true;
+    /* 25.12: молчат только окна, которые открываются САМИ при входе (AUTO). Подворье, Слава, питомцы, Троеборье, Ночь нечисти открывает игрок,
+       а после ролика окно перерисовывается без касания — раньше их съедало («Подворье» не открывалось 77 раз из 90) */
+    if(!AUTO[kind]||userNow()||tapNow||$i('modal').classList.contains('on'))return true;
+    if(kind==='cup'&&Date.now()-tIn<10000)return true; /* лига ещё грузится после нажатия */
     hold(kind,html);return false;}
   var _sm=window.showModal;
   if(typeof _sm==='function')window.showModal=function(html,kind){var ok=true;try{ok=gate(html,kind);}catch(e){warn('gate',e);}if(!ok)return;return _sm.apply(this,arguments);};

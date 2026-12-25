@@ -17,12 +17,13 @@
   function done(i){try{return !!S.done[ORD[i]];}catch(e){return false;}}
   N.quiet=function(){return on()&&!!sv().q&&!done(2)&&B3.age()<1;};
   N.next=function(){if(!N.quiet()||!done(0)||!B.win)return -1;return done(1)?3:2;};
-  N.go=function(){var n=N.next(),c=n>0?ORD[n-1]:-1,f;if(c<0)return false;f=function(){B.go(c);};B3.stat('por',{s:'next',c:n});
+  N.go=function(){var n=N.next(),c=n>0?ORD[n-1]:-1,f;if(c<0)return false;f=function(){if(typeof G!=='undefined'&&G)return;B.go(c);} /* набор ехал долго, и игрок уже выступил сам — второй раз не начинаем */;B3.stat('por',{s:'next',c:n});
     try{SND.click();}catch(e){}toMenu('Map');mapSel=c;if(B3.lz&&B3.lz())B.need('b3x').then(f,f);else setTimeout(f,60);return true;};
-  B.hook('modal',function(k,m){if(k!=='result')return;m.classList.remove('b3q');var n=N.next(),b,x;if(n<0||typeof G==='undefined'||!G||!G.win)return;
+  /* 25.12: класс «тихого окна» снимаем у ЛЮБОГО следующего окна (раньше — только у итогов: «Новый уровень!» в гл.2 открывался без карточек) */
+  B.hook('modal',function(k,m){m.classList.remove('b3q');if(k!=='result')return;var n=N.next(),b,x;if(n<0||typeof G==='undefined'||!G||!G.win)return;
     x=[].slice.call(m.querySelectorAll('.unlock b,.tutbox b')).map(function(e){return e.textContent.replace(/[^\wА-Яа-яЁё «»!-]/g,'').trim().slice(0,40);}).filter(function(t){return t&&!/глав|chapter/i.test(t);});
     var s=sv(),h=s.h||[];x.forEach(function(t){if(h.indexOf(t)<0)h.push(t);});s.h=h.slice(-6);
-    m.classList.add('b3q');b=m.querySelector('.btns');if(!b||m.querySelector('#b3pNext'))return;
+    b=m.querySelector('.btns');if(!b)return;m.classList.add('b3q');if(m.querySelector('#b3pNext'))return;
     b.insertAdjacentHTML('afterbegin','<button class="btn big gold" id="b3pNext">'+L('Дальше: глава ','Next: chapter ')+n+' ➜</button>');m.querySelector('#b3pNext').onclick=function(){var r=m.querySelector('#b3pNext');if(r)r.disabled=true;N.go();};});
   B.hook('end',function(g,w){var s=sv(),p;if(!on()||!s.q||!w||g.endless||g.daily||g.weekly||g.dif!=='n')return;p=chPos(g.chi);if(p>=1&&p<=3&&p>(s.n|0)){s.n=p;B3.stat('por',{s:'row',n:p});}});
   /* гл.2–3 подряд: главарь чуть раньше лесенки LAD (78→68, 90→78 с; гл.3 здоровье главаря ×0,75) — по часам ≤2,5 мин с окнами уровня */

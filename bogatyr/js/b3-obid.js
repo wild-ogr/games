@@ -109,7 +109,7 @@
   /* ---------- окна итогов: Реванш (гибель) и суд строкой (повержен) ---------- */
   var CSS='.b3o{display:flex;align-items:center;gap:10px;background:rgba(255,70,60,.12);border:1px solid rgba(255,120,110,.4);border-radius:16px;padding:8px 10px;margin:8px 0;text-align:left;font-size:15px;line-height:1.3}'+
     '.b3o img{width:60px;height:60px;flex:none}.b3o .t{flex:1;min-width:0}.b3o b{display:block;font-size:16px}.b3o i{display:block;font-style:normal;color:#b0421a;font-size:14px;font-weight:800}.b3o small{display:block;color:var(--mut);font-size:14px;margin-top:2px}'+
-    '.b3ob{width:100%;margin-top:6px;min-height:52px;font-size:18px}.b3os{display:flex;gap:8px;margin-top:6px}.b3os .btn{flex:1;min-height:48px;font-size:15px;white-space:normal;line-height:1.15}'+
+    '.b3ob{width:100%;margin-top:6px;min-height:52px;font-size:18px}.b3os{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}#mBody .b3os .btn{flex:1 1 120px;min-width:0;min-height:48px;font-size:15px;white-space:normal;line-height:1.15}'+
     '.b3w{margin:0 0 10px}.b3w h4{margin:0 0 6px;font-size:16px}.b3w .row{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px dashed var(--line)}.b3w .row:first-of-type{border-top:0}'+
     '.b3w img{width:48px;height:48px;flex:none}.b3w .t{flex:1;min-width:0;font-size:15px;line-height:1.25}.b3w .t i{display:block;font-style:normal;color:var(--mut);font-size:14px}.b3w .btn{flex:none;min-height:48px;font-size:15px}.b3w .dn{opacity:.6}';
   function css(){if(document.getElementById('b3oCss'))return;var st=document.createElement('style');st.id='b3oCss';st.textContent=CSS;document.head.appendChild(st);}
