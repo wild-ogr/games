@@ -754,6 +754,7 @@ const OK=PLAT==='vk'&&/[?&](vk_client=ok|vk_platform=[a-z_]*_ok|ok=1)(&|$)/.test
 // rules2510: VK на iPhone/iPad — оплата голосами недоступна (VKWebAppShowOrderBox только Android/Web) → покупки не запускаем, кнопок нет. ОК (mobile_iphone_ok) — не сюда
 const VK_IOS=PLAT==='vk'&&!OK&&/[?&]vk_platform=mobile_(iphone|ipad)(&|$)/.test(location.search);
 const OK_LINK=({freecell:'https://ok.ru/game/512005010476'})[GID]||''; // ссылка на игру в ОК; пусто — «Поделиться» в ОК спрятано
+const OK_GROUP_LINK='https://ok.ru/group/70000058939568'; // PROK-2512-ok: группа поддержки «Игры во дворе» в ОК (правила ОК, п. 1.6) — строка вверху ⚙ и в «Об игре», только в ОК
 let ysdk=null,YP=null,VK=null,paused=false;
 /*STAT*/
 /* ===== STAT v1.9 (06.11.2026; v1.8 — 29.10, v1.7 — 24.10, v1.6 — 12.10, v1.5 — 11.10, v1.4 — 09.10, v1.3 — 08.10, v1.2 — 04.10, v1 — 29.09): своя ОБЕЗЛИЧЕННАЯ статистика — общий модуль всех игр =====
@@ -1021,7 +1022,7 @@ var STAT=(function(){
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 // Имя игры — по сборке (BUILD_GAME → GID): Косынка — kosynka, Паук — pauk, Ячейка — yacheyka. Раздача = «уровень» (STAT.lvl в startDeal/resumeDeal)
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:{klondike:'kosynka',spider:'pauk',freecell:'yacheyka'}[GID],gv:'v4.0-110622',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:{klondike:'kosynka',spider:'pauk',freecell:'yacheyka'}[GID],gv:'v4.1-122522',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 // STAT v1.2: прогресс на входе (сыграно раскладов, монеты, было ли облачное сохранение) — после облака или через 2,5 с; баланс; настройки
 let statPr=0,statBt=0;function statProg(){if(statPr)return;statPr=1;STAT.progress({pl:played(),cn:+S.coins||0,bt:statBt});}
 setTimeout(statProg,2500);STAT.bal(+S.coins||0);STAT.cfg({snd:S.sound!==false?1:0,calm:S.calm===true?1:0,th:S.th||'day'});
@@ -2708,8 +2709,9 @@ function openSocial(){if(!SOC.ok()){openSettings();return;}STAT.screen('social')
 function socStat(){$('mcard').querySelectorAll('[data-soc],[data-g]').forEach(b=>b.addEventListener('click',()=>{const k=b.getAttribute('data-soc');
   STAT.ev('mod',{m:'soc',a:k?k:'app'});if(k==='more')setTimeout(socStat,50);}));}
 /* ---- настройки ---- */
+function okSup(){return OK&&OK_GROUP_LINK?'<p class="about okSup" style="margin:2px 0 10px"><b>'+'Поддержка.'+'</b> '+'Вопросы и пожелания — в группе «Игры во дворе» в Одноклассниках.'+'<br><a class="btn noenter" href="'+OK_GROUP_LINK+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;margin-top:6px;text-decoration:none;color:inherit">💬 '+'Открыть группу поддержки'+'</a></p>':'';}
 function openSettings(){STAT.screen('settings');const on=v=>v?'<i>вкл</i>':'<i class="off">выкл</i>';
-  modal(`<h2>Настройки</h2><div class="scroll">
+  modal(`<h2>Настройки</h2><div class="scroll">${okSup()}
     <button class="set" id="stSnd"><span>🔊 Звук</span>${on(S.sound!==false)}</button>
     <button class="set" id="stMus"><span>🎵 Музыка</span>${on(S.music===true)}</button>
     <button class="set" id="stVib"><span>📳 Вибрация</span>${on(S.vib!==false)}</button>
@@ -2743,7 +2745,7 @@ function openHow(){STAT.screen('rules');modal(`<h2>Как играть</h2><div 
     <p>↶ <b>Отмена</b> — вернуть ход, 💡 <b>подсказка</b> — покажет, какой ход сделать. ✨ <b>Собрать</b> — когда всё открыто, карты сами уйдут в дом.</p>
     <p>📅 <b>Расклад дня</b> — одна раздача для всех игроков. 💰 Монеты — на новые столы, рубашки и карты.</p></div>
     <div class="row"><button class="btn" id="hBack">← Назад</button></div>`);$('hBack').onclick=openSettings;}
-function openAbout(){STAT.screen('about');modal(`<h2>Об игре</h2><p class="about">«${GC.title}» — пасьянс «${GC.name}» с крупными картами. Карты, столы и персонажи нарисованы прямо в игре, звуки собраны кодом. ${S.solv!==false&&(GID!=='spider'||S.mode!==4)?'Раздачи в режиме «только решаемые» заранее проверены: каждую можно разложить.':''}</p>
+function openAbout(){STAT.screen('about');modal(`<h2>Об игре</h2>${okSup()}<p class="about">«${GC.title}» — пасьянс «${GC.name}» с крупными картами. Карты, столы и персонажи нарисованы прямо в игре, звуки собраны кодом. ${S.solv!==false&&(GID!=='spider'||S.mode!==4)?'Раздачи в режиме «только решаемые» заранее проверены: каждую можно разложить.':''}</p>
     <p class="about" id="abMus">Музыка: «Bossa Antigua» — Kevin MacLeod (incompetech.com), CC BY 4.0</p>
     ${PLAT==='vk'&&!OK?'<p class="about"><b>Благодарности.</b> VK Bridge — © V Kontakte, LLC, лицензия MIT.</p>':''}
     <p class="about">На компьютере: Z — отмена, H — подсказка, ${GID==='freecell'?'':'пробел — колода, '}N — новая раздача, Esc — назад, Enter — главная кнопка окна.</p>

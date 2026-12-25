@@ -1087,6 +1087,7 @@ const OK=PLAT==='vk'&&/[?&](vk_client=ok|vk_platform=[a-z_]*_ok|ok=1)(&|$)/.test
 // rules2510: VK на iPhone/iPad — оплата голосами недоступна (VKWebAppShowOrderBox только Android/Web) → покупки не запускаем, кнопок нет. ОК (mobile_iphone_ok) — не сюда
 const VK_IOS=PLAT==='vk'&&!OK&&/[?&]vk_platform=mobile_(iphone|ipad)(&|$)/.test(location.search);
 const OK_LINK='https://ok.ru/game/512005141228'; // ссылка на игру в ОК (пусто — «Поделиться» в ОК спрятано)
+const OK_GROUP_LINK='https://ok.ru/group/70000058939568'; // PROK-2512-ok: группа поддержки «Игры во дворе» в ОК (правила ОК, п. 1.6) — строка вверху ⚙ и в «Об игре», только в ОК
 let ysdk=null,YP=null,VK=null,paused=false;
 /*STAT*/
 /* ===== STAT v1.9 (06.11.2026; v1.8 — 29.10, v1.7 — 24.10, v1.6 — 12.10, v1.5 — 11.10, v1.4 — 09.10, v1.3 — 08.10, v1.2 — 04.10, v1 — 29.09): своя ОБЕЗЛИЧЕННАЯ статистика — общий модуль всех игр =====
@@ -1353,7 +1354,7 @@ var STAT=(function(){
 // STAT — своя ОБЕЗЛИЧЕННАЯ статистика (hobby-analytics/stat): без vk_user_id, IP и постоянного номера; выключатель — ⚙ «Анонимная статистика».
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'durak',gv:'v2.9-110622',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'durak',gv:'v2.10-122522',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 /* STAT v1.2: earn — откуда монеты (lvl партии/расклад/задачка, ad ролики и ×2, gift гостинцы лавочки, chest сундуки, buy покупки, quest достижения);
    progress — после облака, но не позже 2,5 с: pl — побед всего, cn — монеты, bt — облако хоть раз отдало сохранение (метка устройства durak-cl, в сохранение не пишется);
    cfg — стол (th), звук, спокойный режим. Покадрового цикла нет (переходы CSS) — STAT.frame() не зовём. */
@@ -2839,9 +2840,10 @@ function claimStreak(mult,quiet){const st=streakState();if(st.claimed){if(!quiet
 function updStreakDot(){const b=$('btnStreak');b.innerHTML='🎁<small>Подарок</small>'+(streakState().claimed?'':'<span class="dot"></span>');}
 $('btnStreak').onclick=showStreak;
 /* ================= настройки ================= */
+function okSup(){return OK&&OK_GROUP_LINK?'<p class="about okSup" style="margin:2px 0 10px"><b>'+'Поддержка.'+'</b> '+'Вопросы и пожелания — в группе «Игры во дворе» в Одноклассниках.'+'<br><a class="btn noenter" href="'+OK_GROUP_LINK+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;margin-top:6px;text-decoration:none;color:inherit">💬 '+'Открыть группу поддержки'+'</a></p>':'';}
 function openSettings(){STAT.screen('settings');const on=v=>v?'<i>вкл</i>':'<i class="off">выкл</i>',sp=S.speed||'norm';
   if(G&&!G.s.over)YG.stop();
-  modal(`<h2>Настройки</h2><div class="sets">
+  modal(`<h2>Настройки</h2><div class="sets">${okSup()}
     <button class="set" id="stSnd"><span>🔊 Звук</span>${on(S.sound!==false)}</button><button class="set" id="stMus"><span>🎵 Музыка</span>${on(S.music===true)}</button>
     <button class="set" id="stVib"><span>📳 Вибрация</span>${on(S.vib!==false)}</button>
     <button class="set" id="stBig"><span>🔎 Крупные значки на картах</span>${on(bigOn())}</button>
@@ -2884,7 +2886,7 @@ function openHow(){STAT.screen('rules');
     <div class="row"><button class="btn" id="hBack">← Назад</button></div>`);
   $('hBack').onclick=openSettings;}
 function openAbout(){STAT.screen('about');
-  modal(`<h2>Об игре</h2><p class="about">«Дурак во дворе» — подкидной и переводной дурак против соседей по двору: деда Митяя, дворника Михалыча, тёти Вали, дяди Коли, богатыря и бабы Зины. Карты, лица и звуки нарисованы и собраны прямо в игре.</p>
+  modal(`<h2>Об игре</h2>${okSup()}<p class="about">«Дурак во дворе» — подкидной и переводной дурак против соседей по двору: деда Митяя, дворника Михалыча, тёти Вали, дяди Коли, богатыря и бабы Зины. Карты, лица и звуки нарисованы и собраны прямо в игре.</p>
     <p class="about"><b>Честная раздача: соперники не видят ваших карт.</b> Колода тасуется случайно, персонажи играют только по тому, что лежит на столе, и по памяти — как живой человек за столом. Сила соперника — это его манера игры, а не подглядывание. После партии можно посмотреть, как лежала колода.</p>
     <p class="about">Соперники — персонажи игры, а не живые игроки. Новичкам первое время они немного поддаются (карт всё равно не видят). Монеты тратятся только на украшения; силу соперников и удачу раздачи купить нельзя.</p>
     <p class="about" id="abMus">Музыка: «Carefree» — Kevin MacLeod (incompetech.com), лицензия CC BY 4.0</p>

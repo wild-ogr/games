@@ -1021,6 +1021,7 @@ const OK=PLAT==='vk'&&/[?&](vk_client=ok|vk_platform=[a-z_]*_ok|ok=1)(&|$)/.test
 // rules2510 (25.10): VK на iPhone/iPad — покупки за голоса недоступны (VKWebAppShowOrderBox только Android/Mobile Web/Web) → PAY не запускаем (payCan/PAY.on = нет). В ОК (mobile_iphone_ok) — не трогаем (там OK)
 const VK_IOS=PLAT==='vk'&&!OK&&/[?&]vk_platform=mobile_(iphone|ipad)(_messenger)?(&|$)/.test(location.search);
 const OK_LINK='https://ok.ru/game/512005552366'; // ссылка на игру в ОК (пусто — «Поделиться» в ОК спрятано)
+const OK_GROUP_LINK='https://ok.ru/group/70000058939568'; // PROK-2512-ok: группа поддержки «Игры во дворе» в ОК (правила ОК, п. 1.6) — строка вверху ⚙ и в «Об игре», только в ОК
 let ysdk=null,YP=null,VK=null,paused=false;
 /*STAT*/
 /* ===== STAT v1.9 (06.11.2026; v1.8 — 29.10, v1.7 — 24.10, v1.6 — 12.10, v1.5 — 11.10, v1.4 — 09.10, v1.3 — 08.10, v1.2 — 04.10, v1 — 29.09): своя ОБЕЗЛИЧЕННАЯ статистика — общий модуль всех игр =====
@@ -1287,7 +1288,7 @@ var STAT=(function(){
 // STAT — своя ОБЕЗЛИЧЕННАЯ статистика (hobby-analytics/stat): без vk_user_id, IP и постоянного номера; выключатель — ⚙ «Анонимная статистика».
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'kirpichiki',gv:'v8.0-110622',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'kirpichiki',gv:'v8.1-122522',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
 /* STAT v1.2: earn — откуда монеты (lvl уровни/задание дня/бесконечная, ad ролики и ×2, gift подарок за вход, chest сундуки глав и посылки сезона, buy покупки,
    quest поручения/звания/кладовка/неделя/кубки); progress — после облака, но не позже 2,5 с: pl — уровней со звёздами, cn — монеты, bt — облако хоть раз отдало
    сохранение (метка устройства kirpichiki-cl, в сохранение не пишется); cfg — тема, звук, спокойный режим. */
@@ -3026,9 +3027,10 @@ function tmrwHook(){const b=dreamBusy(),nx=dreamNext(),t1=dayKey(1);
   const c=monthCnt(),got=S.cup[monthInfo().ym]||0,x=CUPS[got];if(x&&x[0]-c<=5)return '🏆 '+L('До кубка: ещё ','To the cup: ')+pl(x[0]-c,'день','дня','дней','day','days');
   return '';}
 /*/K2*/
+function okSup(){return OK&&OK_GROUP_LINK?'<p class="about okSup" style="margin:2px 0 10px"><b>'+L('Поддержка.','Support.')+'</b> '+L('Вопросы и пожелания — в группе «Игры во дворе» в Одноклассниках.','Questions and feedback — in the “Yard Games” group on OK.')+'<br><a class="btn noenter" href="'+OK_GROUP_LINK+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;margin-top:6px;text-decoration:none;color:inherit">💬 '+L('Открыть группу поддержки','Open the support group')+'</a></p>':'';}
 function openSettings(){STAT.screen('settings');const on=v=>v?'<i>'+L('вкл','on')+'</i>':'<i class="off">'+L('выкл','off')+'</i>';
   if(G&&!G.st.over)YG.stop();
-  modal(`<h2>${L('Настройки','Settings')}</h2><div class="sets">
+  modal(`<h2>${L('Настройки','Settings')}</h2><div class="sets">${okSup()}
     <button class="set" id="stSnd"><span>🔊 ${L('Звук','Sound')}</span>${on(S.sound!==false)}</button>
     <button class="set" id="stMus"><span>🎵 ${L('Музыка','Music')}</span>${on(S.music===true)}</button>
     <button class="set" id="stVib"><span>📳 ${L('Вибрация','Vibration')}</span>${on(S.vib!==false)}</button>
@@ -3071,7 +3073,7 @@ function openHow(){STAT.screen('rules');
     <div class="row"><button class="btn" id="hBack">← ${L('Назад','Back')}</button></div>`);
   $('hBack').onclick=openSettings;}
 function openAbout(){STAT.screen('about');
-  modal(`<h2>${L('Об игре','About')}</h2><p class="about">${L('«Кирпичики во дворе» — спокойная головоломка из нашего двора: ставь фигуры на поле 8×8, собирай ряды и столбцы. Соседи — дед Митяй, дворник Михалыч, тётя Валя, дядя Коля и баба Зина — подбадривают и шутят. Рисунки и звуки сделаны прямо в игре.','Brickies is a calm block puzzle from our yard: place pieces on an 8×8 board, fill rows and columns. The neighbours cheer you on. All art and sounds are made in the game.')}</p>
+  modal(`<h2>${L('Об игре','About')}</h2>${okSup()}<p class="about">${L('«Кирпичики во дворе» — спокойная головоломка из нашего двора: ставь фигуры на поле 8×8, собирай ряды и столбцы. Соседи — дед Митяй, дворник Михалыч, тётя Валя, дядя Коля и баба Зина — подбадривают и шутят. Рисунки и звуки сделаны прямо в игре.','Brickies is a calm block puzzle from our yard: place pieces on an 8×8 board, fill rows and columns. The neighbours cheer you on. All art and sounds are made in the game.')}</p>
     <p class="about"><b>${L('Честная раздача.','Fair deals.')}</b> ${L('Фигуры выпадают случайно. Если три фигуры набора никак не поставить на поле, игра пересдаёт их (до трёх раз) — нарочно «подлых» наборов не бывает. Когда ходов нет, игра говорит об этом сразу.','Pieces are random. If a set cannot be placed at all, it is re-dealt (up to three times). When there are no moves, the game says so right away.')}</p>
     <p class="about">${L('Персонажи — герои игры, а не живые игроки. В бесконечной игре помощников нет, поэтому рекорды у всех честные; монетами рекорд не купить.','Characters are game characters, not real players. Endless mode has no helpers, so records are fair.')}</p>
     ${PLAT==='vk'&&!OK?'<p class="about"><b>'+L('Благодарности.','Credits.')+'</b> VK Bridge — © V Kontakte, LLC, '+L('лицензия MIT.','MIT license.')+'</p>':''}
