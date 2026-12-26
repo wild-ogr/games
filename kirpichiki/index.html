@@ -1402,7 +1402,7 @@ var STAT=(function(){
 // STAT — своя ОБЕЗЛИЧЕННАЯ статистика (hobby-analytics/stat): без vk_user_id, IP и постоянного номера; выключатель — ⚙ «Анонимная статистика».
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'kirpichiki',gv:'v8.2-122612',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'kirpichiki',gv:'v8.3-122623',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
 /* STAT v1.2: earn — откуда монеты (lvl уровни/задание дня/бесконечная, ad ролики и ×2, gift подарок за вход, chest сундуки глав и посылки сезона, buy покупки,
    quest поручения/звания/кладовка/неделя/кубки); progress — после облака, но не позже 2,5 с: pl — уровней со звёздами, cn — монеты, bt — облако хоть раз отдало
    сохранение (метка устройства kirpichiki-cl, в сохранение не пишется); cfg — тема, звук, спокойный режим. */
@@ -2014,13 +2014,34 @@ function adOk(){if(PLAT==='vk')return !(!VK&&VK_REAL);return !!ysdk||AD_LOCAL||!
 function adDue(){return !PAY.own('no_ads')&&(S.adW||0)>=AD_EVERY&&(S.done||0)>=6&&(S.lossRow||0)===0;} /* boost: с 6-го законченного, не после поражения */
 // кнопки «📺 … за рекламу» — не раньше, чем закончены 3 уровня/партии (первые минуты — без рекламы совсем)
 function adBtnOk(){return adOk()&&(S.done||0)>=3;}
-function showInterstitial(cb0){
+const INT_L=(ru,en)=>L(ru,en);
+/* m3-int (27.12, МАЛЫЕ-3; один текст в Дураке, Кирпичиках, пасьянсах, Гастрономе, Козле — править во всех): межэкранная VK отвечает поздно или не отвечает вовсе.
+   Было: пока ждём (до 60 с), окно итога живое — человек уходил на карту и начинал другую партию, а поздний ответ сбрасывал её (01.11–26.12: Косынка 8, Дурак 7, Паук 4, Кирпичики 1).
+   Стало: 1) запрос один: второе нажатие нового не шлёт (intOnce), продолжение — ровно один раз; 2) пока ждём, экран закрыт (intScr): другую партию не начать;
+   3) с INT_BTN_MS — кнопка «Играть дальше» (виден экран игры — значит, рекламы на нём нет): ad int err c=tap; само — через INT_MAX_MS (c=timeout). Раньше сами не отпускаем: на ПК настоящий ролик бывает дольше 15 с;
+   4) реклама показалась уже после кнопки — партию не трогаем, только отметка времени и статистика: ad int show c=late. Числа — let (стенд укорачивает). */
+let intW=null,INT_TXT_MS=1200,INT_BTN_MS=8000,INT_MAX_MS=60000;
+function intKey(e){if(!(e.target&&e.target.id==='intGo')){e.preventDefault();e.stopImmediatePropagation();}}
+function intScr(on,txt,go){let w=document.getElementById('intWait');window.removeEventListener('keydown',intKey,true);if(!on){if(w)w.style.display='none';return;}
+  if(!w){w=document.createElement('div');w.id='intWait';w.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:99998;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:800;font-size:20px;line-height:1.35';document.body.appendChild(w);}
+  window.addEventListener('keydown',intKey,true);w.style.background=txt?'rgba(0,0,0,.74)':'transparent';w.textContent=txt||'';
+  if(go){const b=document.createElement('button');b.id='intGo';b.className='noenter';b.textContent=INT_L('Играть дальше','Keep playing');b.style.cssText='margin-top:18px;min-height:56px;padding:12px 26px;border:0;border-radius:14px;background:#fff;color:#222;font:inherit;font-size:20px;font-weight:800;cursor:pointer';b.onclick=go;w.appendChild(b);}
+  w.style.display='flex';}
+function intOnce(cb0,run){intScr(0);if(intW&&Date.now()-intW.t0<INT_MAX_MS+30000){intW.cb=cb0;if(intW.scr)intW.scr();return;}
+  const w=intW={cb:cb0,t0:Date.now()};run(()=>{if(w.fin||intW!==w)return;w.fin=1;intW=null;w.cb();},w);}
+function intVk(w){return new Promise((ok,no)=>{const t0=Date.now(),T=[];let d=0,st=[1];
+  const end=(f,x)=>{if(d)return;d=1;T.forEach(clearTimeout);w.scr=null;intScr(0);f(x);},scr=(...a)=>{st=a;intScr(...a);},tx=INT_L('Загрузка…','Loading…');w.scr=()=>intScr(...st);scr(1);
+  T.push(setTimeout(()=>scr(1,tx),INT_TXT_MS),setTimeout(()=>scr(1,tx,()=>end(no,new Error('tap'))),INT_BTN_MS),setTimeout(()=>end(no,new Error('timeout')),INT_MAX_MS));
+  try{window.vkBridge.send('VKWebAppShowNativeAds',{ad_format:'interstitial'}).then(r=>{if(!d)end(ok,r);else if(r&&r.result){lastAdT=Date.now();S.adW=0;save();STAT.ev('ad',{f:'int',p:'int',r:'show',c:'late',ms:Date.now()-t0});}},e=>end(no,e));}catch(e){end(no,e);}});}
+/* /m3-int */
+function showInterstitial(cb0){intOnce(cb0,(go,w)=>showInt0(go,w));}
+function showInt0(cb0,intw){
   STAT.adReq('int');
   /* не показана: none c=nofill (result:false или код 20) / nosdk; ошибка — err c=код VK или причина (adErrCode, как у ролика) */
   const fin=(r,c)=>{lastAdT=Date.now();STAT.ad('int',r,c);intNo=r==='show'?0:intNo+1;if(r==='show'){S.adW=0;S.adN=(S.adN||0)+1;save();adHintOnce();}cb0();};
   const cb=shown=>fin(shown!==false?'show':'none',shown!==false?'':'nofill');
   if(PLAT==='vk'&&!VK){if(VK_REAL){STAT.ad('int','none','nosdk');cb0();}else stubAd(cb);return;}
-  if(VK){adOpen();vkSend('VKWebAppShowNativeAds',{ad_format:'interstitial'},60000).then(r=>{adClose();cb(!!(r&&r.result));},e=>{adClose();if(adNoFill(e))cb(false);else fin('err',adErrCode(e));});return;}
+  if(VK){adOpen();intVk(intw).then(r=>{adClose();cb(!!(r&&r.result));},e=>{adClose();if(adNoFill(e))cb(false);else fin('err',adErrCode(e));});return;}
   if(!ysdk){if(AD_LOCAL)stubAd(cb);else{STAT.ad('int','none','nosdk');cb0();}return;}
   ysdk.adv.showFullscreenAdv({callbacks:{onOpen:adOpen,onClose:w=>{adClose();cb(w!==false);},onError:()=>{adClose();fin('err','');}}});
 }
@@ -2730,7 +2751,7 @@ function useBomb(r,c){const st=G.st,now=performance.now();delete G.paid.bomb;G.t
 /* ---- конец: победа, поражение, итог бесконечной игры ---- */
 // rules2510 (п. 5.1.5): перед межэкранной — короткий экран «Загрузка…» (#adLd, 0,4 с) — показ в момент явной загрузки, а не поверх экрана
 function adLoad(f){const e=$('adLd');if(!e){f();return;}e.classList.add('on');setTimeout(()=>{e.classList.remove('on');f();},window.__fastAd?30:400);}
-function goNext(fn,ok){if(ok!==false&&adDue()&&adReady())adLoad(()=>showInterstitial(fn));else{if(ok!==false&&adDue())STAT.ad('int','none',!adOk()?'nosdk':PLAT==='vk'&&intNo>=INT_NO_MAX?'no2':Date.now()-lastRewT<AD_GAP?'cap':'gap');fn();}} /* STAT v1.2: положена, но рано после ролика (cap) / после прошлой (gap) */
+function goNext(fn,ok){if(ok!==false&&adDue()&&adReady()){intScr(1);adLoad(()=>showInterstitial(fn));}else{if(ok!==false&&adDue())STAT.ad('int','none',!adOk()?'nosdk':PLAT==='vk'&&intNo>=INT_NO_MAX?'no2':Date.now()-lastRewT<AD_GAP?'cap':'gap');fn();}} /* STAT v1.2: положена, но рано после ролика (cap) / после прошлой (gap) */
 /* ---- награды в окне итога (boost): подарок за вход (не сгорает), звание, сундук главы, «Кладовка», неделя задания дня ---- */
 const chip=t=>'<span class="aw">'+t+'</span>';
 function giftChip(){const st=streakState();if(st.claimed||window.__demo||(S.wins||0)<1)return '';const c=STREAK[st.day-1],s=S.streak||{cyc:0};
@@ -2797,7 +2818,7 @@ function dailyWon(){curClear();const d=String(G.day),hard=!!G.cfg.hard,late=!!G.
   const first=hard?!S.dh[d]:late?!dDone(d):!S.daily[d],coins=first?(hard?60:late?15:30):0;
   if(first){if(hard)S.dh[d]=1;else if(late){S.dl[d]=1;const t=todayKey();S.dlc={d:t,n:(isObj(S.dlc)&&S.dlc.d===t?+S.dlc.n||0:0)+1};}else S.daily[d]=1;S.coins+=ern('lvl',coins);}S.done++;S.adW++;S.lossRow=0;S.lrN=0;
   qEv('dy',1);const aw=giftChip()+(first&&!hard&&!late?weekChip():'')+(first&&!hard?cupChip():'')+pantryChip(G.st.got)+qChips();save();SND.win();confetti();LB.submit();STAT.end('win',statF({f:first?1:0}));
-  const dx2=first&&!hard&&!late&&coins>0&&adBtnOk()&&!(adDue()&&adReady()); /* BK-KR: ×2 монет задания дня за ролик (как ×2 уровня; трудное и так ×2) */
+  const dx2=false&&first&& /* m3 27.12: убрана — 125 показов, 0 нажатий; вернуть — убрать «false&&» */ !hard&&!late&&coins>0&&adBtnOk()&&!(adDue()&&adReady()); /* BK-KR: ×2 монет задания дня за ролик (как ×2 уровня; трудное и так ×2) */
   const q=phr(G.host,'win');
   modal(`<div class="av">${portrait(G.host,'happy')}</div><h2>${hard?'💪 '+L('Трудное задание выполнено!','Hard task done!'):late?'↺ '+(+d%100)+' '+monG(+String(d).slice(4,6)-1)+L(' — засчитано!',' — counted!'):L('Задание дня выполнено!','Daily task done!')}</h2>${coins?'<p class="coins-won" id="dCoins">+0 💰</p>':''}<p>${L('Фигур: ','Pieces: ')}${G.st.moves} · ${L('выполнено дней: ','days done: ')}<b>${LB.days()}</b></p>${q?'<p class="quote">'+q+'</p>':''}
     ${aw?'<div class="awards">'+aw+'</div>':''}${cupLine()}${weekHtml()}<p class="goal tmrw">${tmrwTxt()}</p>
