@@ -45,7 +45,7 @@ return sf('on:'+id,function(){return(!x.on||x.on()!==false)&&!(x.off&&x.off());}
 function z4card(){var t=T(),L=window.Z4&&Z4.on&&Z4.card&&Z4.card.L||[],ok=function(c){return RSD.cardOpen(c.id)&&!!sf('c4:'+c.id,function(){return c.show();});};
 if(t.x){for(var i=0;i<L.length;i++)if(L[i].id===t.x)return ok(L[i])||t.m.z4?L[i]:null;}
 var R=L.filter(ok);if(!R.length)return null;var c=R[(tk()%97)%R.length];t.x=c.id;sv();return c;}
-function startNext(){try{hideModal();}catch(e){}try{var i=Math.min(+S.lv||0,LEVELS.length-1);if(typeof maybeInterstitial==='function')maybeInterstitial(function(){startLevel(i);});else startLevel(i);}catch(e){}}
+function startNext(){try{hideModal();}catch(e){}try{var i=+S.lv||0;if(typeof maybeInterstitial==='function')maybeInterstitial(function(){startLevel(i);});else startLevel(i);}catch(e){}}
 var POOL={
 lesson:{ic:'🗓️',t:'Задание дня',av:function(){return true;},done:function(){return!!(S.daily&&S.daily[tk()])||!!T().m.lesson;},
 h:function(){return'кроссворд дня — один на всех';},go:function(){try{openDaily();}catch(e){}}},

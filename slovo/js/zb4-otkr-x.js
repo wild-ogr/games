@@ -39,7 +39,7 @@ function zinaNote(c,K,zi,note,y0){if(zi)c.drawImage(zi,4,H-300,280,280);if(!note
 c.font='700 38px '+K.hand;var L=wrap(c,note,W-340).slice(0,4),bh=L.length*46+40,y=Math.min(y0||H-110-bh,H-110-bh);
 c.save();c.fillStyle='#fff';c.globalAlpha=.92;rr(c,280,y,W-310,bh,24);c.fill();c.restore();c.lineWidth=3;c.strokeStyle=K.red;rr(c,280,y,W-310,bh,24);c.stroke();
 c.fillStyle=K.red;c.textAlign='left';c.textBaseline='top';L.forEach(function(l,i){c.fillText(l,302,y+20+i*46);});c.textBaseline='alphabetic';}
-function foot(c,K){c.textAlign='right';c.fillStyle=K.ink2;c.font='600 24px '+K.font;c.fillText('Баба Зина · Дом №7 на Садовой',W-30,H-34);}
+function foot(c,K){c.textAlign='right';c.fillStyle=K.ink2;c.font='600 24px '+K.font;c.fillText('Баба Зина: слова из букв',W-30,H-34);}
 function lined(c,K){c.fillStyle=K.pap;c.fillRect(0,0,W,H);c.strokeStyle='rgba(37,99,201,.16)';c.lineWidth=2;
 for(var y=180;y<H;y+=48){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();}c.strokeStyle='rgba(208,52,44,.45)';c.beginPath();c.moveTo(96,0);c.lineTo(96,H);c.stroke();}
 var DRAW={

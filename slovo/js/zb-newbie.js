@@ -58,6 +58,8 @@ if(i.idx===0)document.body.classList.remove('nb1');
 if(i.ok){NB.win++;NB.cur=NB.isNovice(i)?i.l:0;NB.claim=null;}
 });
 NB.win=0;NB.cur=0;NB.claim=null;
+NB.handed=function(){return st.g===G?Object.keys(st.hand).length:0;};
+if(window.ZB)ZB.on('ready',function(){ZB.load('js/pk-nov.js').catch(function(){});});
 if(typeof submit==='function'){var sub0=submit;submit=function(w){var g=G,tut=g&&g.tut,f0=g?foundN():0;var r=sub0.apply(this,arguments);
 if(tut&&on('l1')&&G===g&&g.tut&&w&&w.length>=2&&foundN()===f0){st.miss++;var sw=shortestOpen();
 if(sw){pulse(sw.w,true);zina(st.miss>1?'Смотри на цифры: сначала 1, потом 2, потом 3. Получится!':'Почти! По порядку: '+upw(sw.w)+'. Цифры подскажут.','happy',99);}}

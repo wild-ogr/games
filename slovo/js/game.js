@@ -116,13 +116,15 @@ const grid=$('grid');grid.innerHTML='';
 for(const c of G.cells.values()){const e=document.createElement('div');e.className='cell'+(c.open?' open':'')+(c.gift?' gift':'');e.textContent=c.open?c.ch:'';c.el=e;grid.appendChild(e);}
 layoutGrid();
 }
-function layoutGrid(){
-if(!G)return;const b=$('board'),[gw,gh]=G.lv.g;
-const bw=b.clientWidth-20,bh=b.clientHeight-12-(G.zcH||0),big=!!S.big;
+let bigC=0;
+function layoutGrid(m){
+if(!G)return 0;const b=$('board'),[gw,gh]=G.lv.g;
+const bw=b.clientWidth-20,bh=b.clientHeight-12-(G.zcH||0),big=!!S.big&&!m;
 const csOf=h=>Math.max(Math.min(26,Math.floor(bw/gw)),Math.min(Math.floor(bw/gw),Math.floor(h/gh),($('app').clientHeight>=780?74:62)*(big?1.15:1)|0));
-let cs=csOf(bh),pad=0;
+let cs=csOf(bh),pad=0;if(m===2)return cs;
 if(isSmallH()){const R=clamp(Math.round($('zSay').getBoundingClientRect().top+52-b.getBoundingClientRect().top),0,90);
-const c2=csOf(bh-R);if(c2>=Math.min(cs,30))cs=c2;pad=clamp(bh-gh*cs,0,R);}
+const c2=csOf(bh-R);if(c2>=Math.min(cs,30))cs=Math.max(c2,m?0:Math.min(cs,bigC));pad=clamp(bh-gh*cs,0,R);}
+if(m)return cs;
 b.style.paddingTop=6+pad+'px';b.style.paddingBottom=G.zcH?6+G.zcH+'px':'';
 const gap=Math.max(2,Math.round(cs*.08));
 const grid=$('grid');grid.style.width=gw*cs+'px';grid.style.height=gh*cs+'px';
@@ -152,15 +154,15 @@ const small=H<=700||wide,fixed=(small?52:120)+Math.round(clamp(H*.06,38,50))+34,
 const room=H-fixed-gh*cell-18;
 const n=G.letters.length,dmin0=n>=7&&H>=680?190:small?172:180;
 const D0=WIDE3()?Math.round(clamp(H-330,220,310)):Math.round(clamp(Math.min(W-150,H*.33,room),dmin0,wide&&H>=900?350:300));
-const free=H-fixed-60-D0-gh*Math.min((W-20)/gw,(H-fixed-60-D0)/gh);
-const D=S.big&&!WIDE3()?Math.round(clamp(Math.min(W-132,D0+Math.max(0,free)),D0,Math.max(D0,300))):D0;
-const ls=Math.round(D*(S.big?(n<=5?.29:n<=6?.27:n<=7?.24:.23):(n<=5?.27:n<=6?.25:n<=7?.225:.205))),R=D/2-ls*(S.big&&n>=7?.56:.62)-8;
-const wh=$('wheel');wh.style.width=wh.style.height=D+'px';
+const wh=$('wheel'),set=d=>{wh.style.width=wh.style.height=d+'px';};let D=D0;
+$('preview').style.height=Math.round(clamp(H*.06,38,50))+'px';
+bigC=0;if(S.big&&!WIDE3()&&(typeof ZB2==='undefined'||!ZB2.off('big2'))){set(D0);const c0=bigC=layoutGrid(1);for(let d=Math.min(W-132,300);d>D0;d-=6){set(d);if(layoutGrid(2)>=c0){D=d;break;}}}
+const ls=Math.round(D*(S.big?(n<=5?.29:n<=6?.27:n<=7?.24:.23):(n<=5?.27:n<=6?.25:n<=7?.225:.205))),R=D/2-ls*(S.big&&n>=7?.5:.62)-8;
+set(D);
 WH={D,R,ls,pts:[],els:[...wh.querySelectorAll('.let')],rect:null};
 wh.querySelectorAll('.let').forEach((e,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;const x=D/2+Math.cos(a)*R,y=D/2+Math.sin(a)*R;WH.pts[i]=[x,y];
-e.style.width=e.style.height=ls+'px';e.style.left=(x-ls/2)+'px';e.style.top=(y-ls/2)+'px';e.style.fontSize=Math.round(ls*(S.big?.68:.62))+'px';});
+e.style.width=e.style.height=ls+'px';e.style.left=(x-ls/2)+'px';e.style.top=(y-ls/2)+'px';e.style.fontSize=Math.round(ls*(S.big?.72:.62))+'px';});
 $('wline').setAttribute('viewBox','0 0 '+D+' '+D);
-$('preview').style.height=Math.round(clamp(H*.06,38,50))+'px';
 layoutGrid();
 }
 function wheelRect(){return WH.rect||(WH.rect=$('wheel').getBoundingClientRect());}
@@ -206,7 +208,7 @@ const i=wTap.i;wTap=null;wPid=e.pointerId;wT0=Date.now();{const r=wheelRect(),k=
 if(!dragging||e.pointerId!==wPid)return;wmE={x:e.clientX,y:e.clientY};
 const co=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];if(co.length>1)for(const c of co)wmQ.push({x:c.clientX,y:c.clientY});wmQ.push(wmE);if(!wmRaf)wmRaf=requestAnimationFrame(wheelMoveNow);}
 const W_OUT=.62,W_ANG=50*Math.PI/180;
-function wIn(){const n=WH.pts.length;return n<=4?W_OUT:n===5?.36:.3;}
+function wIn(){const n=WH.pts.length;return n<=4?W_OUT:n===5?.36:n>=7&&S.big?.22:.3;}
 let wZ=null;
 function wZone(i,x,y){wZ={i,ok:true,en:[x,y],mp:[x,y],md:0};}
 function wLeave(x,y,end){const z=wZ;wZ=null;if(!z||z.ok||!G||G.sel.includes(z.i))return;if(end){selAdd(z.i);return;}

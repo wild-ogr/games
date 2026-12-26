@@ -18,15 +18,15 @@ var sw=shortestWord;shortestWord=function(){return w;};try{startTutorial();}fina
 var L1={g:null,f:0,t:0,s1:0,s3:0,busy:0},timer=0;
 var L1_HAND=4000,L1T=0;
 document.addEventListener('pointerdown',function(e){var w=$('wheel');if(w&&e.target&&w.contains(e.target))L1T=Date.now();},true);
-function spell(wd,why){if(window.FXZN)FXZN.auto=G;var g=G,ix=letIdx(wd.w),E=els(),k=0,up=wd.w.toUpperCase().split('');L1.busy=1;unnum();
+function spell(wd,why,mm,then){if(window.FXZN)FXZN.auto=G;var g=G,ix=letIdx(wd.w),E=els(),k=0,up=wd.w.toUpperCase().split('');L1.busy=1;unnum();
 if(typeof stopTutorial==='function')stopTutorial();
-ev({a:'auto1',l:1,ms:Date.now()-g.t0,w:why,m:g.miss||0});
+ev({a:'auto1',l:g.idx+1,ms:Date.now()-g.t0,w:why,m:mm!=null?mm:g.miss||0});
 function end(){unnum();L1.busy=0;L1.t=Date.now();L1.s1=L1.s3=0;}
 function step(){if(G!==g||g.won||wd.found){end();return;}
 if(k<ix.length){var e=E[ix[k]];if(e){e.classList.add('zn-sp');num(e,k);}
 zina('Давай вместе: '+up.slice(0,k+1).join('… ')+(k+1<up.length?'…':'!'),'happy',99);
 if(typeof SND!=='undefined'&&SND.tap)SND.tap();k++;setTimeout(step,650);return;}
-setTimeout(function(){end();if(G===g&&!g.won&&!wd.found)submit(wd.w);},350);}
+setTimeout(function(){end();if(G===g&&!g.won&&!wd.found){submit(wd.w);if(then)setTimeout(then,900);}},350);}
 step();}
 function tick(){if(!N.l1On()||L1.busy||(typeof dragging!=='undefined'&&dragging))return;
 if(L1.g!==G)L1={g:G,f:foundN(),t:Date.now(),s1:0,s3:0,busy:0};

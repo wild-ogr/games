@@ -32,11 +32,12 @@ var dots='';for(var i=0;i<len;i++)dots+='<i class="'+(i<done?'d':i===done?'c':''
 var end=ZB.html(ZB.homeSlots,'chap',{c:c,ch:ch,done:done,len:len});
 return'<button type="button" class="zbh-ch" id="zbChapBtn"><div class="h"><b>'+ch.e+' Глава '+ch.n+' · '+esc(ch.name)+'</b><span class="n">'+done+' / '+len+'</span></div>'+
 '<div class="zdots">'+dots+'</div><small>'+(end||('сейчас — урок '+(S.lv+1)+' · в конце главы — подарок'+(typeof ECO!=='undefined'&&ECO.chap?' +'+ECO.chap+' '+COIN_I:'')))+'</small></button>';}
-var lastPl=-1;
+var lite=0;function hid(){return window.RSH&&document.documentElement.classList.contains('rs-home-on')&&!ZB2.off('dom2')&&ZB.homeSlots.some(function(s){return s.zone==='rs-event';})&&lite++>0;}
 function render(){if(typeof S==='undefined'||!$('menu'))return;build();
 var ctx={hub:1},idx=Math.min(S.lv,LEVELS.length-1),c=ZB.chapAt(idx);
 ZB.placeInto($('zbSceneBg'),c,'xMidYMid slice');
 var pl=$('playLv');if(pl&&S.lv<LEVELS.length)pl.textContent='· урок '+(S.lv+1);
+if(hid()){sosIn();if(ZB.navRender)ZB.navRender();return;}
 var t=$('zbHomeTop');if(t){t.innerHTML=ZB.html(ZB.homeSlots,'top',ctx);ZB.mount(t,ZB.homeSlots.filter(function(s){return s.zone==='top';}),ctx);}
 var ch=$('zbChap');ch.innerHTML=chapHtml();var cb=$('zbChapBtn');if(cb)cb.onclick=function(){if(typeof SND!=='undefined')SND.tap();ZB.go('path');};
 var td=$('zbToday'),th=ZB.html(ZB.homeSlots,'today',ctx);td.innerHTML=th||ownToday();
@@ -44,7 +45,7 @@ if(!th)[].forEach.call(td.querySelectorAll('[data-t]'),function(b){b.onclick=fun
 var z=['chips','school','after','side','bottom'],ids={chips:'zbChips',school:'zbSchool',after:'zbAfter',side:'zbSide',bottom:'zbBottom'};
 z.forEach(function(k){var e=$(ids[k]);if(e)e.innerHTML=ZB.html(ZB.homeSlots,k,ctx);});
 ZB.mount($('zbHub'),ZB.homeSlots.filter(function(s){return s.zone!=='top';}),ctx);
-var sos=$('btnSos'),old=$('zbOld');if(sos&&old&&sos.parentNode!==old)old.insertBefore(sos,old.firstChild);
-if(ZB.navRender)ZB.navRender();}
+sosIn();if(ZB.navRender)ZB.navRender();}
+function sosIn(){var sos=$('btnSos'),old=$('zbOld');if(sos&&old&&sos.parentNode!==old)old.insertBefore(sos,old.firstChild);}
 ZB.homeRender=function(){ZB.safe('vw:home',render);};
 })();

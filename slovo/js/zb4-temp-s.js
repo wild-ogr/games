@@ -139,7 +139,7 @@ var el=cs[0].el;if(el&&!calm()){el.classList.add('flash');setTimeout(function(){
 function medMark(){var c=C,wh=$$('wheel');if(!wh||!c||!c.med)return;css();var on=0;[].forEach.call(wh.querySelectorAll('.let'),function(e){var m=!on&&e.textContent===c.med;if(m)on=1;e.classList.toggle('z4t-med',m);});}
 function medOff(){var wh=$$('wheel');if(wh)[].forEach.call(wh.querySelectorAll('.let.z4t-med'),function(e){e.classList.remove('z4t-med');});}
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function micCan(){return!!O.mic&&!!SR&&Z.open('z4t.mic')&&!(typeof VK_IOS!=='undefined'&&VK_IOS);}
+function micCan(){return typeof PLAT!=='undefined'&&PLAT==='vk'&&!!O.mic&&!!SR&&Z.open('z4t.mic')&&!(typeof VK_IOS!=='undefined'&&VK_IOS);}
 function micOn(){try{return localStorage.getItem('z4t-mic')==='1';}catch(e){return false;}}
 function micSet(v){try{localStorage.setItem('z4t-mic',v?'1':'0');}catch(e){}}
 function micBtn(){var s=document.querySelector('#wheelWrap .side.l'),b=$$('z4tMic');

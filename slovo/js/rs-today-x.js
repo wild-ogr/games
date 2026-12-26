@@ -12,7 +12,7 @@ mail:function(){sect('mail','z3mail');},mail2:function(){sect('mail','z3mail');}
 traty:function(){sect('kiosk','z3kiosk');},bench:function(){sect('bench');},build:function(){sect('build');},event:function(){var e=wkEv();if(e)evGo(e);},
 news:function(){sect('paper','z3paper');},sto:function(){sect('paper','z3paper');}};
 ['games','interes','surprise','kuhnya','show','zabeg','igry','stol','kot'].forEach(function(k){GO[k]=function(){sect(k==='games'?'games':k,'mg');};});
-function play(){try{startLevel(Math.min(lv(),LEVELS.length-1));}catch(e){home();}}
+function play(){try{startLevel(lv());}catch(e){home();}}
 (function(){if($('rsxCss'))return;var s=D.createElement('style');s.id='rsxCss';s.textContent=
 '.rsn{text-align:center}.rsn-z{width:96px;height:96px;margin:0 auto 4px}.rsn-z svg{width:100%;height:100%}.rsn small{font-size:15px;color:#8a6a3a;font-weight:700}'+
 '.rsn h2{margin:2px 0 8px}.rsn p{font-size:18px;line-height:1.4;margin:0 0 14px}'+
@@ -72,7 +72,7 @@ if(R){var T=R.T,ids=R.ids,POOL=R.POOL,ALT=R.ALT,ready=R.ready,take=R.take,pfTxt=
 function tk(){try{return todayKey();}catch(e){return 0;}}
 function coin(){return'монет';}
 var DN=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'],MN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-function goal(){var G=window.ZB2GOAL,g=G&&G.goal?sf('goal',G.goal):null,c=+S.coins||0;return g&&g.p>c?{t:'Копим на: '+g.n+' — ещё '+(g.p-c)+' '+coin(),go:function(){G.open();}}:null;}
+function goal(){var G=window.ZB2GOAL,g=G&&G.goal?sf('goal',G.goal):null,c=+S.coins||0;if(!g||g.p<=c&&ZB2.off('dom2'))return null;return{t:g.p>c?'Копим на: '+g.n+' — ещё '+(g.p-c)+' '+coin():'🔨 '+g.n+' — можно купить',go:function(){G.open();}};}
 function render(el){sf('chk',check);var L=list(),n=L.filter(function(x){return x.ok;}).length,t=T(),k=tk(),c4=null,g=goal();RSD.css();
 if(ids().indexOf('z4')>=0)c4=z4card();
 var canSwap=!t.r&&ids().slice(1).some(function(id){return!sf('d:'+id,POOL[id].done);})&&ALT.some(function(id){return ids().indexOf(id)<0&&sf('av:'+id,POOL[id].av);});

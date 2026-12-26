@@ -53,7 +53,7 @@ render:function(){var p=pend(),n=p?null:now();if(!p&&!n)return'';R.css();
 return'<button class="zl-strip'+(p?' zl-nw':'')+'" type="button"><span class="zl-ic">'+(p?'🏆':'🏃')+'</span><span class="zl-tx"><b>'+
 (p?'Итоги Спартакиады: '+PLN[p.pl]+' место!':'Спартакиада: ты '+n.pl+'-й из '+n.L.length)+'</b><small>'+
 (p?(p.c?'Забери +'+p.c+' монет':'Посмотри итоги'):left()+' · '+n.g.map(function(id){return M.gName(id);}).join(', '))+'</small></span><i>›</i></button>';},
-mount:function(el){var b=el.querySelector('.zl-strip');if(!b)return;if(!b.__s){b.__s=1;M.ev('sport',{a:'show',p:pend()?1:0});}
+mount:function(el){var b=el.querySelector('.zl-strip');if(!b)return;if(!b.__s&&b.offsetParent){b.__s=1;M.ev('sport',{a:'show',p:pend()?1:0});}
 b.onclick=function(){M.tap();M.ev('sport',{a:'open'});ZB.go('zsport');};}});
 ZB.on('zmg',function(d){if(d&&d.a==='end'&&games().indexOf(d.id)>=0)ZB.safe('zm-sport:sum',mySum);});
 M.sport={now:now,pend:pend,take:take,roll:roll,pts:pts,table:table};

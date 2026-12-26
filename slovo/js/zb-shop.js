@@ -39,10 +39,10 @@ return'<div class="zt-c'+(o.x.hot?' hot':'')+'"><div class="zt-p">'+(PIC[o.id]||
 function head(){var who=window.ZBP&&ZBP.bust?ZB.safe('zbp',function(){return ZBP.bust('vp','happy');}):'';
 return'<div class="dhead zt-h"><div class="av">'+(who||zinaSVG('happy'))+'</div><p>'+(who?'<b>Валентина Петровна, завуч:</b> ':'')+
 esc(pick(['Учительская. Посторонним вход воспрещён — но тебе можно. Только журнал не трогай.','Тут у нас самое ценное: чайник, журнал и вот — полезные вещи для школы.','Всё на благо школы! Пятёрки не продаём — их только заработать.']))+'</p></div>';}
-function render(el){var L=list();
+function render(el){var L=list();if(!L.length){el.innerHTML='';setTimeout(back,0);return;}
 el.innerHTML='<div class="hdr"><button class="ibtn" id="ztBack">←</button><div class="t"><b>Учительская</b><small>Покупки для школы и для бабы Зины</small></div>'+
 '<div class="coins"><span class="coin"></span><span class="cc">'+(+S.coins||0)+'</span></div></div><div class="scroll" id="ztList">'+head()+
-(L.length?'<div class="zt-g">'+L.map(card).join('')+themeCard()+'</div>':'<p class="zt-e">Касса закрыта на переучёт: Зина пересчитывает пуговицы.</p>')+
+'<div class="zt-g">'+L.map(card).join('')+themeCard()+'</div>'+
 '<p class="zt-f">Пятёрки, классы, открытки и места в лиге не продаются — только честным трудом.</p></div>';
 $('ztBack').onclick=function(){SND.tap();back();};
 PAY.bind(el);var t=$('ztTheme');if(t)t.onclick=function(){SND.tap();THEME.open();};

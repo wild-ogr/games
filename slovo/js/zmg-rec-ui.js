@@ -91,7 +91,7 @@ ZB.add(ZB.homeSlots,{id:'zl-board',order:59,zone:'school',
 render:function(){var nw=news(),L=ids();if(!L.length)return'';css();
 return'<button class="zl-strip'+(nw?' zl-nw':'')+'" type="button"'+(nw?' data-id="'+nw.id+'"':'')+'><span class="zl-ic">'+(nw?'😤':'🏅')+'</span><span class="zl-tx"><b>'+
 (nw?'Галя побила твой рекорд в «'+esc(cf(nw.id).nm||gameName(nw.id))+'»: '+nw.g+'!':'Доска рекордов')+'</b><small>'+(nw?'Отыграйся — одна партия':'кто кого в подъезде')+'</small></span><i>'+(nw?'▶':'›')+'</i></button>';},
-mount:function(el){var b=el.querySelector('.zl-strip');if(!b)return;var id=b.getAttribute('data-id')||'';if(!b.__s){b.__s=1;ev('recb',{a:'show',id:id});}
+mount:function(el){var b=el.querySelector('.zl-strip');if(!b)return;var id=b.getAttribute('data-id')||'';if(!b.__s&&b.offsetParent){b.__s=1;ev('recb',{a:'show',id:id});}
 b.onclick=function(){snd('tap');if(id)play(id,'home');else ZB.go('rec');};}});
 ZB.screen('rec',{title:'Доска рекордов',render:function(el){board(el);}});
 }

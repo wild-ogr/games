@@ -34,7 +34,7 @@ if(M.on('easy5')){
 ZB.on('start',function(){ZB.safe('m:easy',function(){
 if(typeof G==='undefined'||!G||G.daily||G.tut||G.won||G.idx!==+S.lv||!easyLv(G.idx+1)||G.giftN)return;
 if(G.words.some(function(w){return w.found;}))return;
-var gift=false;G.cells.forEach(function(c){if(c.gift)gift=true;});if(gift)return;
+var gift=false;G.cells.forEach(function(c){if(c.gift||c.open)gift=true;});if(gift)return;
 var ws=G.words.filter(function(w){return!w.found;}).sort(function(a,b){return b.w.length-a.w.length;}),w=ws[0];if(!w)return;
 var c=wordCells(w).find(function(c){return!c.open;});if(!c)return;
 openCell(c,500,'cat');c.gift=true;try{saveCur();}catch(e){}

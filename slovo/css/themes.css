@@ -107,8 +107,8 @@ html.th-x .hb .pr{bottom:-9px;line-height:1.25}
 html.th-x .side.l .hb .lbl{left:-4px;transform:none}
 html.th-x .side.r .hb .lbl{left:auto;right:-4px;transform:none}
 html.th-x .hb .pr{font-size:15px;box-shadow:none}
-html.th-x .side{gap:34px}
-@supports not (inset:0){html.th-x .side>*+*{margin-top:34px}}
+html.th-x .side{gap:38px}
+@supports not (inset:0){html.th-x .side>*+*{margin-top:38px}}
 html.th-x .jar .cnt{font-size:15px;min-width:24px;height:24px;border-radius:12px;border-color:var(--pn)}
 html.th-x .hb.glow{animation:none;box-shadow:0 0 0 4px var(--accc),var(--pnsh)}
 html.th-x .fly{color:var(--cellotx)}
@@ -174,7 +174,7 @@ html.th-x .win .week{padding:5px 8px;margin-top:4px}html.th-x .win .week .wt{mar
 @media (max-width:400px){html.th-x .ghdr .ibtn{width:48px;height:48px}html.th-x .ghdr .t b{font-size:16px}html.th-x .mtop .ibtn{min-width:50px;padding:2px 4px}}
 @media (max-width:340px){html.th-x .hb .lbl{font-size:15px}html.th-x .mbtns .row .btn{font-size:16px;padding-left:4px;padding-right:4px}html.th-x .ghdr .coins{padding:5px 7px 5px 5px}}
 @media (min-height:701px) and (max-width:859px){html.th-x .zina{position:relative;z-index:6}html.th-x .zina .say{font-size:16px;line-height:1.28}}
-@media (max-height:700px){html.th-x .side{gap:30px}}
+@media (max-height:700px){html.th-x .side{gap:36px}}
 @media (min-width:860px){html.th-x .zina .av{background:none;border:0}html.th-x .zina .say{font-size:18px}}
 html.th-kitchen #grid::before{content:"";position:absolute;top:-12px;right:-12px;bottom:-12px;left:-12px;z-index:-1;border-radius:6px;background-color:#fffdf7;
 background-image:linear-gradient(90deg,transparent 0,transparent calc(100% - 20px),#f0a8a0 calc(100% - 20px),#f0a8a0 calc(100% - 18px),transparent calc(100% - 18px)),linear-gradient(#dfe7f6 1px,transparent 1px),linear-gradient(90deg,#dfe7f6 1px,transparent 1px);
@@ -204,7 +204,7 @@ html.th-veranda .cell.hint,html.th-veranda .cell.gift{color:#c2410c}
 html.th-veranda .chk input{accent-color:#ffb252}
 @media (min-width:860px){html.th-veranda .zina .av{background:none;box-shadow:none}}
 html.th-gzhel .logo h1{font-weight:700;letter-spacing:0}
-html.th-gzhel .logo p.sub{color:#c23a2b;font-weight:600;letter-spacing:3px;text-transform:uppercase;font-size:17px}
+html.th-gzhel .logo p.sub{color:#c23a2b;font-weight:600;letter-spacing:3px;font-size:17px}
 html.th-gzhel .cell.open{border-width:2px}
 html.th-gzhel .zina .av{border-color:#1f4fbf;background:#dfe8fb}
 html.th-gzhel .defcard{background:#f4f7fd}

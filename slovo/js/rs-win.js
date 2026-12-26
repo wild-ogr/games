@@ -49,7 +49,7 @@ var nx=p.nextTxt==='В меню'?'Домой':p.nextTxt;
 return'<div class="'+(p.again?'':'win ')+'zbw rsw">'+
 '<div class="zbw-top"><h2>'+esc(title)+'</h2>'+stamp+'</div>'+
 '<div class="rsw-rew"><div class="rsw-c" id="mRew">+'+p.reward+' <span class="coin"></span></div><div class="rsw-l">'+esc(line(g,r))+'</div></div>'+
-c+(u||!p.hasDef?'':react(g,r))+'<div class="btns"><button class="btn green rsw-next" id="mNext">'+esc(nx)+'</button></div>'+(box||ask?'<div class="rsw-x">'+box+ask+'</div>':'')+'</div>';}
+c+(!u&&!p.again&&window.PKN?ZB.safe('rsw.tmr',function(){return PKN.tmr(g,r);})||'':'')+(u||!p.hasDef?'':react(g,r))+'<div class="btns"><button class="btn green rsw-next" id="mNext">'+esc(nx)+'</button></div>'+(box||ask?'<div class="rsw-x">'+box+ask+'</div>':'')+'</div>';}
 function after(g,r,again){var m=$('mMenu'),bs=document.querySelector('#mcard .rsw .btns');
 if(m){m.textContent='Домой';m.className='btn rs-white rsw-home';}
 var n=$('rsNajdi');if(n)n.onclick=function(){var c=Math.floor(g.idx/CH_LEN),X=ZB.mgr;try{X.Z().a=c+1;save();}catch(e){}hideModal();try{SND.tap();}catch(e){}ev('najdi',{c:c+1});

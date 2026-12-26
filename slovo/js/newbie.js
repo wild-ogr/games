@@ -1,6 +1,6 @@
 'use strict';
 const NB={upto:25,coachS:20,coachMiss:2,stuckS:40,catS:60};
-const hfFree=()=>!!G&&!G.daily&&!G.tut&&!S.tip.hf&&S.lv<NB.upto&&G.idx>=2;
+const hfFree=()=>!!G&&!G.daily&&!G.tut&&S.lv<NB.upto&&G.idx>=2&&G.idx===S.lv&&S.tip.hfL!==G.idx+1;
 const nbNew=()=>!!G&&!G.daily&&!G.tut&&G.idx>=2&&G.idx<NB.upto&&S.lv<NB.upto;
 (function(){const s=document.createElement('style');s.textContent=
 '#hLet.coach{animation:nbp 1.1s ease-in-out infinite}'+
@@ -21,8 +21,9 @@ function hintLesson(why){if(S.tip.hl||!hfFree())return;S.tip.hl=1;save();
 zina(pick(['Застрял? Жми 💡 — первая подсказка даром!','Не идёт слово? Нажми 💡 — первую букву отдам даром!']),'happy',8);
 coachOn('Жми — первая даром!');STAT.ev('hint1',{s:'show',l:G.idx+1,w:why});}
 function hfTake(open){if(!hfFree())return typeof ZBNB!=='undefined'&&ZBNB.zeroTake?ZBNB.zeroTake(open):false;
+const f1=!S.tip.hf;S.tip.hf=1;S.tip.hl=1;S.tip.hfL=G.idx+1;S.hintsUsed=(S.hintsUsed||0)+1;save();coachOff();updPrices();
 STAT.ev('hint1',{s:'take',l:G.idx+1,t:G.nw||0});
-open('Первая — даром, как обещала! Дальше раз в день Ять букву принесёт, а остальное — за монетки.',1);return true;}
+open(f1?'Первая — даром! До 25-го урока в каждом одну букву дарю.':'Держи, эта даром.',1);return true;}
 setInterval(()=>{if(!G||G.won||G.daily||G.tut||paused||document.hidden||!$('game').classList.contains('on')||$('modal').classList.contains('on'))return;
 const f=G.words.filter(w=>w.found).length;
 if(G.nbG!==G){G.nbG=G;G.nbF=f;G.nw=0;G.nbS=0;}
@@ -31,15 +32,15 @@ G.nw=(G.nw||0)+1;
 if(G.idx>=2&&G.idx<=4&&!S.tip.hl&&hfFree()&&(G.nw>=(G.idx===4?6:NB.coachS)||G.miss>=NB.coachMiss)){hintLesson(G.nw>=NB.coachS?'idle':G.miss>=NB.coachMiss?'miss':'l5');return;}
 const zb=typeof ZBNB!=='undefined'&&ZBNB.on,fast=zb&&ZBNB.fast(),zd=zb&&ZBNB.zeroDue();
 const rp=typeof ZB2N!=='undefined'&&ZB2N.ramp?ZB2N.ramp():null;
-if(rp){if(G.nw===rp.b&&!G.nbS){G.nbS=1;coachOn(hfFree()?'Жми — первая даром!':zd?'Жми — даром!':'');if(!$('zSay').classList.contains('pin'))zina(pick(['Застрял? Подсказка 💡 — справа внизу.','Не стесняйся — жми 💡, открою букву.']),'norm',6);STAT.ev('stk',{l:G.idx+1,a:'blink'});}
+if(rp){if(G.nw===rp.b&&!G.nbS){G.nbS=1;coachOn(hfFree()?S.tip.hf?'Жми — даром!':'Жми — первая даром!':zd?'Жми — даром!':'');if(!$('zSay').classList.contains('pin'))zina(pick(['Застрял? Подсказка 💡 — справа внизу.','Не стесняйся — жми 💡, открою букву.']),'norm',6);STAT.ev('stk',{l:G.idx+1,a:'blink'});}
 else if(G.nw>=rp.c&&(G.nbC||0)<rp.n){G.catD=0;if(catHelp(false,true)){G.nbC=(G.nbC||0)+1;G.nw=0;G.nbS=0;coachOff();STAT.ev('stk',{l:G.idx+1,a:'cat',n:G.nbC});}}
 return;}
 if(!nbNew()){if(zd&&G.nw===60&&!G.nbS){G.nbS=1;coachOn('Жми — даром!');zina('Монеток маловато? Жми 💡 — эту букву подарю.','norm',6);STAT.ev('stk',{l:G.idx+1,a:'zero'});}return;}
-if(fast){if(G.nw===25&&!G.nbS){G.nbS=1;coachOn(hfFree()?'Жми — первая даром!':zd?'Жми — даром!':'');STAT.ev('stk',{l:G.idx+1,a:'blink'});}
+if(fast){if(G.nw===25&&!G.nbS){G.nbS=1;coachOn(hfFree()?S.tip.hf?'Жми — даром!':'Жми — первая даром!':zd?'Жми — даром!':'');STAT.ev('stk',{l:G.idx+1,a:'blink'});}
 else if(G.nw>=40&&(G.nbC||0)<3){G.catD=0;if(catHelp(false,true)){G.nbC=(G.nbC||0)+1;G.nw=0;G.nbS=0;coachOff();STAT.ev('stk',{l:G.idx+1,a:'cat',n:G.nbC});}}
 return;}
-if(G.nw===NB.stuckS&&!G.nbS){G.nbS=1;coachOn(hfFree()?'Жми — первая даром!':'');
-if(!$('zSay').classList.contains('pin'))zina(hfFree()?'Застрял? Жми 💡 — первая подсказка даром!':pick(['Застрял? Подсказка 💡 — справа внизу.','Не стесняйся — жми 💡, открою букву.']),'norm',6);
+if(G.nw===NB.stuckS&&!G.nbS){G.nbS=1;coachOn(hfFree()?S.tip.hf?'Жми — даром!':'Жми — первая даром!':'');
+if(!$('zSay').classList.contains('pin'))zina(hfFree()?'Застрял? Жми 💡 — одна буква даром!':pick(['Застрял? Подсказка 💡 — справа внизу.','Не стесняйся — жми 💡, открою букву.']),'norm',6);
 STAT.ev('stk',{l:G.idx+1,a:'blink'});}
 else if(G.nw===NB.catS&&catHelp(false,true))STAT.ev('stk',{l:G.idx+1,a:'cat'});
 },1000);

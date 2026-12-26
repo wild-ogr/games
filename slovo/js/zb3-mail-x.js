@@ -270,12 +270,12 @@ $('z3mRe').onclick=function(){snd();make(el,ki,seed+7919);};
 $('z3mGo').onclick=function(){snd();var bt=$('z3mGo');bt.disabled=true;var cw=enc(ki,rows);
 Z3.srv.get('code').then(function(r){return r&&r.code||'';},function(){return'';}).then(function(code){share(cw,code,function(ok,why){bt.disabled=false;
 var msg=$('z3mMsg');if(ok){var z=Z();z.g++;sv();if(msg)msg.textContent=U('cw.sent','Открытка ушла!');ev('cw',{s:'send',k:ki,g:code?1:0});}
-else{if(msg)msg.textContent=U('cw.noshare','Отправить не вышло.');ev('cw',{s:'fail',e:why||''});}});});};}
+else{if(msg)msg.textContent=why==='copy'?'Ссылка скопирована — вставь её другу в сообщение.':U('cw.noshare','Отправить не вышло.');ev('cw',{s:'fail',e:why||''});}});});};}
 function share(cw,code,cb){var okp=typeof OK!=='undefined'&&OK,app=(/[?&]vk_app_id=(\d+)/.exec(location.search)||[])[1]||'',tag='#cw='+cw+(code?'&gift='+code:'');
 var u=okp?(typeof OK_LINK!=='undefined'?OK_LINK:'')+tag:'https://vk.com/app'+app+tag,txt='Баба Зина сделала кроссворд про сестру Галю. Разгадаешь?';
 var real=typeof VK_REAL!=='undefined'&&VK_REAL;
 if(!real){var l=$('z3mLink');if(l)l.textContent=u;cb(true,'dev');return;}
-SHR.post(txt,{k:'cw',link:u,cb:function(h){if(h==='vk'||h==='copy')cb(true,h==='copy'?'copy':'');else cb(false,h);}});}
+SHR.post(txt,{k:'cw',link:u,cb:function(h){cb(h==='vk',h==='vk'?'':h);}});}
 function css(){if($('z3mCss'))return;var c=document.createElement('style');c.id='z3mCss';c.textContent=
 '.z3m-scr{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--z3-bg);color:var(--z3-ink);font-family:var(--z3-font)}'+
 '.z3m-hd{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--z3-line);background:var(--z3-paper)}.z3m-hd h2{margin:0;font:700 19px var(--z3-font-head);flex:1;min-width:0}.z3m-back{min-height:44px;white-space:nowrap}'+

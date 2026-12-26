@@ -20,6 +20,7 @@ function wkidx(a,b){return Math.round((wmon(b)-wmon(a))/(7*864e5));}
 function mine(){var o=lsG('z3-my',null),w=wkey();if(!o||o.wk!==w)o={wk:w,st:0,wd:0,d:dkey(),dst:0};if(o.d!==dkey()){o.d=dkey();o.dst=0;}return o;}
 var Q=lsG('z3-q',[]);if(!(Q instanceof Array))Q=[];
 var fly=0,ft=0,fails=+lsG('z3-fails',0)||0,next=+lsG('z3-next',0)||0,tok=lsG('z3-tok',null),lastOk=+lsG('z3-ok',0)||0;
+var S10=!(window.ZB2&&ZB2.off&&ZB2.off('srv10')),SLOW={add:1,ev:1,jk:1,got:1},fq=0,fast=+lsG('z3-lf',0)||0;
 function qsave(){if(Q.length>200)Q=Q.slice(Q.length-200);lsS('z3-q',Q);}
 function send(kind,data){try{if(!kind)return;data=data||{};
 if(kind==='stars'){kind='add';data={st:+data.n||0};}
@@ -29,8 +30,9 @@ if(kind==='lt'){var L=lsG('z3-lt',[]),t=now(),m=msk(t);L.push({id:'l'+t,at:Date.
 if(kind==='rid'){var r=lsG('z3-rid',[]);r.push({id:'l'+now(),w:data.w,d:dkey(),n:0});lsS('z3-rid',r.slice(-9));}
 if(kind==='vote'){var v=lsG('z3-vt',{});v[data.f]=data.o;lsS('z3-vt',v);}
 if(kind==='lt'&&!MAILNET)return;
-Q.push([kind,data,now()]);qsave();soon();}catch(e){}}
-function soon(){if(!ft&&net())ft=setTimeout(function(){ft=0;go([]);},20000);}
+if(kind!=='ev'&&!SLOW[kind])fast=now(),lsS('z3-lf',fast);
+Q.push([kind,data,now()]);qsave();soon(SLOW[kind]?0:1);}catch(e){}}
+function soon(q){if(!net())return;if(q&&S10&&ft&&!fq){clearTimeout(ft);ft=0;}if(ft)return;fq=q;ft=setTimeout(function(){ft=0;go([]);},!S10?20000:q?1500:Math.max(20000,Math.min(600e3,lastOk+600e3-now())));}
 function url(){try{if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){var p=/[?&]z3srv=(\d{2,5})/.exec(location.search);if(p)return'http://127.0.0.1:'+p[1]+'/?op=house';}}catch(e){}return URL;}
 function dev(){return url().indexOf('127.0.0.1')>0;}
 function net(){return ON&&!!url()&&(dev()||PLAT==='vk'||(typeof ypAuth==='function'&&ypAuth()));}
@@ -64,7 +66,7 @@ if(r.tok){tok={t:r.tok,exp:now()+((r.ttl||86400)-600)*1000};lsS('z3-tok',tok);}
 Q.splice(0,n);qsave();fails=0;next=0;lsS('z3-fails',0);lsS('z3-next',0);lastOk=now();lsS('z3-ok',lastOk);
 if(r.me)lsS('z3-me',r.me);if(r.z3off!=null)lsS('z3-off',r.z3off?1:0);if(r.z4off!=null)lsS('z4-off',r.z4off?1:0);if(r.rsoff!=null)lsS('rs-off',r.rsoff?1:0);if(b.a&&b.ref)lsS('z3-ref','');
 ev('ok',{n:n,ms:now()-t0});done(r);},function(e){fail('net');});}
-function fail(why){fails++;var w=why==='off'||why==='rest'||why==='op'?6*3600e3:Math.min(30*60e3,60e3*Math.pow(2,fails-1));
+function fail(why){fails++;var w=why==='rest'&&S10?864e5-(now()+3*3600e3)%864e5+Math.floor(Math.random()*600e3):why==='off'||why==='rest'||why==='op'?6*3600e3:Math.min(30*60e3,60e3*Math.pow(2,fails-1));
 next=now()+w;lsS('z3-fails',fails);lsS('z3-next',next);ev('fail',{why:why,n:n});done(null);}
 if(tok&&tok.exp>now())fire(null);else ident(function(a){if(a)fire(a);else done(null);});
 }).then(function(r){busy=null;fly=0;return r;});
@@ -72,11 +74,13 @@ return busy;}
 var GQ=[],gt=0;
 function ck(kind,q){return'z3-c-'+kind+(kind==='vote'&&q&&q.f?'-'+q.f:'');}
 function get(kind,q){if(kind==='mail'&&!MAILNET)return Promise.resolve(fallback(kind,q));return new Promise(function(ok){GQ.push({k:kind,q:q||{},ok:ok});if(!gt)gt=setTimeout(fire,50);});}
-function fire(){gt=0;var L=GQ;GQ=[];var g=[],seen={};
+function again(x){if(!S10||x.k==='fr'||x.k==='forget'||x.k.indexOf('h4')===0)return null;var c=lsG(ck(x.k,x.q),null),t=now();
+return c&&c.d&&c.q===JSON.stringify(x.q)&&t>=c.t&&t-c.t<18e5&&c.t>fast&&!(x.k==='ev'&&Q.some(function(q){return q[0]==='ev';}))&&dkey(c.t)===dkey(t)?c.d:null;}
+function fire(){gt=0;var L=GQ.filter(function(x){var d=again(x);if(d)x.ok(d);return!d;});GQ=[];if(!L.length)return;var g=[],seen={};
 L.forEach(function(x){var id=x.k+JSON.stringify(x.q);if(!seen[id]){seen[id]=1;g.push([x.k,x.q]);}});
 go(g).then(function(r){L.forEach(function(x){var d=r&&r.r&&r.r[x.k];
 if(d&&d.ok!==0){if(d.wk0)lsS('z3-wk0',d.wk0);
-if(x.k!=='forget'&&x.k!=='fr'){var c={t:now(),d:d};try{if(JSON.stringify(c).length<8000)lsS(ck(x.k,x.q),c);}catch(e){}}
+if(x.k!=='forget'&&x.k!=='fr'){var c={t:now(),d:d,q:JSON.stringify(x.q)};try{if(JSON.stringify(c).length<8000)lsS(ck(x.k,x.q),c);}catch(e){}}
 try{ZB.emit('z3srv',{kind:x.k,data:d});}catch(e){}return x.ok(d);}
 Promise.resolve(fallback(x.k,x.q)).then(x.ok);});});}
 function fallback(kind,q){
@@ -100,14 +104,14 @@ var mc=document.getElementById('mcard'),bt=mc&&mc.querySelector('.btns');if(!bt)
 b.id='z3Ntf';b.className='setrow'+(on?'':' off');b.innerHTML='<span>🔔 Оповещения от Зины</span><b>'+(on?'● вкл':'○ выкл')+'</b>';
 bt.parentNode.insertBefore(b,bt);b.onclick=function(){try{SND.tap();}catch(e){}ntfSet(!on).then(function(){try{openSettings();}catch(e){}});};}catch(e){}};}
 try{document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&Q.length&&net())go([],true);});}catch(e){}
-setTimeout(function(){if(Q.length)go([]);},8000);
+setTimeout(function(){if(Q.length&&(!S10||now()-lastOk>=600e3||Q.some(function(q){return!SLOW[q[0]];})))go([]);else if(Q.length)soon();},8000);
 try{var nq=/(^|[#&])z3n=([a-z.]{2,12})/.exec(location.hash||'')||(function(){var h=/[?&]hash=([^&]*)/.exec(location.search||'');return h?/(^|[#&?])z3n=([a-z.]{2,12})/.exec(decodeURIComponent(h[1])):null;})();
 if(nq&&ON)setTimeout(function(){Z.ev('z3x',{a:'ntf_open',k:nq[2]});},1500);}catch(e){}
 var q0=Z.q||[];Z.q=[];q0.forEach(function(x){send(x.k,x.d);});
 var R={v:1,send:send,get:get,peek:peek,flush:function(){return go([]);},
 on:function(){return net()&&now()-lastOk<6*3600e3;},
 me:function(){return lsG('z3-me',null);},
-mailNet:function(){return MAILNET&&net();},
+mailNet:function(){return MAILNET&&net();},ntfSt:ntfSt,ntfSet:ntfSet,
 okFriends:function(){return ZB.load('js/zb3-house-x.js').then(function(){return Z.srv._okFriends();}).then(null,function(){return{ids:[],in:[]};});},
 _sim:{},_h:{now:now,lsG:lsG,lsS:lsS,rng:rng,hsh:hsh,msk:msk,dkey:dkey,wkey:wkey,wstart:wstart,wfrac:wfrac,wkidx:wkidx,mine:mine,net:net,clr:function(){Q=[];}},_dbg:function(){return{url:url(),net:net(),q:Q.length,fails:fails,next:next,tok:!!tok,wk:wkey(),d:dkey()};}};
 if(Z.soff&&!Z.on&&url())ZB.load('js/zb3-house-x.js').then(function(){Z.srv._z3chk(url());},function(){});

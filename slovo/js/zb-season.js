@@ -76,22 +76,23 @@ refresh();}
 function z3ab(){try{return!!(window.Z3KIOSK&&Z3KIOSK.F.ab);}catch(e){return false;}}
 function z3sub(){try{return z3ab()&&Z3KIOSK.has('vecherka');}catch(e){return false;}}
 function canBuy(){try{return okPayOn()&&PAY.on&&!!PAY_ITEMS.abon&&!!PAY.item('abon');}catch(e){return false;}}
+function sale(){return abon()||canBuy()||z3sub();}
 function buy(){if(!canBuy())return false;try{PAY.re=function(){open();};PAY.buy('abon');}catch(e){return false;}return true;}
 ZB.on('ready',function(){try{if(!eco()&&typeof PAY_ITEMS!=='undefined'&&PAY_ITEMS.abon&&!PAY_ITEMS.abon.give)PAY_ITEMS.abon.give=bought;}catch(e){}fix();grant();});
 ZB.on('abon',function(){bought();});
 function dm(k){var M=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];return(k%100)+' '+M[Math.floor(k/100)%100-1];}
-function render(el){var c=cur(),Q=q(),st=steps(),sp=stepPts(),into=Q.p-st*sp,h='';
+function render(el){var c=cur(),Q=q(),st=steps(),sp=stepPts(),into=Q.p-st*sp,h='',pc=sale()||PAID.some(function(x){return has(x.id);});
 for(var i=1;i<=CFG.steps;i++){var r=free(i),pd=PAID.filter(function(x){return x.s===i;})[0],done=st>=i;
 h+='<div class="sq-st'+(done?' done':'')+(i===st+1?' now':'')+'"><span class="sq-n">'+i+'</span><span class="sq-f">'+freeTxt(r)+(BAR&&i===CFG.steps?' · 🍽️ блюдце «'+esc(FIN[c.s.id][0])+'»':'')+'</span>'+
-(pd?'<span class="sq-p'+(has(pd.id)?' got':'')+'">'+(BAR&&!has(pd.id)&&!abon()?'🔒 ':'🎟 ')+esc(pd.n)+(BAR&&!has(pd.id)&&!abon()?'<small> · '+(z3ab()?'с подпиской':'с Абонементом')+'</small>':'')+'</span>':'<span class="sq-p empty"></span>')+'</div>';}
+(!pc?'':pd?'<span class="sq-p'+(has(pd.id)?' got':'')+'">'+(BAR&&!has(pd.id)&&!abon()?'🔒 ':'🎟 ')+esc(pd.n)+(BAR&&!has(pd.id)&&!abon()?'<small> · '+(z3ab()?'с подпиской':'с Абонементом')+'</small>':'')+'</span>':'<span class="sq-p empty"></span>')+'</div>';}
 var ab=abon();
 el.innerHTML='<div class="sc-scr"><button type="button" class="btn ghost small rs-back" id="sqBack" style="margin:8px 0 6px;min-height:48px;font-size:17px">← Назад</button><div class="sq-head" style="--sq:'+c.s.c+'"><span class="sq-ic">'+c.s.ic+'</span><span><small>ЧЕТВЕРТЬ · '+dm(c.from)+' — '+dm(c.to)+'</small><b>'+esc(c.s.n)+'</b>'+
 '<em>ступень '+st+' из '+CFG.steps+' · ещё '+c.left+' '+pl(c.left,'день','дня','дней')+'</em></span></div>'+
 (st<CFG.steps?'<div class="sq-bar"><i style="width:'+Math.round(100*into/sp)+'%"></i><span>до ступени '+(st+1)+': '+(sp-into)+' '+pl(sp-into,'очко','очка','очков')+'</span></div>':'<p class="sc-mut">Вся дорожка пройдена — медаль твоя!</p>')+
 '<p class="sc-mut">Очки: уровень +'+CFG.pts.first+', повтор и урок дня +'+CFG.pts.lvl+', «5» в дневник +'+CFG.pts.five+'.</p>'+
-'<div class="sq-ab'+(ab?' on':'')+'"><b>'+(z3ab()?'🎟 С подпиской на «Вечёрку»':'🎟 Абонемент в библиотеку')+'</b><small>'+(ab?'действует ещё '+abonLeft()+' '+pl(abonLeft(),'день','дня','дней')+' — красота сверху твоя':'только красота сверху: наклейки, рамка открыток, табличка, цветы, ленточка, медаль. Прошлые ступени — сразу')+'</small>'+
-(!ab&&canBuy()?'<div class="sq-buy">'+ZB.safe('abon-html',function(){return PAY.html(['abon']);})+'</div>':'')+(!ab&&z3sub()?'<div class="sq-buy"><button type="button" class="btn green small" id="sqSub">📰 Подписка на «Вечёрку»</button></div>':'')+'</div>'+
-'<div class="sq-cols"><span>Всем</span><span>'+(z3ab()?'С подпиской':'С абонементом')+'</span></div><div class="sq-list">'+h+'</div>'+'</div>';
+(pc?'<div class="sq-ab'+(ab?' on':'')+'"><b>'+(z3ab()?'🎟 С подпиской на «Вечёрку»':'🎟 Абонемент в библиотеку')+'</b><small>'+(ab?'действует ещё '+abonLeft()+' '+pl(abonLeft(),'день','дня','дней')+' — красота сверху твоя':'только красота сверху: наклейки, рамка открыток, табличка, цветы, ленточка, медаль. Прошлые ступени — сразу')+'</small>'+
+(!ab&&canBuy()?'<div class="sq-buy">'+ZB.safe('abon-html',function(){return PAY.html(['abon']);})+'</div>':'')+(!ab&&z3sub()?'<div class="sq-buy"><button type="button" class="btn green small" id="sqSub">📰 Подписка на «Вечёрку»</button></div>':'')+'</div>':'')+
+(pc?'<div class="sq-cols"><span>Всем</span><span>'+(z3ab()?'С подпиской':'С абонементом')+'</span></div>':'')+'<div class="sq-list">'+h+'</div>'+'</div>';
 try{if(!ab&&canBuy())PAY.bind(el);}catch(e){}
 var zs=el.querySelector('#sqSub');if(zs)zs.onclick=function(){try{SND.tap();}catch(e){}Z3KIOSK.open('season');};
 el.querySelector('#sqBack').onclick=function(){try{SND.tap();}catch(e){}if(ZB._scr.home)ZB.go('home');else try{openMenu();}catch(e){}};
@@ -106,9 +107,9 @@ mount:function(el){var b=el.querySelector('.sq-strip');if(b)b.onclick=function()
 ZB.add(ZB.winSlots,{id:'sc-season',order:40,zone:'extra',fit:1,render:function(){var nn=news.splice(0),a=lastAdd;lastAdd=0;var c=cur();
 if(!nn.length){if(!BAR||!a||lv()<3)return'';var st=steps(),sp=stepPts(),into=q().p-st*sp;
 if(st>=CFG.steps)return'';var pd=PAID.filter(function(x){return x.s>st;})[0],nx=st+1;
-return'<p class="goal sq-win sq-step">'+c.s.ic+' +'+a+' '+pl(a,'очко','очка','очков')+' четверти · до ступени '+nx+': <b>'+(sp-into)+'</b>'+(nx%5===0&&pd&&!abon()?' · 🔒 '+esc(pd.n):'')+'</p>';}
+return'<p class="goal sq-win sq-step">'+c.s.ic+' +'+a+' '+pl(a,'очко','очка','очков')+' четверти · до ступени '+nx+': <b>'+(sp-into)+'</b>'+(nx%5===0&&pd&&!abon()&&sale()?' · 🔒 '+esc(pd.n):'')+'</p>';}
 var last=nn[nn.length-1];
 return'<p class="goal sq-win">'+c.s.ic+' Ступень '+last.i+' четверти: '+nn.map(function(x){return x.t;}).join(' · ')+'</p>';}});
-window.ZBSEA={FIN:FIN,finId:finId,bar:BAR,CFG:CFG,SEAS:SEAS,PAID:PAID,cur:cur,steps:steps,has:has,abon:abon,open:open,buy:buy,bought:bought,addPts:addPts,free:free,
+window.ZBSEA={FIN:FIN,finId:finId,bar:BAR,CFG:CFG,SEAS:SEAS,PAID:PAID,cur:cur,steps:steps,has:has,abon:abon,sale:sale,open:open,buy:buy,bought:bought,addPts:addPts,free:free,
 fix:function(){fix();},prg:function(){return{ss:steps(),ab:abon()?1:0};}};
 })();

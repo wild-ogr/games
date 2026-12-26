@@ -186,7 +186,7 @@ x.fillStyle='#d0342c';x.font=`900 64px ${F}`;x.textAlign='center';x.fillText('5+
 const zy=Math.max(cy+ch+30,H-330);const im=await svgImg(zinaSVG('happy'),300);
 if(im)x.drawImage(im,120,zy,300,300);
 x.textAlign='left';x.font=`900 84px ${F}`;x.fillStyle='#1d4fa3';const tx=450,ty=zy+160;
-x.fillText('Баба Зина',tx,ty);
+x.fillText('Баба Зина:',tx,ty);
 x.fillStyle='#e8661b';x.font=`900 48px ${F}`;x.fillText('слова из букв',tx+4,ty+62);
 return c;
 }
@@ -215,7 +215,7 @@ x.fillStyle='#5d6781';x.font=`600 40px ${F}`;x.fillText('с бабой Зино�
 x.save();x.translate(cx+cw-70,cy+60);x.rotate(.18);x.strokeStyle='#d0342c';x.lineWidth=6;x.beginPath();x.ellipse(0,0,56,46,0,0,Math.PI*2);x.stroke();
 x.fillStyle='#d0342c';x.font=`900 64px ${F}`;x.textAlign='center';x.fillText('5+',0,22);x.restore();
 const zy=H-330,im=await svgImg(zinaSVG('wow'),300);if(im)x.drawImage(im,120,zy,300,300);
-x.textAlign='left';x.font=`900 84px ${F}`;x.fillStyle='#1d4fa3';x.fillText('Баба Зина',450,zy+160);
+x.textAlign='left';x.font=`900 84px ${F}`;x.fillStyle='#1d4fa3';x.fillText('Баба Зина:',450,zy+160);
 x.fillStyle='#e8661b';x.font=`900 48px ${F}`;x.fillText('слова из букв',454,zy+222);
 return cv;
 }

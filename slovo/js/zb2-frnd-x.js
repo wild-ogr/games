@@ -118,7 +118,7 @@ win('<h2>🎁 Гостинец от соседа</h2>'+say('happy','Почтал
 '<p class="zq-sm">Спасибо — дело добровольное: '+n+' получит от Зины пирожок, а тебе Зина просто улыбнётся.</p>');
 $$('zqOk').onclick=function(){tap();done();};
 $$('zqTy').onclick=function(){tap();var b=this;b.disabled=true;myName().then(function(nm){
-send(mk('t',[o.id,me(),encN(nm)]),'Спасибо за гостинец! Баба Зина всё передала 💌',function(how){ev({a:'send',k:'t',e:how});try{toast('Спасибо полетело! Ять понёс его через двор',3000);}catch(e){}done();});
+send(mk('t',[o.id,me(),encN(nm)]),'Спасибо за гостинец! Баба Зина всё передала 💌',function(how){ev({a:'send',k:'t',e:how});if(how!=='copy')try{toast('Спасибо полетело! Ять понёс его через двор',3000);}catch(e){}done();});
 setTimeout(function(){b.disabled=false;},1500);});};}
 function takeThanks(o){var z=Z(),n=esc(o.nm);
 if(z.ty>=N.tyDay){ev({a:'take',k:'t',e:'cap'});win('<h2>💌 Спасибо от соседа</h2>'+say('think','<b>'+n+'</b> — по твоему гостинцу — шлёт спасибо! Пирожки на сегодня кончились — Зина допечёт завтра, спасибо подождёт.')+
@@ -136,10 +136,12 @@ win('<h2>🎁 Гостинец соседу</h2>'+say('happy','Собрала с
 $$('zqNo').onclick=function(){tap();ev({a:'send',k:'g',e:'cancel'});done();};
 $$('zqGo').onclick=function(){tap();var b=this;b.disabled=true;myName().then(function(nm){var id=rid();
 send(mk('g',[id,me(),encN(nm)]),'Баба Зина передаёт тебе гостинец — '+N.hb+' подсказки! Открой игру по ссылке 🎁',function(how){var z=Z();
-z.gs++;z.N++;push('sx',id,8);sv();ev({a:'send',k:'g',e:how,n:z.N});
+push('sx',id,8);if(how==='copy'){sv();ev({a:'send',k:'g',e:how,n:z.N});copied();return;}
+z.gs++;z.N++;sv();ev({a:'send',k:'g',e:how,n:z.N});
 win('<h2>🎁 Гостинец ушёл!</h2>'+say('happy','Ять понёс свёрток через двор. Как только сосед откроет — гостинец его. Скажет «спасибо» — узнаешь первым.')+
 '<div class="btns"><button class="btn green" id="zqOk">Отлично</button></div>');$$('zqOk').onclick=function(){tap();done();};});
 setTimeout(function(){b.disabled=false;},1500);});};}
+function copied(){win('<h2>🔗 Ссылка скопирована</h2>'+say('think','Сама не ушла — почта капризничает. Вставь ссылку другу в сообщение, и всё дойдёт.')+'<div class="btns"><button class="btn green" id="zqOk">Понятно</button></div>');$$('zqOk').onclick=function(){tap();done();};}
 function word(){if(!ON.word)return;var z=Z();tap();ev({a:'open',k:'w',e:'out'});
 if(z.ws>=N.wsend){win('<h2>🔤 Загадай слово</h2>'+say('think','На сегодня загадок хватит — '+z.ws+' уже ушло. Соседям тоже надо спать.')+
 '<div class="btns"><button class="btn green" id="zqOk">Ладно</button></div>');$$('zqOk').onclick=function(){tap();done();};return;}
@@ -160,7 +162,7 @@ $$('zqMore').onclick=function(){tap();pick='';draw();};
 $$('zqNo').onclick=function(){tap();ev({a:'send',k:'w',e:'cancel'});done();};
 $$('zqGo').onclick=function(){if(!pick)return;tap();var b=this;b.disabled=true;myName().then(function(nm){var id=rid(),w=pick,e=encW(w,id);if(!e)return;
 send(mk('w',[id,me(),encN(nm),e,hint.toString(36)]),'Загадка от соседа: слово из '+w.length+' '+pl(w.length,'буквы','букв','букв')+'. Отгадаешь? 🔤',function(how){var z=Z();
-z.ws++;z.W++;push('wx',id+w,6);sv();ev({a:'send',k:'w',e:how,n:w.length});
+push('wx',id+w,6);if(how!=='copy'){z.ws++;z.W++;}sv();ev({a:'send',k:'w',e:how,n:w.length});if(how==='copy'){copied();return;}
 win('<h2>🔤 Загадка ушла!</h2>'+say('happy','Загадано: <b>'+w.toUpperCase()+'</b>. Когда друг отгадает и нажмёт «Ответить» — откроешь его ссылку и увидишь, как он справился.')+
 '<div class="btns"><button class="btn green" id="zqOk">Ждём!</button></div>');$$('zqOk').onclick=function(){tap();done();};});
 setTimeout(function(){b.disabled=false;},1500);});};}
@@ -198,7 +200,7 @@ win('<h2>'+(gu?'🏳️ Сдаёшься?':'🎉 Отгадано!')+'</h2>'+say
 $$('zqOk').onclick=function(){tap();done();};
 var bk=$$('zqBack');if(bk)bk.onclick=function(){word();};
 $$('zqRe').onclick=function(){tap();var b=this;b.disabled=true;myName().then(function(nm){
-send(mk('r',[o.id,me(),encN(nm),res]),gu?'Сдаюсь! Ну и словечко — сама баба Зина бы задумалась 🏳️':'Отгадано! Открой — узнаешь, за сколько попыток 😎',function(how){ev({a:'send',k:'r',e:how});try{toast('Ответ полетел!',2500);}catch(e){}done();});
+send(mk('r',[o.id,me(),encN(nm),res]),gu?'Сдаюсь! Ну и словечко — сама баба Зина бы задумалась 🏳️':'Отгадано! Открой — узнаешь, за сколько попыток 😎',function(how){ev({a:'send',k:'r',e:how});if(how!=='copy')try{toast('Ответ полетел!',2500);}catch(e){}done();});
 setTimeout(function(){b.disabled=false;},1500);});};}
 function kd(e){var tl=$$('zqTl');if(!tl){document.removeEventListener('keydown',kd);return;}var k=String(e.key||'').toLowerCase(),bs;
 if(k==='backspace'){e.preventDefault();$$('zqDel').click();return;}

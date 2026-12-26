@@ -179,7 +179,7 @@ box-shadow:0 3px 0 #163c7c;transition:background .15s}
 transition:transform .12s,background .12s,color .12s;z-index:2}
 .let::before{content:"";position:absolute;top:6%;right:6%;bottom:6%;left:6%;border-radius:50%;background:var(--lb,rgba(29,79,163,.06));z-index:-1}
 .let.on{background:var(--lon,var(--blue));color:var(--lonc,#fff);transform:scale(1.08)}.let.on::before{display:none}
-.side{position:absolute;display:flex;flex-direction:column;gap:26px;z-index:3}
+.side{position:absolute;display:flex;flex-direction:column;gap:32px;z-index:3}
 .side.l{left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}
 .side.r{right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}
 .hb .lbl{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;color:var(--ink2);white-space:nowrap;pointer-events:none}
@@ -257,7 +257,7 @@ opacity:0;transition:all .25s;z-index:40;pointer-events:none;max-width:90vw;text
 .tabs button.on{background:var(--blue);color:var(--onb);box-shadow:0 2px 0 #163c7c}
 .wheelwrap{padding-bottom:calc(env(safe-area-inset-bottom) + 18px)}
 @media (max-height:700px){.zina .say{font-size:14px;padding:7px 10px;min-height:34px}
-.ghdr{padding-top:calc(env(safe-area-inset-top) + 6px)}.hb{width:50px;height:50px;font-size:22px}.side{gap:24px}.logo h1{font-size:38px}
+.ghdr{padding-top:calc(env(safe-area-inset-top) + 6px)}.hb{width:50px;height:50px;font-size:22px}.side{gap:32px}.logo h1{font-size:38px}
 .zina{position:absolute;left:0;right:0;top:0;min-height:0;padding:0;z-index:6;pointer-events:none}
 .zina .av{position:absolute;left:64px;top:calc(env(safe-area-inset-top) + 6px);width:44px;height:44px;pointer-events:auto}
 .zina .say{position:absolute;left:118px;right:8px;top:calc(env(safe-area-inset-top) + 4px);margin:0;box-shadow:0 6px 20px rgba(39,50,74,.22);pointer-events:auto}
@@ -439,7 +439,7 @@ document.addEventListener('visibilitychange',function(){if(!a)return;if(document
     <div style="display:flex;gap:8px"><button class="ibtn" id="btnSnd" title="Звуки">🔊<small>Звук</small></button><button class="ibtn" id="btnMus" title="Музыка">🎵<small>Музыка</small></button><button class="ibtn" id="btnCred" title="Благодарности">ℹ️<small>Об игре</small></button></div>
     <div class="coins"><span class="coin"></span><span class="cc">0</span></div>
   </div>
-  <div class="logo"><h1>Баба Зина</h1><p class="sub">слова из букв</p><div class="rank" id="mRank"></div></div>
+  <div class="logo"><h1>Баба Зина:</h1><p class="sub">слова из букв</p><div class="rank" id="mRank"></div></div>
   <div class="hero">
     <div class="mbubble" id="mSay">Здравствуй, внучок!</div>
     <div id="heroArt"></div>

@@ -46,10 +46,11 @@ const bootSnap=()=>({ts:S.ts,coins:+S.coins||0,jar:+S.jar||0,hb:+S.hb||0});
 function synced(s){Object.assign(BOOT,s);}
 let cloudT=0,cloudReady=false,cloudBusy=false,cloudTry=0,cloudFails=0;
 function save(){if(SHOT)return;S.ts=Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}
-if(!cloudT)cloudT=setTimeout(()=>{cloudT=0;cloudSave();},PLAT==='vk'?15000:3000);}
-function cloudSoon(ms){if(SHOT)return;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudSave();},ms||1500);}
+if(!cloudT)cloudT=setTimeout(()=>{cloudT=0;cloudSave();},PLAT==='vk'?(obl2()?60000:15000):3000);}
+let cloudU=0;const obl2=()=>!(typeof ZB2!=='undefined'&&ZB2.off&&ZB2.off('obl2'));
+function cloudSoon(ms){if(SHOT)return;cloudU=1;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudSave();},ms||1500);}
 function cloudSave(flush){if(SHOT)return;if(!cloudReady){cloudLoad();return;}if(cloudBusy){cloudSoon(2000);return;}
-try{if(YP)yaSave(flush);else if(PLAT==='vk'&&VK)vkSaveCloud();}catch(e){}}
+try{if(YP)yaSave(flush);else if(PLAT==='vk'&&VK)vkSaveCloud(flush);}catch(e){}}
 const yaLog=[];let yaT=0;
 function yaSave(flush){const now=Date.now();while(yaLog.length&&now-yaLog[0]>300000)yaLog.shift();
 if(yaLog.length>=90){clearTimeout(yaT);yaT=setTimeout(()=>cloudSave(),300000-(now-yaLog[0])+1000);return;}
@@ -57,7 +58,7 @@ yaLog.push(now);const snap=bootSnap();YP.setData(S,!!flush).then(()=>synced(snap
 function canon(o){return JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);}
 const noTs=o=>Object.assign({},o,{ts:0});
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
-function mergeSave(d){if(!isObj(d))return false;const before=canon(noTs(S)),newer=(+d.ts||0)>BOOT.ts;
+function mergeSave(d){if(!isObj(d))return false;const before=canon(noTs(S)),newer=(+d.ts||0)>BOOT.ts,al=vkNew;vkNew=false;
 S.lvo=lvoOf(S)&&(lvoOf(d)||(+S.lv||0)>=8&&(+S.lv||0)>=(+d.lv||0))?1:0;
 for(const k in d)if(!(k in S)&&!(typeof ZB!=='undefined'&&ZB.owns(k)))S[k]=d[k];
 SOC.merge(d.soc);
@@ -81,15 +82,15 @@ if(typeof thMerge==='function')thMerge(d,newer);
 if(typeof payMerge==='function')payMerge(d);
 if(typeof ZB!=='undefined')ZB._merge(d,newer);
 if(typeof sosMerge==='function')sosMerge(d);
-if(newer){
+if(newer||al){
 const js=typeof JAR_SIZE!=='undefined'?JAR_SIZE:0,jp=typeof JAR_PRIZE!=='undefined'?JAR_PRIZE:0;
 S.coins=Math.max(0,(+d.coins||0)+((+S.coins||0)-BOOT.coins));
 let jar=Math.max(0,(+d.jar||0)+((+S.jar||0)-BOOT.jar));if(js)while(jar>=js){jar-=js;S.coins+=jp;}S.jar=jar;
 if(d.box!=null)S.box=+d.box||0;
 S.hb=Math.min(typeof HB_MAX!=='undefined'?HB_MAX:9,Math.max(0,(+d.hb||0)+((+S.hb||0)-BOOT.hb)));
-for(const k of['sound','music'])if(k in d)S[k]=d[k];
+if(newer){for(const k of['sound','music'])if(k in d)S[k]=d[k];
 const has=(t,L,id)=>{const it=L&&L.find(x=>x.id===id);return!!it&&(!it.p&&!it.gift||!!(S.own||{})[t+':'+id]);};
-if(has('s',typeof SKINS!=='undefined'&&SKINS,d.skin))S.skin=d.skin;if(has('o',typeof OUTFITS!=='undefined'&&OUTFITS,d.outfit))S.outfit=d.outfit;
+if(has('s',typeof SKINS!=='undefined'&&SKINS,d.skin))S.skin=d.skin;if(has('o',typeof OUTFITS!=='undefined'&&OUTFITS,d.outfit))S.outfit=d.outfit;}
 synced({ts:+d.ts,coins:+d.coins||0,jar:+d.jar||0,hb:+d.hb||0});}
 migrate();return canon(noTs(S))!==before;}
 async function cloudLoad(){if(cloudBusy||cloudReady||SHOT||cloudFails>=4||!(ysdk||PLAT==='vk'&&VK)||Date.now()-cloudTry<10000)return;cloudBusy=true;cloudTry=Date.now();
@@ -99,9 +100,9 @@ else d=await vkLoadCloud();
 const ch=mergeSave(d);cloudReady=true;if(isObj(d)&&+d.ts>0&&!S.cl){S.cl=1;try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}statProg();updCoins();if(ch){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
 if(!d||canon(noTs(d))!==canon(noTs(S)))save();
 if(ch&&typeof onCloud==='function')onCloud();
-}catch(e){cloudFails++;if(cloudFails<4)setTimeout(cloudLoad,11000);}finally{cloudBusy=false;}}
+}catch(e){cloudEv('get',e);cloudFails++;if(cloudFails<4)setTimeout(cloudLoad,11000);}finally{cloudBusy=false;}}
 let cloudHid=0;
-async function cloudRe(){if(!cloudReady||cloudBusy||SHOT||!(YP||PLAT==='vk'&&VK))return;cloudBusy=true;clearTimeout(cloudT);cloudT=0;
+async function cloudRe(){if(vkBusy){setTimeout(cloudRe,3000);return;}if(!cloudReady||cloudBusy||SHOT||!(YP||PLAT==='vk'&&VK))return;cloudBusy=true;clearTimeout(cloudT);cloudT=0;
 try{const d=YP?await withTimeout(YP.getData(),10000):await vkLoadCloud();const ch=mergeSave(d);
 if(ch){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(typeof onCloud==='function')onCloud();}
 if(isObj(d)&&canon(noTs(d))!==canon(noTs(S)))cloudSoon(500);}catch(e){}finally{cloudBusy=false;}}
@@ -232,7 +233,7 @@ function ab(id,n,nw){id=String(id).toLowerCase().replace(/[^a-z0-9]/g,'').slice(
 var k='stat-ab-'+G+'-'+id,v=abs[id]||ls(k)||'';if(!/^([A-Z]|-)$/.test(v)){v=nw&&!first?'-':String.fromCharCode(65+Math.floor(Math.random()*n));ls(k,v);}
 abs[id]=v;return v==='-'?'':v;}
 function hasAb(){for(var k in abs)if(abs[k]!=='-')return true;return false;}
-function cfg(o){var k,a=[],p;if(o){cfgO=cfgO||{};for(k in o)if(/^(th|snd|calm)$/.test(k))cfgO[k]=o[k];}
+function cfg(o){var k,a=[],p;if(o){cfgO=cfgO||{};for(k in o)if(/^(th|snd|calm|big)$/.test(k))cfgO[k]=o[k];}
 if(!on||sP||cfgS)return;cfgS=1;for(k in abs)if(abs[k]!=='-')a.push(k+':'+abs[k]);p={};if(a.length)p.ab=a.join(',');
 for(k in cfgO||{})p[k]=cfgO[k];p.lg=String(O.lang||'');ev('cfg',p);}
 function tap(){if(acted||!on)return;var t=Date.now();if(!rdT){pre++;if(!tp)tp=t;return;}acted=1;var p={ms:t-rdT};if(pre)p.pre=pre;ev('act',p);}
@@ -309,9 +310,9 @@ progress:progress,pl:setPl,bal:bal,move:move,earn:earn,frame:frame,ab:ab,cfg:cfg
 _dbg:function(){return{on:on,dev:dev,cut:cut,Q:Q,pend:pend,st:st,hdr:hdr,lvl:lvl,lastErr:lastErr,srv:srv,nm:nm,fails:fails,nextT:nextT,sP:!!sP,cb:cb,fN:fN,fHg:fHg,fJ:fJ,pl:place,own:!!lnk.own,di:ls('stat-di-'+G)};}};
 })();
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'slovo',gv:'v7.4-122521',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'slovo',gv:'v7.6-122611',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 let statPr=0;function statProg(){if(statPr)return;statPr=1;STAT.progress({pl:+S.lv||0,cn:+S.coins||0,bt:S.cl?1:0});}
-setTimeout(statProg,2500);STAT.bal(+S.coins||0);STAT.cfg({snd:S.sound?1:0});
+setTimeout(statProg,2500);STAT.bal(+S.coins||0);STAT.cfg({snd:S.sound?1:0,big:S.big?1:0});
 const PR=new Set();
 function setPause(r,on){if(on)PR.add(r);else PR.delete(r);paused=PR.has('ad')||PR.has('sdk')||PR.has('vk');muted=PR.size>0;
 if(AC){if(muted)AC.suspend().catch(()=>{});else if(AC.state!=='running'&&(S.sound||S.music))AC.resume().catch(()=>{});}}
@@ -358,7 +359,7 @@ t(app||!txt?'Открываю «Поделиться»…':'Текст скоп�
 var away=function(){left=1;};window.addEventListener('blur',away);document.addEventListener('visibilitychange',away);
 var off=function(){window.removeEventListener('blur',away);document.removeEventListener('visibilitychange',away);};
 var wd=setTimeout(function(){off();if(done||left)return;done=1;ev(k,'hang');fallback(full,'Если окно не открылось — текст со ссылкой уже скопирован, вставь его другу').then(cb);},8000);
-vkSend('VKWebAppShare',{link:u||link(''),text:txt},120000).then(function(){clearTimeout(wd);off();if(done)return;done=1;ev(k,'vk');cb('vk');},
+vkSend('VKWebAppShare',{link:u||link(''),text:txt},120000).then(function(r){clearTimeout(wd);off();if(done)return;done=1;r=r&&r.result===false?'cancel':'vk';ev(k,r);cb(r);},
 function(e){clearTimeout(wd);off();if(done)return;done=1;if(isCancel(e)){ev(k,'cancel');cb('cancel');return;}
 var d=e&&e.error_data||{};ev(k,'err'+(d.error_code||''));fallback(full,'Окно не открылось — текст со ссылкой скопирован, вставь его другу').then(cb);});
 return;}
@@ -595,29 +596,53 @@ if(n<=1)return done?'Напомнить завтра про новое зада�
 if(n===2)return done&&(S.streak||0)>=2?'Напомнить, чтобы серия не прервалась?':done?'Напомнить завтра про новое задание дня?':'Напомнить о себе, если соскучусь?';
 return'Напоминать изредка про гостинцы и новые слова?';},
 b:'🔔 Напоминать',ok:'Хорошо, напомню! Нечасто — я не назойливая.',s:'🔔 Включить напоминания'}});
-const VK_CHUNK=900,VK_MAXCH=120,vkSent={};let vkSlot=null,vkBusy=false,vkAgain=false,vkBig=0;
+const VK_CHUNK=900,VK_MAXCH=120;let vkSvn='',vkNew=false,vkFix=0,vkSlot=null,vkBusy=false,vkAgain=false,vkBig=0;const vkMe=Math.random().toString(36).slice(2,8);
 function vkHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
 const vkBroken=()=>Object.assign(new Error('broken'),{broken:true});
-async function vkSet(k,v){if(vkSent[k]===v)return;delete vkSent[k];await vkSend('VKWebAppStorageSet',{key:k,value:v},8000);vkSent[k]=v;}
-async function vkSaveCloud(){if(vkBusy){vkAgain=true;return;}vkBusy=true;
-try{do{vkAgain=false;const str=JSON.stringify(S),n=Math.ceil(str.length/VK_CHUNK);if(n>VK_MAXCH){if(!vkBig){vkBig=1;try{STAT.ev('cloud',{a:'big',n:n});}catch(e){}}break;}
-const snap=bootSnap(),slot=vkSlot==='a'?'b':'a';
-for(let i=0;i<n;i++)await vkSet('sv'+slot+i,str.slice(i*VK_CHUNK,(i+1)*VK_CHUNK));
-await vkSet('svn',slot+':'+n+':'+str.length+':'+vkHash(str));vkSlot=slot;synced(snap);
-}while(vkAgain);}catch(e){}finally{vkBusy=false;}}
-async function vkLoadCloud(){
-const r0=await vkSend('VKWebAppStorageGet',{keys:['svn']},8000),p0=((r0&&r0.keys)||[]).find(k=>k.key==='svn'),svn=p0&&p0.value||'';
-if(!svn)return null;
-let slot='',n=0,len=-1,hash='';
-if(/^\d+$/.test(svn))n=+svn;else{const p=svn.split(':');slot=p[0];n=+p[1];len=+p[2];hash=p[3]||'';if(slot!=='a'&&slot!=='b')throw vkBroken();}
-if(!(n>0&&n<=VK_MAXCH))throw vkBroken();
-const keys=[];for(let i=0;i<n;i++)keys.push('sv'+slot+i);
-const r=await vkSend('VKWebAppStorageGet',{keys},8000),m={};((r&&r.keys)||[]).forEach(k=>m[k.key]=k.value);
-let str='';for(const k of keys){if(typeof m[k]!=='string'||!m[k])throw vkBroken();str+=m[k];}
-if(len>=0&&(str.length!==len||vkHash(str)!==hash))throw vkBroken();
-let d;try{d=JSON.parse(str);}catch(e){throw vkBroken();}
-if(!isObj(d))throw vkBroken();
-for(const k of keys)vkSent[k]=m[k];vkSent.svn=svn;vkSlot=slot||null;return d;}
+const CL_Z='dict ex z2g lzS lzT zmg soc td qt z3k z3h z3s z4n z4d z4t z2s z2k exAll wins ecD tip z2z coins lv found z4w z4o sos curs ts'.split(' '),CL_RET=[60000,300000,900000],vkLog=[];
+let clErr=0,clOk=0,clRet=0,clRetT=0;
+function cloudStr(){if(!obl2())return JSON.stringify(S);const P=[[],[],[]];
+for(const k of Object.keys(S).filter(k=>!/^_p\d$/.test(k)&&!CL_Z.includes(k)).concat(CL_Z)){const v=JSON.stringify(S[k]);if(v!==undefined)P[k==='dict'?1:CL_Z.includes(k)?2:0].push(JSON.stringify(k)+':'+v);}
+let t='{';P.forEach((p,i)=>{t+=p.join(',');if(i<2){if(p.length)t+=',';const h='"_p'+i+'":"';t+=h+'.'.repeat((2*VK_CHUNK-(t.length+h.length+2)%VK_CHUNK)%VK_CHUNK)+'",';}});return t+'}';}
+function vkHour(){const t=Date.now()-3600000;while(vkLog.length&&vkLog[0]<t)vkLog.shift();return vkLog.length;}
+function cloudEv(op,e,n){try{if(!e){if(!clOk){clOk=1;STAT.ev('cloud',{a:'ok'});}return;}if(clErr++<3)STAT.ev('cloud',{a:'err',op:op,c:e.broken?'broken':/timeout/.test(e.message||'')?'timeout':String(adErrCode(e)),n:n||0,h:vkHour()});}catch(x){}}
+const vkWait=ms=>new Promise(r=>setTimeout(r,ms*(1+Math.random()))),vkKeys=(s,n)=>Array.from({length:n},(_,i)=>'sv'+s+i);
+async function vkGet(keys){vkLog.push(Date.now());const r=await vkSend('VKWebAppStorageGet',{keys},8000),m={};((r&&r.keys)||[]).forEach(k=>m[k.key]=k.value||'');return m;}
+async function vkSet(k,v){vkLog.push(Date.now());await vkSend('VKWebAppStorageSet',{key:k,value:v},8000);}
+async function vkPull(){const d=await vkLoadCloud();if(isObj(d)&&mergeSave(d)){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(typeof onCloud==='function'&&!$('modal').classList.contains('on'))onCloud();else updCoins();}}
+async function vkSaveCloud(flush){if(vkBusy){vkAgain=true;return;}
+if(obl2()&&!flush&&!cloudU&&vkHour()>=800){if(!cloudT)cloudT=setTimeout(()=>{cloudT=0;cloudSave();},300000);return;}
+cloudU=0;vkBusy=true;let n=0,tr=0,lk='',lw=0,lt=0;
+const again=async pull=>{if(++tr>7)throw vkBroken();await vkWait(200*tr);if(pull)await vkPull();vkAgain=true;};
+try{do{vkAgain=false;const str=cloudStr();n=Math.ceil(str.length/VK_CHUNK);if(n>VK_MAXCH){if(!vkBig){vkBig=1;try{STAT.ev('cloud',{a:'big',n:n});}catch(e){}}break;}
+const snap=bootSnap(),old=Object.assign({},BOOT),was=vkSvn,slot=vkSlot==='a'?'b':'a',ks=vkKeys(slot,n),part=i=>str.slice(i*VK_CHUNK,(i+1)*VK_CHUNK),all=['svn','svl'].concat(ks),me=vkMe+'|'+was;
+const h=await vkGet(all);if((h.svn||'')!==was){await again(1);continue;}
+const l=h.svl||'';if(l&&l!==me&&l.endsWith('|'+was)){if(l!==lk){lk=l;lw=0;}if(lw++<4&&lt++<20){await vkWait(1000);vkAgain=true;continue;}}
+if(l!==me)await vkSet('svl',me);
+let z=await vkGet(['svn','svl']);if((z.svn||'')!==was||z.svl!==me){await again();continue;}
+for(let i=0;i<n;i++)if(h[ks[i]]!==part(i))await vkSet(ks[i],part(i));
+z=await vkGet(all);const mix=()=>ks.some((k,i)=>z[k]!==part(i));if((z.svn||'')!==was||z.svl!==me||mix()){await again((z.svn||'')!==was);continue;}
+const svn=slot+':'+n+':'+str.length+':'+vkHash(str);await vkSet('svn',svn);vkSvn=svn;vkSlot=slot;synced(snap);
+z=await vkGet(all);if(z.svl!==me){await vkWait(1500);z=await vkGet(all);}
+if(z.svn!==svn){synced(old);await again(1);continue;}
+if(mix()){await again();continue;}
+clRet=0;clearTimeout(clRetT);clRetT=0;cloudEv('set');
+}while(vkAgain);}catch(e){cloudEv('set',e,n);if(obl2()&&!clRetT&&clRet<CL_RET.length)clRetT=setTimeout(()=>{clRetT=0;cloudSave(true);},CL_RET[clRet++]);}finally{vkBusy=false;}}
+async function vkLoadCloud(){let raw='';for(let t=0;;t++)try{return await vkRead();}catch(e){if(!e.broken)throw e;
+if(t>1){if(e.raw===raw&&await vkHeal(e.svn))return null;throw e;}raw=e.raw;await vkWait(1500);}}
+async function vkHeal(svn){let L=-1,F=-1;for(const c of['a','b']){const m=await vkGet(vkKeys(c,VK_MAXCH));
+for(const k in m){let x;const re=/"(?:coins":\d+,"lv|ts":\d+,"lv)":(\d+),/g;while((x=re.exec(m[k])))L=Math.max(L,+x[1]);if((x=/"found":(\d+),/.exec(m[k])))F=Math.max(F,+x[1]);}}
+const lv=+S.lv||0,ok=BOOT0>0&&L>=0&&(lv>L||lv===L&&(+S.found||0)>=F);
+if(!vkFix){vkFix=1;try{STAT.ev('cloud',{a:'fix',r:ok?'ok':L<0?'none':'less'});}catch(e){}}
+if(ok){vkSvn=svn;vkSlot=/^[ab]:/.test(svn)?svn[0]:null;if(!vkBusy)cloudSoon(500);}return ok;}
+async function vkRead(){const svn=(await vkGet(['svn'])).svn||'';if(!svn){vkSvn='';vkSlot=null;return null;}
+let slot='',n=0,len=-1,hash='',str='',d;const bad=()=>Object.assign(vkBroken(),{svn,raw:svn+'|'+str});
+if(/^\d+$/.test(svn))n=+svn;else{const p=svn.split(':');slot=p[0];n=+p[1];len=+p[2];hash=p[3]||'';if(slot!=='a'&&slot!=='b')throw bad();}
+if(!(n>0&&n<=VK_MAXCH))throw bad();
+const keys=vkKeys(slot,n),m=await vkGet(keys);str=keys.map(k=>m[k]||'').join('');
+if(keys.some(k=>!m[k])||len>=0&&(str.length!==len||vkHash(str)!==hash))throw bad();
+try{d=JSON.parse(str);}catch(e){throw bad();}
+if(!isObj(d))throw bad();delete d._p0;delete d._p1;vkNew=!!vkSvn&&vkSvn!==svn;vkSvn=svn;vkSlot=slot||null;return d;}
 var VK_FIT={top:130,min:560,max:900,last:0,t:0};
 function vkFit(vh){if(!vh||!window.vkBridge)return;
 var h=Math.round(Math.max(VK_FIT.min,Math.min(VK_FIT.max,vh-VK_FIT.top)));
@@ -758,11 +783,11 @@ st=1;adClose();const nf=adNoFill(e),sh=!nf&&adShut(e);if(nf){stat('none',adErrCo
 onFail(nf?'none':sh?'skip':'err');adDim();});};
 go();return;}
 if(!VK&&!ysdk){if(LOCAL){STAT.ad('rew','ok','stub');stubAd(cb);}else{STAT.ad('rew','fail',PLAT==='vk'?'nobridge':'nosdk');toast(AD_FAIL);onFail('nosdk');}return;}
-let got=false;adWatch(rel);
+let got=false,op=0;adWatch(rel);
 const lateY=f=>{if(!adBusy)adClose();f();};
-try{ysdk.adv.showRewardedVideo({callbacks:{onOpen:adOpen,onRewarded:()=>{got=true;},
+try{ysdk.adv.showRewardedVideo({callbacks:{onOpen:()=>{op=Date.now();adOpen();},onRewarded:()=>{got=true;},
 onClose:()=>{if(st===2){lateY(()=>{if(got)lateOk();else adLateEnd(rec,'skip','late');});return;}if(st)return;st=1;adUnwatch();
-adClose();stat(got?'ok':'skip','');if(got)cb();else{toast(AD_CLOSED);onFail('skip');}},
+const no=!got&&(!op||Date.now()-op<1000);adClose();stat(got?'ok':no?'none':'skip','');if(got)cb();else if(no){toast('Ролика сейчас нет');adCool();onFail('none');adDim();}else{toast(AD_CLOSED);onFail('skip');}},
 onError:()=>{if(st===2){lateY(()=>adLateEnd(rec,'err','late'));return;}if(st)return;st=1;adUnwatch();
 adClose();stat('err','');toast(AD_FAIL);adCool();onFail('err');adDim();}}});}
 catch(e){if(st)return;st=1;adUnwatch();adClose();stat('err','throw');toast(AD_FAIL);adCool();onFail('err');adDim();}
@@ -819,7 +844,7 @@ const done=()=>{if(!interOn)return;interOn=false;const f=interNext;interNext=nul
 if(!ysdk&&!VK&&!LOCAL){lastInter=prev;interOn=false;STAT.ad('int','none','nosdk');cb();return;}
 STAT.adReq('int');
 if(VK){const t0=Date.now();let away=0,wasAway=0,back=t0,free=0,tk=0,noted=0;
-const out=()=>{away=1;wasAway=1;},inn=()=>{if(away){away=0;back=Date.now();}},vis=()=>{document.hidden?out():inn();},
+const out=()=>{away=1;if(!wasAway)try{STAT.ev('adq',{a:'open',f:'int',ms:Date.now()-t0});}catch(e){}wasAway=1;},inn=()=>{if(away){away=0;back=Date.now();}},vis=()=>{document.hidden?out():inn();},
 tap=()=>{inn();if(free)calm();},EV=['pointerdown','touchstart','keydown'],
 calm=()=>{EV.forEach(n=>document.removeEventListener(n,tap,true));if(free===1){free=2;if(!adBusy)adClose();}},
 off=()=>{clearInterval(tk);window.removeEventListener('blur',out);window.removeEventListener('focus',inn);document.removeEventListener('visibilitychange',vis);};
@@ -840,11 +865,11 @@ if(adNoFill(e)){res='none';STAT.ad('int','none','nofill');}else STAT.ad('int','e
 if(!ysdk&&LOCAL){STAT.ad('int','show','stub');stubAd(done);return;}
 let fin=0,wd=0,opened=0;const end=(r,c)=>{if(fin)return;fin=1;clearTimeout(wd);STAT.ad('int',r,c);if(r!=='show'&&!opened)lastInter=prev;adClose();done();};
 wd=setTimeout(()=>end('err','wd'),8000);
-try{ysdk.adv.showFullscreenAdv({callbacks:{onOpen:()=>{opened=1;clearTimeout(wd);adOpen();if(!fin)wd=setTimeout(()=>end('err','wd2'),120000);},
+try{ysdk.adv.showFullscreenAdv({callbacks:{onOpen:()=>{if(!opened)STAT.ev('adq',{a:'open',f:'int'});opened=1;clearTimeout(wd);adOpen();if(!fin)wd=setTimeout(()=>end('err','wd2'),120000);},
 onClose:shown=>{if(fin){adClose();return;}if(shown!==false)end('show');else end('none','nofill');},
 onError:()=>{if(fin){adClose();return;}end('err','sdk');}}});}catch(e){end('err','throw');}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cloudHid=Date.now();setPause('hidden',true);YG.stop();clearTimeout(cloudT);cloudT=0;cloudSave(true);}else{if(cloudHid&&Date.now()-cloudHid>=60000)setTimeout(cloudRe,800);cloudHid=0;setPause('hidden',false);setTimeout(()=>{if(inPlay())YG.start();},0);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cloudHid=Date.now();setPause('hidden',true);YG.stop();clearTimeout(cloudT);cloudT=0;cloudSave(true);}else{if(cloudHid&&Date.now()-cloudHid>=60000)setTimeout(cloudRe,800);cloudHid=0;if(!cloudReady&&cloudFails>=4&&obl2()){cloudFails=3;setTimeout(cloudLoad,800);}setPause('hidden',false);setTimeout(()=>{if(inPlay())YG.start();},0);}});
 let AC=null,OUT=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();
 const c=AC.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=8;c.ratio.value=4;c.attack.value=.004;c.release.value=.2;

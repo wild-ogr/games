@@ -10,7 +10,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function say(t,m,s){try{if(typeof zina==='function'&&t)zina(t,m||'happy',s||6);}catch(e){}}
 function refresh(){try{if(ZB.refresh)ZB.refresh();}catch(e){}}
 function tap(){try{if(typeof SND!=='undefined'&&SND.tap)SND.tap();}catch(e){}}
-function CFG(){return window.ZBECO&&ZBECO.z4y||{res:5000,lv:60,kv:{},yat:{}};}
+function CFG(){return window.ZBECO&&ZBECO.z4y||{lv:60,kv:{},yat:{}};}
 function coins(){return typeof S!=='undefined'&&S?+S.coins||0:0;}
 function cat(){try{return typeof catSVG==='function'?catSVG():'';}catch(e){return'';}}
 function zsvg(m){try{return typeof zinaSVG==='function'?zinaSVG(m||'happy'):'';}catch(e){return'';}}
