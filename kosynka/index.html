@@ -1135,7 +1135,7 @@ var STAT=(function(){
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 // Имя игры — по сборке (BUILD_GAME → GID): Косынка — kosynka, Паук — pauk, Ячейка — yacheyka. Раздача = «уровень» (STAT.lvl в startDeal/resumeDeal)
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:{klondike:'kosynka',spider:'pauk',freecell:'yacheyka'}[GID],gv:'v4.2-122612',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:{klondike:'kosynka',spider:'pauk',freecell:'yacheyka'}[GID],gv:'v4.3-122623',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 // STAT v1.2: прогресс на входе (сыграно раскладов, монеты, было ли облачное сохранение) — после облака или через 2,5 с; баланс; настройки
 let statPr=0,statBt=0;function statProg(){if(statPr)return;statPr=1;STAT.progress({pl:played(),cn:+S.coins||0,bt:statBt});}
 setTimeout(statProg,2500);STAT.bal(+S.coins||0);STAT.cfg({snd:S.sound!==false?1:0,calm:S.calm===true?1:0,th:S.th||'day'});
@@ -2551,7 +2551,7 @@ function askNew(then){const c=G&&!G.won?G:loadCur();
     $('mYes').onclick=()=>{hideModal();abandon();then();};$('mCancel').onclick=()=>{hideModal();if(inPlay())YG.start();};return;}
   if(c)abandon();then();}
 // новая обычная раздача: сначала, если пора, межэкранная (не при запуске, не чаще раза в AD_GAP, с AD_FROM-й раздачи, по «долгу»)
-function newDeal(mode){if(newDeal._w)return;askNew(()=>{const go=()=>startDeal(0,mode);if(adDue()&&adReady()){newDeal._w=1;toast('Загрузка… реклама через секунду',1200);setTimeout(()=>{newDeal._w=0;showInterstitial(go);},1000);} /* rules2510 (VK 5.1.5): показ — в явной загрузке новой раздачи; второе нажатие за эту секунду не даёт второй показ */else{if(adDue())STAT.ad('int','none','gap');go();}});}
+function newDeal(mode){if(newDeal._w)return;askNew(()=>{const go=()=>startDeal(0,mode);if(adDue()&&adReady()){newDeal._w=1;intScr(1);toast('Загрузка… реклама через секунду',1200);setTimeout(()=>{newDeal._w=0;showInterstitial(go);},1000);} /* rules2510 (VK 5.1.5): показ — в явной загрузке новой раздачи; второе нажатие за эту секунду не даёт второй показ */else{if(adDue())STAT.ad('int','none','gap');go();}});}
 function openDaily(){STAT.screen('daily');const cur=loadCur();if(G&&G.daily===dayKey(0)&&!G.won){openGame();return;}
   if(cur&&cur.daily===dayKey(0)&&!(G&&!G.won)){resumeDeal(cur);return;}
   const done=!!S.daily[dayKey(0)];
@@ -2598,7 +2598,7 @@ function winRecord(G){if(G.rec)return;G.rec=true;G.won=true;STAT.end('win',{mv:G
 // склонение по числу: 1 ход, 2 хода, 5 ходов
 function plw(n,a,b,c){const t=n%100,u=n%10;return t>10&&t<20?c:u===1?a:u>1&&u<5?b:c;}
 function showWin(got,firstDaily){if(!G)return;STAT.screen('win');const gf=streakAfterWin(); // первый подарок — до окна (чипсой в окне, без тоста): строка «Завтра: …» уже про него
-  if(gf)got=got.concat([{ic:'🎁',name:'Подарок за вход',c:gf.c}]);const m=stat(),x2=!window.__demo&&X2_ON&&adBtn()&&S.wins>2&&played()>NOVICE_DEALS&&!(adDue()&&adReady())&&!G.daily&&!G.x2,bk=!!G.mldBk;G.mldBk=0;
+  if(gf)got=got.concat([{ic:'🎁',name:'Подарок за вход',c:gf.c}]);const m=stat(),x2=GID==='freecell'&& /* m3 27.12: в Косынке и Пауке убрана — 361 показ, 2 нажатия, 1 досмотр */ !window.__demo&&X2_ON&&adBtn()&&S.wins>2&&played()>NOVICE_DEALS&&!(adDue()&&adReady())&&!G.daily&&!G.x2,bk=!!G.mldBk;G.mldBk=0;
   modal(`<div class="wfan" id="wFan"></div><h2 id="mWon">${G.daily?'Расклад дня разложен!':'Разложено!'}</h2>
     <div class="hello" style="margin:4px 0"><canvas id="winHost" width="112" height="122" style="width:56px;height:61px;flex:0 0 56px;margin:0 6px 0 0"></canvas><div class="bub" style="font-size:16px">${pick(G.daily&&firstDaily?HOSTL.daily:HOSTL.win)}</div></div>
     <div class="wstat"><span>${ic('moves')}${G.moves}<small>${plw(G.moves,'ход','хода','ходов')}</small></span>${S.timer?`<span>${ic('clock')}${fmtT(G.time)}<small>время</small></span>`:''}<span>${ic('fire')}${m.cs||1}<small>подряд</small></span></div>
@@ -3026,12 +3026,33 @@ function adOk(){return !(PLAT==='vk'&&!VK&&VK_REAL);}
 // «долг» межэкранной: S.adW — раздач с прошлого показа (разложенных и брошенных после 5+ ходов); показ положен при S.adW ≥ AD_EVERY.
 // Если сейчас нельзя (пауза после рекламы) — показ не сгорает, а ждёт следующей раздачи. Обнуляется только после настоящего показа
 function adDue(){return !PAY.own('no_ads')&&(S.adW||0)>=AD_EVERY&&(S.games||0)>=AD_FROM&&!novice();} // rules2510 (VK 5.1.5): не новичку (первые NOVICE_DEALS раздачи с обучением)
-function showInterstitial(cb0){STAT.adReq('int');
+const INT_L=ru=>ru;
+/* m3-int (27.12, МАЛЫЕ-3; один текст в Дураке, Кирпичиках, пасьянсах, Гастрономе, Козле — править во всех): межэкранная VK отвечает поздно или не отвечает вовсе.
+   Было: пока ждём (до 60 с), окно итога живое — человек уходил на карту и начинал другую партию, а поздний ответ сбрасывал её (01.11–26.12: Косынка 8, Дурак 7, Паук 4, Кирпичики 1).
+   Стало: 1) запрос один: второе нажатие нового не шлёт (intOnce), продолжение — ровно один раз; 2) пока ждём, экран закрыт (intScr): другую партию не начать;
+   3) с INT_BTN_MS — кнопка «Играть дальше» (виден экран игры — значит, рекламы на нём нет): ad int err c=tap; само — через INT_MAX_MS (c=timeout). Раньше сами не отпускаем: на ПК настоящий ролик бывает дольше 15 с;
+   4) реклама показалась уже после кнопки — партию не трогаем, только отметка времени и статистика: ad int show c=late. Числа — let (стенд укорачивает). */
+let intW=null,INT_TXT_MS=1200,INT_BTN_MS=8000,INT_MAX_MS=60000;
+function intKey(e){if(!(e.target&&e.target.id==='intGo')){e.preventDefault();e.stopImmediatePropagation();}}
+function intScr(on,txt,go){let w=document.getElementById('intWait');window.removeEventListener('keydown',intKey,true);if(!on){if(w)w.style.display='none';return;}
+  if(!w){w=document.createElement('div');w.id='intWait';w.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:99998;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:800;font-size:20px;line-height:1.35';document.body.appendChild(w);}
+  window.addEventListener('keydown',intKey,true);w.style.background=txt?'rgba(0,0,0,.74)':'transparent';w.textContent=txt||'';
+  if(go){const b=document.createElement('button');b.id='intGo';b.className='noenter';b.textContent=INT_L('Играть дальше','Keep playing');b.style.cssText='margin-top:18px;min-height:56px;padding:12px 26px;border:0;border-radius:14px;background:#fff;color:#222;font:inherit;font-size:20px;font-weight:800;cursor:pointer';b.onclick=go;w.appendChild(b);}
+  w.style.display='flex';}
+function intOnce(cb0,run){intScr(0);if(intW&&Date.now()-intW.t0<INT_MAX_MS+30000){intW.cb=cb0;if(intW.scr)intW.scr();return;}
+  const w=intW={cb:cb0,t0:Date.now()};run(()=>{if(w.fin||intW!==w)return;w.fin=1;intW=null;w.cb();},w);}
+function intVk(w){return new Promise((ok,no)=>{const t0=Date.now(),T=[];let d=0,st=[1];
+  const end=(f,x)=>{if(d)return;d=1;T.forEach(clearTimeout);w.scr=null;intScr(0);f(x);},scr=(...a)=>{st=a;intScr(...a);},tx=INT_L('Загрузка…','Loading…');w.scr=()=>intScr(...st);scr(1);
+  T.push(setTimeout(()=>scr(1,tx),INT_TXT_MS),setTimeout(()=>scr(1,tx,()=>end(no,new Error('tap'))),INT_BTN_MS),setTimeout(()=>end(no,new Error('timeout')),INT_MAX_MS));
+  try{window.vkBridge.send('VKWebAppShowNativeAds',{ad_format:'interstitial'}).then(r=>{if(!d)end(ok,r);else if(r&&r.result){lastAdT=Date.now();S.adW=0;save();STAT.ev('ad',{f:'int',p:'int',r:'show',c:'late',ms:Date.now()-t0});}},e=>end(no,e));}catch(e){end(no,e);}});}
+/* /m3-int */
+function showInterstitial(cb0){intOnce(cb0,(go,w)=>showInt0(go,w));}
+function showInt0(cb0,intw){STAT.adReq('int');
   /* не показана: none c=nofill (площадка не дала: result:false или код 20) / nosdk; ошибка — err c=код VK или причина (как у ролика — adErrCode) */
   const fin=(r,c,x)=>{lastAdT=Date.now();STAT.ad('int',r,c,x);if(r==='show'){S.adW=0;save();}cb0();};
   const cb=shown=>fin(shown!==false?'show':'none',shown!==false?'':'nofill');
   if(PLAT==='vk'&&!VK){if(VK_REAL){STAT.ad('int','none','nosdk');cb0();}else stubAd(cb);return;}
-  if(VK){adOpen();vkSend('VKWebAppShowNativeAds',{ad_format:'interstitial'},60000).then(r=>{adClose();cb(!!(r&&r.result));},e=>{adClose();if(adNoFill(e))cb(false);else fin('err',adErrCode(e),{er:adErrWhy(e)});});return;}
+  if(VK){adOpen();intVk(intw).then(r=>{adClose();cb(!!(r&&r.result));},e=>{adClose();if(adNoFill(e))cb(false);else fin('err',adErrCode(e),{er:adErrWhy(e)});});return;}
   if(!ysdk){if(AD_LOCAL)stubAd(cb);else{STAT.ad('int','none','nosdk');cb0();}return;}
   ysdk.adv.showFullscreenAdv({callbacks:{onOpen:adOpen,onClose:w=>{adClose();cb(w!==false);},onError:()=>{adClose();fin('err','');}}});
 }
