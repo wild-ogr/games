@@ -34,7 +34,7 @@
 */
 (function(){
   var DAY=864e5;
-  var E=window.GBECO={v:1,on:true,x2:true, /* BK-GS 24.10: ×2 вернули на пробу; false — снова выключить */
+  var E=window.GBECO={v:1,on:true,x2:false, /* BK-GS 24.10: ×2 вернули на пробу; m3 27.12: выключено — 579 показов, 1 нажатие, 0 досмотров (кнопка видна и жмётся, но даёт +4 💰 за ролик); true — включить */
     start:60,                                   // монет у новичка (S.coins в index.html — как в main)
     // ---- уровень (как в main: 2·звёзды + ½ обслуженных; Ревизия ×2) ----
     lvl:{star:2,servedDiv:2,bossMul:2,glavkMul:3,vet:5,daily:30},
