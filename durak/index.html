@@ -1468,7 +1468,7 @@ var STAT=(function(){
 // STAT — своя ОБЕЗЛИЧЕННАЯ статистика (hobby-analytics/stat): без vk_user_id, IP и постоянного номера; выключатель — ⚙ «Анонимная статистика».
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'durak',gv:'v2.11-122613',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'durak',gv:'v2.12-122700',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 /* STAT v1.2: earn — откуда монеты (lvl партии/расклад/задачка, ad ролики и ×2, gift гостинцы лавочки, chest сундуки, buy покупки, quest достижения);
    progress — после облака, но не позже 2,5 с: pl — побед всего, cn — монеты, bt — облако хоть раз отдало сохранение (метка устройства durak-cl, в сохранение не пишется);
    cfg — стол (th), звук, спокойный режим. Покадрового цикла нет (переходы CSS) — STAT.frame() не зовём. */
@@ -2043,13 +2043,34 @@ function adOk(){if(PLAT==='vk')return !(!VK&&VK_REAL);return !!ysdk||AD_LOCAL||!
 function adBtnOk(){return adOk()&&(S.games||0)>=3;}
 // не после двух поражений подряд (раздражает сильнее всего) — долг ждёт следующей партии
 function adDue(){return !PAY.own('no_ads')&&(S.adW||0)>=AD_EVERY&&(S.games||0)>=3&&(S.lossRow||0)<2;} // boost: с 4-й партии (было с 3-й) — реже, не чаще
-function showInterstitial(cb0){
+const INT_L=ru=>ru;
+/* m3-int (27.12, МАЛЫЕ-3; один текст в Дураке, Кирпичиках, пасьянсах, Гастрономе, Козле — править во всех): межэкранная VK отвечает поздно или не отвечает вовсе.
+   Было: пока ждём (до 60 с), окно итога живое — человек уходил на карту и начинал другую партию, а поздний ответ сбрасывал её (01.11–26.12: Косынка 8, Дурак 7, Паук 4, Кирпичики 1).
+   Стало: 1) запрос один: второе нажатие нового не шлёт (intOnce), продолжение — ровно один раз; 2) пока ждём, экран закрыт (intScr): другую партию не начать;
+   3) с INT_BTN_MS — кнопка «Играть дальше» (виден экран игры — значит, рекламы на нём нет): ad int err c=tap; само — через INT_MAX_MS (c=timeout). Раньше сами не отпускаем: на ПК настоящий ролик бывает дольше 15 с;
+   4) реклама показалась уже после кнопки — партию не трогаем, только отметка времени и статистика: ad int show c=late. Числа — let (стенд укорачивает). */
+let intW=null,INT_TXT_MS=1200,INT_BTN_MS=8000,INT_MAX_MS=60000;
+function intKey(e){if(!(e.target&&e.target.id==='intGo')){e.preventDefault();e.stopImmediatePropagation();}}
+function intScr(on,txt,go){let w=document.getElementById('intWait');window.removeEventListener('keydown',intKey,true);if(!on){if(w)w.style.display='none';return;}
+  if(!w){w=document.createElement('div');w.id='intWait';w.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:99998;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:800;font-size:20px;line-height:1.35';document.body.appendChild(w);}
+  window.addEventListener('keydown',intKey,true);w.style.background=txt?'rgba(0,0,0,.74)':'transparent';w.textContent=txt||'';
+  if(go){const b=document.createElement('button');b.id='intGo';b.className='noenter';b.textContent=INT_L('Играть дальше','Keep playing');b.style.cssText='margin-top:18px;min-height:56px;padding:12px 26px;border:0;border-radius:14px;background:#fff;color:#222;font:inherit;font-size:20px;font-weight:800;cursor:pointer';b.onclick=go;w.appendChild(b);}
+  w.style.display='flex';}
+function intOnce(cb0,run){intScr(0);if(intW&&Date.now()-intW.t0<INT_MAX_MS+30000){intW.cb=cb0;if(intW.scr)intW.scr();return;}
+  const w=intW={cb:cb0,t0:Date.now()};run(()=>{if(w.fin||intW!==w)return;w.fin=1;intW=null;w.cb();},w);}
+function intVk(w){return new Promise((ok,no)=>{const t0=Date.now(),T=[];let d=0,st=[1];
+  const end=(f,x)=>{if(d)return;d=1;T.forEach(clearTimeout);w.scr=null;intScr(0);f(x);},scr=(...a)=>{st=a;intScr(...a);},tx=INT_L('Загрузка…','Loading…');w.scr=()=>intScr(...st);scr(1);
+  T.push(setTimeout(()=>scr(1,tx),INT_TXT_MS),setTimeout(()=>scr(1,tx,()=>end(no,new Error('tap'))),INT_BTN_MS),setTimeout(()=>end(no,new Error('timeout')),INT_MAX_MS));
+  try{window.vkBridge.send('VKWebAppShowNativeAds',{ad_format:'interstitial'}).then(r=>{if(!d)end(ok,r);else if(r&&r.result){lastAdT=Date.now();S.adW=0;save();STAT.ev('ad',{f:'int',p:'int',r:'show',c:'late',ms:Date.now()-t0});}},e=>end(no,e));}catch(e){end(no,e);}});}
+/* /m3-int */
+function showInterstitial(cb0){intOnce(cb0,(go,w)=>showInt0(go,w));}
+function showInt0(cb0,intw){
   STAT.adReq('int');
   /* не показана: none c=nofill (площадка не дала: result:false или код 20) / nosdk; ошибка — err c=код VK или причина (как у ролика — adErrCode) */
   const fin=(r,c)=>{lastAdT=Date.now();STAT.ad('int',r,c);if(r==='show'){S.adW=0;save();}cb0();};
   const cb=shown=>fin(shown!==false?'show':'none',shown!==false?'':'nofill');
   if(PLAT==='vk'&&!VK){if(VK_REAL){STAT.ad('int','none','nosdk');cb0();}else stubAd(cb);return;}
-  if(VK){adOpen();vkSend('VKWebAppShowNativeAds',{ad_format:'interstitial'},60000).then(r=>{adClose();cb(!!(r&&r.result));},e=>{adClose();if(adNoFill(e))cb(false);else fin('err',adErrCode(e));});return;}
+  if(VK){adOpen();intVk(intw).then(r=>{adClose();cb(!!(r&&r.result));},e=>{adClose();if(adNoFill(e))cb(false);else fin('err',adErrCode(e));});return;}
   if(!ysdk){if(AD_LOCAL)stubAd(cb);else{STAT.ad('int','none','nosdk');cb0();}return;}
   ysdk.adv.showFullscreenAdv({callbacks:{onOpen:adOpen,onClose:w=>{adClose();cb(w!==false);},onError:()=>{adClose();fin('err','');}}});
 }
@@ -2747,7 +2768,7 @@ function bindResult(adNext){const g=G,r=G.resR;
   {const sx=$('mSocBox'),sb=$('mSoc'),o=g.socO; /* ntf: строка вопроса про напоминания живёт в окне итога (и после «Честной раздачи»); отвечено — убираем */
     if(sx&&!o)sx.remove();else if(sb&&o)sb.onclick=()=>{sb.disabled=true;STAT.ev('mod',{m:'soc',a:'offer'});
       Promise.resolve(o.run()).then(y=>{g.socO=null;if(y&&o.ok)toast(o.ok,3200);const x=$('mSocBox');if(x&&G===g&&modalOn){x.remove();g.resHtml=$('mcard').innerHTML;}});};}
-  const go=f=>{const b=document.activeElement;if(adNext&&adDue()&&adReady()){toast('Загрузка… реклама через секунду',1200);setTimeout(()=>showInterstitial(f),1000);}else{if(g.kind!=='puz'&&adDue()&&!adReady())STAT.ad('int','none',!adOk()?'nosdk':Date.now()-lastRewT<AD_GAP?'cap':'gap');f();}}; /* STAT v1.2: положена, но рано после ролика (cap) / после прошлой (gap) */
+  const go=f=>{const b=document.activeElement;if(adNext&&adDue()&&adReady()){intScr(1);toast('Загрузка… реклама через секунду',1200);setTimeout(()=>showInterstitial(f),1000);}else{if(g.kind!=='puz'&&adDue()&&!adReady())STAT.ad('int','none',!adOk()?'nosdk':Date.now()-lastRewT<AD_GAP?'cap':'gap');f();}}; /* STAT v1.2: положена, но рано после ролика (cap) / после прошлой (gap) */
   const n=$('rNext');if(n)n.onclick=()=>{n.disabled=true;go(()=>startTour(g.idx+1));};
   const a=$('rAgain');if(a)a.onclick=()=>{a.disabled=true;go(()=>g.kind==='tour'?startTour(g.idx):g.kind==='daily'?startDaily():g.kind==='puz'?startPuzzle():g.kind==='endless'?startEndless():startQuick());};
   $('rMap').onclick=()=>{hideModal();leaveGame();};
