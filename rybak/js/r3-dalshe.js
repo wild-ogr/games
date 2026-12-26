@@ -1,0 +1,35 @@
+(function(){'use strict';var W=window;function rg(id,t){try{if(typeof R2!=='object'||!R2.reg)return true;R2.reg(id,{s:'DALSHE',t:t});return!R2.off(id);}catch(e){return true;}}
+var ON={dal:rg('r2dal','итоги: леска после 2-й рыбалки, донка с 3-й'),sez:rg('r2sez','награда сезона — прямо в итогах, первая ступень сама')};function tp(){if(!S.tips||typeof S.tips!=='object')S.tips={};return S.tips;}
+function ev(k,s){try{STAT.ev('r3',{a:'rsf',k:k,s:s,n:+S.sessions||0});}catch(e){}}
+function ru(){try{return LANG!=='en';}catch(e){return true;}}
+function coin(){try{SND.coin();}catch(e){}}
+function Z(){try{return W.RSEZ&&RSEZ._&&RSEZ.cur()?RSEZ._:null;}catch(e){return null;}}
+function rw(r){if(!r)return'';var z=Z();if(r.t==='b'){var b='maggot';try{b=a3BestBait(topPlace());}catch(e){}return nm(BAIT[b]).toLowerCase()+' ×10';}
+if(r.t==='it'){var x=z.IT[r.id];return x.k==='f'?'поплавок «'+nm(x)+'»':'«'+nm(x)+'» на берег';}
+return z.rwTxt(r);}
+function sezTake(){var z=Z(),s=RSEZ.cur(),o=z.st(),c0=o.c,b0=o.b,m=S.coins,r=RSEZ.take(),a=[],i;function p(q){if(q&&q.t!=='c'){var x=rw(q);if(x&&a.indexOf(x)<0)a.push(x);}}
+for(i=c0+1;i<=o.c;i++)p(z.freeRw(s.k,i));for(i=b0+1;i<=o.b;i++)p(z.payRw(s.k,i));if(S.coins>m)a.unshift('+'+coinsTxt(S.coins-m));if(r.cap){tp().szcd=RSEZ.dk?dnum(RSEZ.dk()):0;save();}return{t:a,cap:!!r.cap};}
+function dnum(d){return+String(d).replace(/-/g,'')||0;}
+function sezN(){try{if(!ON.sez||!Z()||tp().szcd===dnum(RSEZ.dk()))return 0;return RSEZ.canTake();}catch(e){return 0;}}
+function first(){if(!ON.sez||!ru()||!Z())return false;var o=Z().st(),t=tp();if(t.szf||o.c>0||Object.keys(o.bd||{}).length)return false;t.szf=1;var n=RSEZ.lv(),r=RSEZ.take();if(!r.n){delete t.szf;return false;}t.szp=n;save();return true;}
+function plain(g){return!!g&&!g.tourn&&!g.cup&&!g.guest&&!g.lg;}
+function pick(g){var s=+S.sessions||0;if(!plain(g)||s<2||!ru())return'';if(ON.dal&&s===2&&!(S.tk.line>0)&&S.coins>=TACKLE.line.p[1])return'line';if(sezN()>0)return'sez';if(ON.sez&&tp().szp&&Z())return'first';try{if(ON.dal&&s>=3&&W.R3DK&&R3DK.st()==='free'&&R3DK.canSet())return'donk';}catch(e){}
+return'';}
+function box(t,b,sub){return'<div class="rsBlk r3dl"><p>'+t+'</p>'+(sub?'<small>'+sub+'</small>':'')+(b?'<button class="btn noenter" id="r3dlGo">'+b+'</button>':'')+'</div>';}
+function html(g){try{if(!g)return'';var d=g.r3dl||(g.r3dl={k:'',done:'',sh:{}});if(d.done)return box(d.done);var k=d.k=pick(g);if(!k)return'';css();if(!d.sh[k]){d.sh[k]=1;ev(k,'show');}
+var L1=TACKLE.line,s,z,o,n;if(k==='line')return box('','🧵 Купить леску — '+coinsTxt(L1.p[1]),L1.lv[1][0]+': держит до '+String(L1.kg[1]).replace('.',',')+' кг вместо '+String(L1.kg[0]).replace('.',','));if(k==='donk'){var ic=ice();return box('',(ic?'🚩 Поставить жерлицы':'🔔 Поставить донку')+' на ночь','Сами ловят, пока тебя нет, — улов заберёшь утром');}
+s=RSEZ.cur();z=Z();o=z.st();if(k==='first')return box(s.ic+' Сезон «'+esc(s.n)+'», ступень '+tp().szp+': 🎁 '+esc(rw(z.freeRw(s.k,tp().szp)))+' — твоё!','','Рыбачишь — удочка сезона растёт');n=sezN();return box(s.ic+' «'+esc(s.n)+'», ступень '+RSEZ.lv()+': 🎁 '+esc(rw(z.freeRw(s.k,Math.min(z.STEPS,o.c+1)))),n>1?'Забрать всё ('+n+')':'Забрать');}catch(e){try{console.warn('r3dl',e);}catch(x){}return'';}}
+function ice(){try{return!!(W.RSEZ&&RSEZ.ice&&RSEZ.ice(0));}catch(e){return false;}}
+function bind(root,g,again){var b=root.querySelector('#r3dlGo');if(!b)return;b.onclick=function(e){e.stopPropagation();var d=g.r3dl;if(!d||d.done)return;var k=d.k;try{if(k==='line'){var p=TACKLE.line.p[1];if(S.coins<p||S.tk.line>0)return;S.coins-=p;S.tk.line=1;STAT.ev('spend',{k:'tk:line1',c:p});save();try{updCoins();checkAch();SND.buy();}catch(x){}d.done='✓ Леска на удочке — крупная не порвёт';}
+else if(k==='donk'){if(!R3DK.set(g.pi))return;try{SND.plop();}catch(x){}var t=new Date(R3DK.readyAt(S.r3d.t));d.done='✓ '+(ice()?'Жерлицы стоят':'Донка стоит')+'. Улов — к '+('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);}
+else if(k==='sez'){var r=sezTake();if(!r.t.length&&!r.cap)return;coin();d.done=(r.t.length?'✓ Твоё: '+esc(r.t.join(', ')):'')+(r.cap?(r.t.length?'. Остальное':'🎁 Остальное')+' — завтра':'');}
+ev(k,'do');}catch(x){try{console.warn('r3dl go',x);}catch(y){}}
+again();};}
+if(typeof afterRes==='function'){var ar=afterRes;afterRes=function(g){try{if(g&&g.r3dl&&g.r3dl.sh.first&&tp().szp){delete tp().szp;save();}}catch(e){}return ar.apply(this,arguments);};}
+if(typeof showCatch==='function'){var sc=showCatch;showCatch=function(){var g=G,was=g&&g.phase==='card',r=sc.apply(this,arguments);try{if(ON.sez&&ru()&&g&&!was&&g.phase==='card'&&g.pk&&g.pk.f&&g.pk.f.id==='yolochka'){var b=document.getElementById('catch'),n=document.getElementById('cNext');if(b&&n&&!b.querySelector('.r3dlY')){css();var l=FEST.left('ny27'),d=new Date(nowMs()+(Math.max(1,l)-1)*864e5),p=document.createElement('p');p.className='r3dlY';p.textContent='🎄 Новогодняя! Бывает только до '+d.getDate()+' '+['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getMonth()];var ref=n.parentNode!==b?n.parentNode:n;ref.parentNode.insertBefore(p,ref);}}}catch(e){}return r;};}
+function css(){if(document.getElementById('r3dlCss'))return;var s=document.createElement('style');s.id='r3dlCss';s.textContent='.r3dlY{background:#1f5a34;color:#fff!important;border-radius:14px;padding:8px 12px;margin:6px 0 10px;font-size:17px}.r3dl{text-align:center;padding:10px 12px!important}.r3dl p{margin:0;font-size:17px;line-height:1.3}.r3dl p:empty{display:none}.r3dl small{display:block;font-size:17px;line-height:1.25;opacity:.85;margin:2px 0 0}.r3dl .btn{width:100%;min-height:48px;margin:8px 0 0;font-size:18px}.r3dl p:empty+small{margin:0}';document.head.appendChild(s);}
+function frostMail(){try{var t=tp();if(!ON.sez||!ru()||!Z()||!Z().fon('mor27')||t.r3mo||(+S.caught||0)<1||!W.R3DM||!R3DM.personal||Object.keys(S.r3m&&S.r3m.pt||{}).length>1)return;if(R3DM.personal({sid:'moroz27',t:'❄️ Морозы: до 19-го налим и навага клюют вдвое чаще. Одевайся теплее.'})){t.r3mo=1;save();}}catch(e){}}
+try{R3.sub('boot',function(){setTimeout(frostMail,3200);},'r2sez');}catch(e){}
+if(rg('r2one','старожилу из старой версии — сезон сразу и одно письмо')){try{if(W.RSD&&RSD.had)RSD.had('sez',function(){var o=S.r2s;return!!o&&((+o.c||0)>0||(+o.b||0)>0||Object.keys(o.bd||{}).length>0||Object.keys(o.it||{}).length>0);});}catch(e){}
+try{R3.sub('boot',function(){setTimeout(function(){try{var c=S.r3c;if(!ru()||!c||!c.v||(+c.n||0)>2||tp().r3ml||!W.R3DM||!R3DM.personal||Object.keys(S.r3m&&S.r3m.pt||{}).length>1)return;if(R3DM.personal({sid:'mostki',t:'Мостки перестроил — стало просторнее. Снасти, рыба и монеты на месте. Заходи, посидим.'})){tp().r3ml=1;save();}}catch(e){}},3000);},'r2one');}catch(e){}}
+W.R3DL={on:ON,html:html,bind:bind,first:first,pick:pick,sezTake:sezTake,rw:rw};})();

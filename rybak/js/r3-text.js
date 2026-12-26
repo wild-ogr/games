@@ -3,7 +3,7 @@ var D=Dget(),lst=0,lcb=[];function full(){if(window.R3T_DATA){D=window.R3T_DATA;
 function want(){if(!ru())return false;try{if(typeof R3==='object'&&R3&&!R3.on)return false;}catch(e){}return true;}
 function done(){full();var a=lcb;lcb=[];for(var i=0;i<a.length;i++)try{a[i]();}catch(e){}}
 function load(cb){if(cb)lcb.push(cb);if(full())return done();if(lst||!want())return;lst=1;try{var sc=document.createElement('script');sc.src='js/r3-text-data.js';sc.async=true;sc.onload=function(){lst=2;done();};sc.onerror=function(){lst=0;};(document.head||document.documentElement).appendChild(sc);}catch(e){lst=0;}}
-function auto(){setTimeout(function(){load();},600);}
+function auto(){var go=function(){setTimeout(function(){window.__st='texts';load();},600);};try{if(!R2.off('r2low')&&window.RS&&RS.nbWait){RS.nbWait(go);return;}}catch(e){}go();}
 try{if(document.readyState==='complete')auto();else window.addEventListener('load',auto);}catch(e){}
 var WHO={p:'Петрович',w:'Жена',k:'Кум',m:'Дед Митяй',c:'Васька',z:'Жора',v:'Тётя Валя',h:'Михалыч',s:'Баба Шура',t:'Тётя Валя',n:'Зина'};var SEEN_KEY='r3t-seen',seen=null;function ls(){if(seen)return seen;seen={};try{var s=localStorage.getItem(SEEN_KEY);if(s)seen=JSON.parse(s)||{};}catch(e){seen={};}return seen;}
 function save(){try{localStorage.setItem(SEEN_KEY,JSON.stringify(seen));}catch(e){}}

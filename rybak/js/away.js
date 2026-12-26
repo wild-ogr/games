@@ -1,7 +1,7 @@
 (function(){'use strict';var D=document,$i=function(id){return D.getElementById(id);};function T(ru,en){return LANG==='en'?en:ru;}
 var H=36e5,READY=8*H,GONE=56*H;function ev(a,k){try{var p={m:'away',a:a};if(k!=null)p.k=k;STAT.ev('mod',p);}catch(e){}}
 function fix(){var d=S.awayD;if(d!=null&&!(isObj(d)&&PLACES[d.pi]&&typeof d.t==='number'&&isFinite(d.t)))delete S.awayD;if(typeof S.awayL!=='number'||!isFinite(S.awayL))delete S.awayL;var g=S.awayG;if(g!=null&&!(isObj(g)&&typeof g.d==='number'&&[3,7,14].indexOf(g.k)>=0))delete S.awayG;}
-fix();function st(){var d=S.awayD;if(!d)return'';var a=nowMs()-d.t;return a<READY?'wait':a<GONE?'ready':'gone';}
+fix();function st(){var d=S.awayD;if(!d)return'';var a=nowMs()-d.t;return a<READY?'wait':a<(d.au?168*H:GONE)?'ready':'gone';}
 function catchOf(d){var R=rng((d.s|0)+d.pi*131+7),out=[],n=1+Math.floor(R()*3),tod='night',i,k,pk,ok;for(i=0;i<n;i++)for(k=0;k<12;k++){pk=null;try{pk=pickFish(d.pi,'worm',tod,'clear',.7,R,undefined);}catch(e){}
 ok=pk&&pk.f&&!pk.junk&&!pk.f.leg&&!pk.f.fest&&S.alb[pk.f.id]&&S.alb[pk.f.id].n>0;if(ok){out.push({id:pk.f.id,w:pk.w});break;}}
 return out;}

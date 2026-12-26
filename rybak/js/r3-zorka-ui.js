@@ -10,6 +10,7 @@ if(typeof a2Start==='function'){var as=a2Start;a2Start=function(){const r=as.app
 try{if(typeof G!=='undefined'&&G)zTry(G);}catch(e){zErr(e);}
 function ctxNow(){return{pi:G.pi,tod:G.cond.tod,wx:G.cond.wx,mo:G.o.mo,px:G.o.px,dn:dayNum(),d0:d0(),calm:calm(),tk:curTk(),lv:G.o.lv};}
 function zStart(){const c=ctxNow(),st=zst(),s=ZOR.zNew(c,null,Math.random);if(G.uiFirst){s.legs=G.max;s.cpl=1;}
+else{const v2=W.R3VT&&R3VT.legs();if(v2){s.legs=v2[0];s.cpl=v2[1];}}
 G.zor=s;G.max=s.legs*s.cpl;G.zDone=0;updHud();const gs=ZOR.goals(G.pi,c);if(G.uiFirst||c.d0<ZOR.ZC.newDays||gs.length<2){goalSet(gs[0],[]);return;}
 if(st.gd===c.dn&&st.gp===G.pi&&st.g){const g=gs.filter(x=>x.id===st.g)[0];if(g){goalSet(g,null);return;}}
 goalPick(gs,c);}
