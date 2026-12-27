@@ -99,7 +99,7 @@ if(pv<15&&adOk_())th+='<div class="v3pRow"><span>🖼 '+Lg('«Плакат» —
 h+=th+'</div>'+boostRows();
 h+='<div class="row"><button class="btn sec noenter" id="v3pCoins">💰 '+Lg('Монеты','Coins')+'</button><button class="btn" id="mCancel">'+Lg('Закрыть','Close')+'</button></div>';
 var m=VY.modal(h);ok(function(){modalRe=lavka;});
-if(buyOn){ok(function(){PAY.bind(m);PAY.re=lavka;});shown(ids);}
+if(buyOn)ok(function(){PAY.bind(m);PAY.re=lavka;});
 ev('kiosk',{b:buyOn?1:0,p:plat()});
 var q=m.querySelectorAll('[data-lk]');for(var i=0;i<q.length;i++)q[i].onclick=function(){lookSet(this.getAttribute('data-lk'));ev('look',{id:this.getAttribute('data-lk')});lavka();};
 var b=el('v3pPv');if(b)b.onclick=function(){if(ok(function(){return adHold('poster');},false))return;VY.hide();ok(function(){STAT.place('poster');});
@@ -121,7 +121,7 @@ ok(function(){if(W.LVLM)LVLM.revive(g);});ok(function(){renderHearts();});VY.hid
 g.towFree=1;ok(function(){updCoins();});setTimeout(function(){if(G_()===g&&!g.over)ok(function(){hint('late');});},350);
 ev('vyr',{h:how,i:g.idx+1});tst('🧰 '+(bank('money.vyr')||Lg('Выручка: +1 жизнь, подсказка и бесплатный эвакуатор','Rescue: +1 life, a hint and a free tow truck')),3000);}
 loseSlots.push({id:'v3p-vyr',order:30,fit:4,render:function(c){if(!vyrOk(c))return null;var pay=canBuy('vyr'),cn=S_().coins>=VYR_C;if(!pay&&!cn)return null;
-return'<div class="v3pVyr"><button class="btn sec sm noenter" id="v3pVyr">🧰 '+Lg('Выручка: жизнь + подсказка + эвакуатор ›','Rescue: life + hint + tow ›')+'</button></div>';},
+return'<div class="v3pVyr"><button class="btn sec sm noenter" id="v3pVyr">🧰 '+Lg('Выручка: жизнь + подсказка + эвакуатор','Rescue: life + hint + tow')+'<small class="v3pVyrPr">'+(cn?VYR_C+' 💰':'')+(cn&&pay?Lg(' или ',' or '):'')+(pay?price('vyr'):'')+' ›</small></button></div>';},
 mount:function(e,c){var b=e&&e.querySelector('#v3pVyr');if(!b)return;var pay=canBuy('vyr');if(pay)shown(['vyr']);ev('vyrs',{i:c.lv});
 b.onclick=function(){var cn=S_().coins>=VYR_C;
 e.innerHTML='<div class="v3pVyr">'+(cn?'<button class="btn sm coinb noenter" id="v3pVyrC">🧰 '+VYR_C+' 💰</button>':'')+(pay?'<button class="btn sm accent noenter" id="v3pVyrP">🧰 '+price('vyr')+'</button>':'')+'</div>';
@@ -344,5 +344,5 @@ ok(function(){var s=D.createElement('style');s.textContent='.v3pRow{display:flex
 '.v3pSt{min-width:52px;padding:8px 4px;border-radius:10px;background:#f1ece2;font-weight:700}.v3pSt.got{background:#cdeccd}.v3pSt.cur{background:#ffe08a;box-shadow:0 0 0 2px #e0a800}'+
 '.v3pNote{font-size:.9em;opacity:.8}.v3pCam{display:flex;flex-direction:column;gap:8px;margin:8px 0}.v3pCard img{width:100%;max-width:360px;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}'+
 '.v3pTk{margin:10px 0;padding:8px;border-radius:12px;background:#fbf6ea}.v3pTk .v3pLad{flex-wrap:wrap}.v3pFk{display:block;width:100%;height:100%}'+
-'.v3pVyr,.v3pDon{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}';D.head.appendChild(s);});
+'.v3pVyrPr{display:block;font-size:14px;font-weight:700;margin-top:2px}.v3pVyr,.v3pDon{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}';D.head.appendChild(s);});
 })();

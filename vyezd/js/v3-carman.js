@@ -9,10 +9,11 @@ if(occ0)for(i=0;i<w*h;i++)if(occ0[i]<=-2)occ[i]=-2;
 var F={w:w,h:h,occ:occ,cars:cars,n:cars.length,alive:new Uint8Array(cars.length)};
 for(i=0;i<cars.length;i++){F.alive[i]=1;for(k=0;k<cars[i].c.length;k++){var p=cars[i].c[k];occ[p[1]*w+p[0]]=i;}}
 return F;}
-function fcopy(F){return{w:F.w,h:F.h,occ:F.occ.slice(),cars:F.cars,n:F.n,alive:F.alive.slice()};}
+function fcopy(F){return{w:F.w,h:F.h,occ:F.occ.slice(),cars:F.cars,n:F.n,alive:F.alive.slice(),hz:F.hz,key:F.key,ex:F.ex};}
 function free(F,i){var v=F.cars[i],D=DIRS[v.d],x=v.c[0][0]+D[0],y=v.c[0][1]+D[1],w=F.w,h=F.h;
 while(x>=0&&y>=0&&x<w&&y<h){var o=F.occ[y*w+x];if(o!==-1&&o!==i)return false;x+=D[0];y+=D[1];}return true;}
-function rm(F,i){var c=F.cars[i].c;for(var k=0;k<c.length;k++)F.occ[c[k][1]*F.w+c[k][0]]=-1;F.alive[i]=0;}
+function rm(F,i){var c=F.cars[i].c;for(var k=0;k<c.length;k++)F.occ[c[k][1]*F.w+c[k][0]]=-1;F.alive[i]=0;
+if(F.hz){F.ex++;for(k=0;k<F.hz.length;k++){var q=F.hz[k];if(q[1]>=0?F.ex>=q[1]:i===F.key)F.occ[q[0]]=-1;}}}
 function frees(F){var f=[];for(var i=0;i<F.n;i++)if(F.alive[i]&&free(F,i))f.push(i);return f;}
 function left(F){var s=0;for(var i=0;i<F.n;i++)s+=F.alive[i];return s;}
 function closure(F,i){var seen={},st=[i],out=[];while(st.length){var j=st.pop();if(seen[j])continue;seen[j]=1;out.push(j);var v=F.cars[j],D=DIRS[v.d];
@@ -140,6 +141,7 @@ function buildColumn(F,idx,seed,skip){var R=rng(seed*41+idx*13+5),C=CFG.colC,col
 for(i=0;i<F.n;i++)if(!skip[i])col[i]=ri(R,C);
 var best=1e9,rs=0,t0=Date.now(),runs=0;
 for(var s=0;s<60;s++){var r=playColumn(F,col,s%3===0?'greedy':'mix',R);runs++;if(r.win&&r.taps<best)best=r.taps;}
+if(best>F.n)best=F.n;
 for(s=0;s<12;s++)rs+=playColumn(F,col,'rnd',R).taps;
 return{kind:'column',col:col,C:C,norm:best,rnd:rs/12,runs:runs};}
 function build(kind,F,idx,seed,skip,budget){skip=skip||{};
@@ -187,7 +189,9 @@ var PEOPLE=['tolik','mihalych','valerka','valya','sansan','zina','mityai','ded']
 function begin(g,lv,idx,seed,daily,o){g.v3k=null;if(daily||o||window.__demo)return;var kind=kindOf(idx);
 if(['pocket','shop','column'].indexOf(kind)<0||!flagOn(kind))return;
 var skip={};g.vs.forEach(function(v){if(v.kind||v.own)skip[v.id]=1;});
-var F=fieldOfG(g),Ly=build(kind,F,idx,seed,skip);if(!Ly)return;
+var F=fieldOfG(g);
+if(kind==='column'&&g.hz&&g.hz.cells){F.hz=g.hz.cells.map(function(c){return[c[0],c[1]];});F.key=g.hz.key;F.ex=0;g.occ.forEach(function(x,k){if(x===-4)F.occ[k]=-1;});}
+var Ly=build(kind,F,idx,seed,skip);if(!Ly)return;
 if(g.amb)g.amb.done=true;
 var st=kind==='pocket'?{qi:0,pk:[],mx:0}:kind==='shop'?{tr:[],mx:0}:{taps:0};
 g.v3k={kind:kind,L:Ly,st:st,born:[],fx:[],t0:now(),bought:0};

@@ -7,7 +7,7 @@ function ready(){try{return!!cloudReady;}catch(e){return true;}}
 function go(){try{var S=VY.S,n=+S.levelsDone||0;
 if(touched||W.__demo||VY.G||VY.modalOn||UI.cur!=='home'||D.hidden)return off();
 if(!ready()&&Date.now()-t0<2500)return void setTimeout(go,120);
-off();if(n<1||n>30||S.unlocked<2||S.unlocked>31||streakState().claimed)return;
+off();if(n<1||n>30||S.unlocked<2||S.unlocked>31||streakState().claimed||W.UNIQ&&UNIQ.homeFirst())return;
 V3.ev('vhod',{i:S.unlocked});VY.start(S.unlocked-1);}catch(e){off();}}
 if(D.readyState==='complete')go();else D.addEventListener('DOMContentLoaded',function(){t0=Date.now();setTimeout(go,60);});
 })();

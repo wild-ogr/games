@@ -76,7 +76,7 @@ function css(){if(D.getElementById('vyAcss'))return;var s=D.createElement('style
 '.vyAb{max-width:290px;margin:8px auto}.vyAp{max-width:190px;margin:4px auto 6px}.vyAp svg{display:block}';D.head.appendChild(s);}
 function left(){return 10-(((VY.S&&VY.S.unlocked)||1)-1)%10;}
 function leftTxt(){var n=left();return en()?n+(n===1?' yard':' yards'):n+' '+(n===1?'двор':n<5?'двора':'дворов');}
-function open(pg){css();var g=got(),last=Math.floor(g/PER),i,h='';if(pg===undefined){pg=last;ev('open',g);}pg=Math.max(0,Math.min(last,pg));
+function open(pg){css();var g=got(),last=Math.floor(g/PER),i,h='';if(pg===undefined){pg=Math.floor(Math.max(0,g-1)/PER);ev('open',g);}pg=Math.max(0,Math.min(last,pg));
 for(i=pg*PER;i<pg*PER+PER;i++){var lk=i>=g;h+='<button class="vyAc noenter" type="button" data-k="'+i+'"'+(lk?' disabled':'')+'>'+pic(i,lk)+'<b>'+UI.esc(rname(i))+'</b><small>'+(lk?(i===g?T('ещё ','in ')+leftTxt():T('впереди','ahead')):'⭐ '+stars(i)+T(' из 30',' of 30'))+'</small></button>';}
 var m=VY.modal('<h2>🗺 '+T('Атлас','Atlas')+'</h2><p>'+T('Открытка за каждые 10 дворов. Все 30 звёзд — золотая рамка.','A postcard for every 10 yards. All 30 stars earn a gold frame.')+'</p><div class="vyAg">'+h+'</div>'+
 '<div class="vyAn"><button class="btn noenter" id="vyAl"'+(pg<1?' disabled':'')+' aria-label="'+T('Раньше','Earlier')+'">‹</button><span>'+(pg+1)+T(' из ',' of ')+(last+1)+'</span><button class="btn noenter" id="vyAr"'+(pg>=last?' disabled':'')+' aria-label="'+T('Дальше','Later')+'">›</button></div><div class="row"><button class="btn green" id="vyAx">'+T('Закрыть','Close')+'</button></div>');
