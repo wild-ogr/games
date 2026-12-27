@@ -54,7 +54,7 @@ button.uqSu{box-shadow:var(--sh2,0 3px 0 #233247);cursor:pointer}
 .uqOp{display:flex;flex-wrap:wrap;gap:8px}.uqO{flex:1 1 40%;min-height:50px;padding:6px 10px;background:#fffdf6;color:#233247;border:2.5px solid #233247;border-radius:12px;line-height:1.15;font-family:inherit;font-size:17px;font-weight:800}
 .uqO.on{background:#ffcf40;box-shadow:0 0 0 3px #ff7a1a}#uqWh .uqO{flex:0 0 31%;flex:0 0 calc(33.33% - 6px);padding:6px 4px;font-size:16px}
 /* список */
-.uqRow .uqP{flex:none;max-width:92px;text-align:right;font-weight:900;font-size:16px;color:#a34500;line-height:1.15}.uqRow .uqP small{display:block;font-size:14px;color:#5a6676}
+.uqRow .uqP{flex:none;max-width:92px;text-align:right;font-weight:900;font-size:16px;color:#a34500;line-height:1.15}
 .uqRow .awT{flex:1}.awT small{overflow-wrap:anywhere}
 .uqOff{display:block;text-align:left}.uqOff .uqOb{display:flex;gap:8px;margin-top:7px}.uqOff .btn{flex:1;min-height:48px;font-size:16px;padding:4px 6px;margin:0}
 /* книга */

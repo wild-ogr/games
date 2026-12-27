@@ -59,8 +59,8 @@ function sv(){ok(function(){save();});}
 function own(id){return ok(function(){return PAY.own(id);},false);}
 function can(id){return part(id)&&!!R[id]&&(!R[id].on||R[id].on())&&ok(function(){return LANG!=='en'&&(PAY.on||okOn)&&!!PAY.item(id)&&!PAY.own(id);},false);}
 function seenIt(id){return !!R[id]&&(own(id)&&(!R[id].on||R[id].on())||can(id));}
+// цена — только в валюте площадки: ВК — голоса, ОК — ОКи, Яндекс — из кабинета. Рублей рядом нет (решение владельца 27.12)
 function price(id){return ok(function(){return OK?PAY_ITEMS[id].ok+' ОК':PAY.price(PAY.item(id));},'');}
-function rub(id){return ok(function(){return PAY.v&&!OK?' (≈ '+PAY_ITEMS[id].uq*7+' ₽)':'';},'');}
 function open(list){IDS.forEach(function(id){var it=ok(function(){return PAY_ITEMS[id];});if(!it)return;var y=list.indexOf(id)>=0&&(!OK||it.ok>0);
     if(y){it.vk=it.uq;gate[id]=1;if(!PAY.item(id))PAY.list.push({id:id});}
     else if(gate[id]){gate[id]=0;it.vk=0;PAY.list=PAY.list.filter(function(p){return p.id!==id;});}});}
@@ -84,7 +84,7 @@ function okPay(){if(!part()||/mobile_(iphone|ipad)/.test(location.search))return
 function buy(id,after){if(!can(id)||PAY.busy)return;var on=PAY.on;if(okOn)PAY.on=true;
   try{Promise.resolve(PAY.buy(id)).then(function(){if(own(id)){if(R[id].got)ok(R[id].got);sv();}if(after)after(own(id));});}finally{PAY.on=on;}} // PAY.buy проверяет PAY.on сразу, до первого ожидания
 function again(cb){if(!ok(function(){return PAY.p||PAY.v;}))return;Promise.resolve(PAY.again()).then(cb,cb);}
-function buyBtn(id,t){return can(id)?'<button class="btn buy noenter uqBuy" data-uqb="'+id+'">'+t+' — <span class="nw">'+price(id)+'</span><span class="nw">'+rub(id)+'</span></button>':'';}
+function buyBtn(id,t){return can(id)?'<button class="btn buy noenter uqBuy" data-uqb="'+id+'">'+t+' — <span class="nw">'+price(id)+'</span></button>':'';}
 function bindBuy(root,pre,after){[].forEach.call(root.querySelectorAll('[data-uqb]'),function(b){b.onclick=function(){var id=b.getAttribute('data-uqb');if(PAY.busy)return;ok(function(){SND.tap();});if(pre&&pre()===false)return;buy(id,after);};});}
 
 /* ---------- события: uniq {a:show|open|no, i:товар, f:1 — первый раз на этом сохранении} ---------- */
@@ -129,7 +129,7 @@ function vet(){return ok(function(){return ladFin()>=10&&(isO(S.soc)&&+S.soc.ses
 function list(){return IDS.filter(seenIt);}
 function anyOwn(){return IDS.some(function(id){return R[id]&&own(id);});}
 function shelf(from){var l=list(),h=say('mihalych','happy',l.length?'Тут у меня особенное. Смотри спокойно — это по желанию, игра и так вся твоя.':'Пока тут пусто. Загляни попозже!');
-  h+=l.map(function(id){var it=PAY_ITEMS[id],o=own(id);return '<button class="awR uqRow noenter" data-uqo="'+id+'"><span class="awI">'+it.ic+'</span><span class="awT"><b>'+e(it.name)+'</b><small>'+e(it.desc)+'</small></span><span class="uqP">'+(o?'✓ твоё':price(id)+'<small>'+rub(id).replace(/^ \(|\)$/g,'')+'</small>')+'</span></button>';}).join('');
+  h+=l.map(function(id){var it=PAY_ITEMS[id],o=own(id);return '<button class="awR uqRow noenter" data-uqo="'+id+'"><span class="awI">'+it.ic+'</span><span class="awT"><b>'+e(it.name)+'</b><small>'+e(it.desc)+'</small></span><span class="uqP">'+(o?'✓ твоё':price(id))+'</span></button>';}).join('');
   if(ok(function(){return PAY.p||PAY.v;}))h+='<button class="lnk noenter" id="uqRe">↻ Восстановить покупки</button>';
   var b=page({t:'Особенное',s:'у Михалыча',back:from||null,h:h});var me=function(){shelf(from);};
   [].forEach.call(b.querySelectorAll('[data-uqo]'),function(x){x.onclick=function(){ok(function(){SND.tap();});go(x.getAttribute('data-uqo'),me);};});
@@ -147,7 +147,7 @@ W.resultSlots.push({id:'uq',order:80,render:function(c){if(!c||!c.G||c.G.mode!==
     x.querySelector('[data-a=go]').onclick=function(){ok(function(){SND.tap();hideModal();});go(id,menu);};
     x.querySelector('[data-a=x]').onclick=function(){ok(function(){SND.tap();});ev('no',id);x.parentNode.removeChild(x);ok(function(){fitCard();});};}});
 
-W.UQ={IDS:IDS,R:R,reg:function(id,o){R[id]=o;},part:part,own:own,can:can,price:price,rub:rub,open:open,vkReady:vkReady,okPay:okPay,ask:ask,buy:buy,buyBtn:buyBtn,bindBuy:bindBuy,
+W.UQ={IDS:IDS,R:R,reg:function(id,o){R[id]=o;},part:part,own:own,can:can,price:price,open:open,vkReady:vkReady,okPay:okPay,ask:ask,buy:buy,buyBtn:buyBtn,bindBuy:bindBuy,
   fix:function(){var v=fix(S.uq);if(v)S.uq=v;else delete S.uq;},hold:function(){held=isO(S.uq)?JSON.parse(JSON.stringify(S.uq)):null;},merge:function(d){if(!d||!isO(d.uq))return;var v=merge(held,d.uq);if(v)S.uq=v;held=null;},_fix:fix,_merge:merge,
   U:U,save:sv,ev:ev,day:day,min:min,e:e,clean:clean,pl:pl,ok:ok,page:page,ask4:ask4,say:say,who:who,go:go,shelf:shelf,list:list,vet:vet,anyOwn:anyOwn,offerId:offerId,menu:menu,cnt:cnt,okOn:function(){return okOn;}};
 // цена появляется после запуска покупок: payAfter() без id — «PAY готов»
