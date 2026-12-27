@@ -422,7 +422,7 @@ var TRP=(function(){'use strict';   // o3:FIX строгий режим — то
       b.click();};});}
   // раскрывашка «ещё»: всё прочее с Карты
   function more(){var tab=$('tabMap');if(!tab)return null;var mo=$('o3more');if(!mo){mo=document.createElement('div');mo.id='o3more';var st=$('o3td');if(st&&st.nextSibling)tab.insertBefore(mo,st.nextSibling);else tab.appendChild(mo);}
-    var keep={chHead:1,o3td:1,o3more:1};
+    var keep={chHead:1,o3td:1,o3more:1,uqMap:1/* uq: имя заставы или одно предложение */};
     [].slice.call(tab.children).forEach(function(e){if(e===mo||keep[e.id]||e.classList.contains('mapcols'))return;mo.appendChild(e);});
     var sd=tab.querySelector('.mapside');if(sd)[].slice.call(sd.children).forEach(function(e){if(e.id!=='chCard')mo.appendChild(e);});   // ПК: колонка справа — только уровни
     mo.style.display=open?'':'none';return mo;}

@@ -29,7 +29,7 @@
   try{const o=JSON.parse(localStorage.getItem(LK)||'{}')||{},v=W();for(const k of WK)if(n(o[k])>n(v[k]))v[k]=n(o[k]);}catch(e){}
   const mem=(k,x)=>{const v=W();if(x!==undefined){v[k]=n(x);try{save();}catch(e){}}return n(v[k]);},
     M=window.OB2MAIL={day:day,mem:mem,st:(a,f,x)=>{try{STAT.ev('mail',Object.assign({a:a,f:f,l:n(S.wins)},x||{}));}catch(e){}},
-      need:()=>OB2.need('js/ob2-mail.js').catch(e=>{try{toast(Lg('Письмо не открылось — проверь интернет','The letter did not open — check your connection'));}catch(x){}throw e;}),
+      need:()=>OB2.need('js/ob2-mail.js').then(()=>{window.O2M_INIT();}).catch(e=>{try{toast(Lg('Письмо не открылось — проверь интернет','The letter did not open — check your connection'));}catch(x){}throw e;}),
       go:(f,back)=>M.need().then(()=>M.open(f,back),()=>{})};
   // «Об игре» — в ⚙ сразу под строкой «Тридевятая оборона…» (раньше — в самом низу под покупками, ниже сгиба). f:'about' — как у Зины
   const os=window.openSettings;

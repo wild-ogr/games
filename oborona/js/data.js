@@ -313,7 +313,7 @@ function bnOwn(i){return !!(S.bns&&S.bns[BANNERS[i].id]);}
 function bnCount(){let n=0;for(let i=0;i<BANNERS.length;i++)if(bnOwn(i))n++;return n;}
 function bnNow(){const i=BANNERS.findIndex(b=>b.id===S.bn);return i>=0&&bnOwn(i)?BANNERS[i]:typeof xbnNow==='function'?xbnNow():null;}   // OB:SLAVA знамёна-награды (Сказ, ступени турнира) — XBN в meta-slava.js
 // знамя: древко от (x,y) вверх на h, полотнище с «ласточкиным хвостом»; ph — фаза колыхания
-function drawBanner(g,x,y,h,b,ph){const w=h*.62,fh=h*.44,ty=y-h,k=Math.sin(ph||0)*h*.03;
+function drawBanner(g,x,y,h,b,ph){if(b.zv){UQ.x.flag(g,x,y,h,b.zv(),ph,G?UQ.x.side():1);return;}/* uq: своё знамя */const w=h*.62,fh=h*.44,ty=y-h,k=Math.sin(ph||0)*h*.03;
   g.lineCap='round';g.lineJoin='round';g.strokeStyle='#5a3a1a';g.lineWidth=Math.max(1.4,h*.06);g.beginPath();g.moveTo(x,y);g.lineTo(x,ty-h*.06);g.stroke();
   g.fillStyle='#ffd84a';g.beginPath();g.arc(x,ty-h*.08,h*.055,0,Math.PI*2);g.fill();
   g.beginPath();g.moveTo(x,ty);g.lineTo(x+w,ty+k);g.lineTo(x+w*.8,ty+fh/2+k);g.lineTo(x+w,ty+fh+k);g.lineTo(x,ty+fh);g.closePath();g.fillStyle=b.c1;g.fill();g.strokeStyle=b.c2;g.lineWidth=Math.max(1,h*.05);g.stroke();

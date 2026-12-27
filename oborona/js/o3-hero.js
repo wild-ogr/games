@@ -183,7 +183,7 @@ var O3H=(function(){
       c.strokeStyle='#8a5a2b';c.lineWidth=1;c.beginPath();c.ellipse(0,-1,7,2.4,0,0,TAU);c.stroke();}
     var sc=S0*(h.down>0?.8:1);c.translate(0,h.down>0?-4-22*sc:10-25*sc);c.scale(sc*(h.face>0?1:-1),sc);
     if(h.sw>0&&h.id==='dob')c.rotate(-.12);if(h.rage>0){c.shadowColor='#ff5a2a';c.shadowBlur=10;}
-    try{drawHero(c,HERO_ART[h.id],h.mv?((h.ft*6|0)%2===0):false);}catch(x){}
+    try{var st=h.mv?((h.ft*6|0)%2===0):false;if(!UQ.vh||!UQ.vh(c,st))drawHero(c,HERO_ART[h.id],st);}catch(x){}   // UQ.vh — «Свой воин» (js/ob2-mail.js): только облик
     c.restore();
     // полоска здоровья / пенёк
     var bw=34,by=h.y-(h.down>0?44:50);c.fillStyle='rgba(0,0,0,.55)';c.fillRect(h.x-bw/2-1,by-1,bw+2,6);
@@ -193,8 +193,8 @@ var O3H=(function(){
   // ПК (широкий экран): портрет и полоска умения у поля, без кнопок (экранные координаты)
   function panel(c,h){var ox=VIEW.ox,sz=64,x,y;c.save();c.setTransform(VIEW.dpr,0,0,VIEW.dpr,0,0);
     if(ox>=sz+40){x=ox-sz-24;y=Math.round(VIEW.H*.42);}else{sz=52;x=Math.max(8,ox+8);y=Math.max(70,VIEW.H-310);}c.fillStyle='rgba(30,20,12,.72)';if(typeof rr==='function'){rr(c,x-6,y-6,sz+12,sz+46,12);c.fill();}
-    c.save();c.translate(x+sz/2,y+sz/2+6);c.scale(sz/51,sz/51);try{drawHero(c,HERO_ART[h.id],false);}catch(e){}c.restore();
-    c.font=cvF(800,16);c.textAlign='center';c.fillStyle='#ffe7a0';c.fillText(name(h.id),x+sz/2,y+sz+18);
+    c.save();c.translate(x+sz/2,y+sz/2+6);c.scale(sz/51,sz/51);try{if(!UQ.vh||!UQ.vh(c,false))drawHero(c,HERO_ART[h.id],false);}catch(e){}c.restore();
+    c.font=cvF(800,16);c.textAlign='center';c.fillStyle='#ffe7a0';c.fillText(UQ.vn&&UQ.vn()||name(h.id),x+sz/2,y+sz+18);
     c.fillStyle='rgba(0,0,0,.5)';c.fillRect(x,y+sz+26,sz,6);c.fillStyle=h.down>0?'#c8a060':'#9fd8ff';c.fillRect(x,y+sz+26,sz*(h.down>0?1-h.down/10:1-Math.max(0,h.cd)/CDM),6);c.restore();}
   O3.hook('run','hero',run);O3.hook('frame','hero',frame);O3.hook('draw','hero',draw);O3.hook('end','hero',end);O3.hook('kill','hero',kill);
   O3.hook('tap','hero',tap);O3.hook('tapm','hero',tapm);

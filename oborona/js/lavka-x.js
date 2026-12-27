@@ -14,7 +14,7 @@ function lkMap(el){let b=$('lkBox');const gl=$('glBox');if(!gl)return;
   b.innerHTML='🧺<br>'+Lg('Лавка','Shop')+(nw?'<i>'+Lg('новое','new')+'</i>':'');b.onclick=()=>{SND.click();lkX().then(x=>x.open()).catch(lkE);};
   if(lkK().gw===1&&!G)setTimeout(()=>{if(lkK().gw===1&&!G&&!$('modal').classList.contains('on'))lkX().then(x=>x.gift()).catch(lkE);},900);}
 // что сейчас на прилавке (для «новое»)
-function lkIds(){const a=[];if(PAY.on&&!LAV.ios)for(const x of PAY.list){const id=x.id,o=PAY_ITEMS[id];if(o.perm&&PAY.own(id))continue;
+function lkIds(){const a=[];if(PAY.on&&!LAV.ios)for(const x of PAY.list){const id=x.id,o=PAY_ITEMS[id];if(o.perm&&PAY.own(id)||UQ.P[id]&&!(UQ.x&&UQ.can(id)))continue;
     if(id==='starter'&&(Date.parse(dayKey())-Date.parse(lkK().d0))/864e5>=7)continue;if(id==='night_kit'&&!lkFest())continue;a.push(id);}
   if(lkFest())a.push('hw');return a;}
 // облако оплат: ответ функции vk-pay (?op=vkev отвечает JSON и с CORS) — значит, живо. На маке: ?lavka=down
@@ -68,13 +68,14 @@ function open(){STAT.screen('lavka');lkProbe();const closed=PAY.v&&LAV.up===0;le
     h+='<h4>'+nm+'</h4><div class="pay">'+L.map(id=>{let r=PAY.row({id});if(id==='starter'&&!PAY.own(id))r=r.replace('</small>',' · '+T('ещё '+days()+' '+plural(days(),'день','дня','дней'),days()+' more day'+(days()>1?'s':''))+'</small>');
       if(closed)r=r.replace('class="'+PAY_ROW+' pbuy"','class="'+PAY_ROW+' pbuy lkoff" disabled');return r;}).join('')+'</div>';
     if(ids[0]==='kvas'&&K().kv)h+='<p class="note">📖 '+T('Книга благодарностей: воевода Потап выпил '+K().kv+' '+plural(K().kv,'кружку','кружки','кружек')+' кваса. Спасибо!','Book of Thanks: Commander Potap has had '+K().kv+' mug'+(K().kv>1?'s':'')+' of kvass. Thank you!')+'</p>';}
+  if(UQ.x){const q=UQ.x.shelf();if(q){any=1;h+=q;}}   // uq «Памятное»
   h+=festShelf();
   if(any&&ios())h+='<p class="note">'+T('На iPhone пополнить голоса в приложении бывает нельзя — пополни их на сайте vk.com, голоса общие.','On iPhone top-up may be unavailable in the app — top up on vk.com, votes are shared.')+'</p>';
   if(!any&&!lkFest())h+='<p class="note">'+T('Сегодня прилавок пуст — загляни позже.','The stall is empty today — come back later.')+'</p>';
   showModal('<div class="lkw">'+h+'</div><div class="btns"><button class="btn ghost" id="lkClose">'+T('Закрыть','Close')+'</button></div>','lavka');
   css();K().sv=lkIds().join(',');save();
   on('lkClose',()=>{hideModal();if(curTab==='Map')renderMap();});
-  bindFest($('mBody'));if(PAY.on){payPl='lk';PAY.bind($('mBody'));PAY.re=open;}}
+  bindFest($('mBody'));if(UQ.x)UQ.x.bindShelf($('mBody'),'lk');if(PAY.on){payPl='lk';PAY.bind($('mBody'));PAY.re=open;}}
 function re(){if(busyRe)return;const m=$('mBody');if($('modal').classList.contains('on')&&m&&m.getAttribute('data-w')==='lavka'){busyRe=1;try{open();}finally{busyRe=0;}}}
 function bindFest(el){for(const b of el.querySelectorAll('[data-lf]'))b.onclick=()=>{const id=b.dataset.lf,isB=id==='luna',c=isB?FB.cost:FD.find(x=>x.id===id).cost;
   if(!lkFest()||S.gold<c||(isB?S.bns&&S.bns.luna:S.deco[id]))return;S.gold-=c;STAT.ev('spend',{k:(isB?'bn:':'d:')+id,c:c});

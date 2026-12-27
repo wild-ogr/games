@@ -75,7 +75,7 @@ function xbnAdd(b){if(!XBN.some(x=>x.id===b.id))XBN.push(b);}
 function xbnOwn(id){return !!(S.bns&&S.bns[id]);}
 function xbnNow(){const b=XBN.find(x=>x.id===S.bn);return b&&xbnOwn(b.id)?b:null;}
 function xbnGive(id){if(!S.bns)S.bns={};const had=!!S.bns[id];S.bns[id]=1;return !had;}
-function xbnURL(b,px){px=px||96;const id='xbn_'+b.id+'@'+px;if(mapCache[id])return mapCache[id];const c=document.createElement('canvas');c.width=c.height=px;drawBanner(c.getContext('2d'),px*.26,px*.94,px*.8,b,0);return mapCache[id]=c.toDataURL();}
+function xbnURL(b,px){px=px||96;if(b.zv)return UQ.x.url(b.zv(),px);/* uq: своё знамя */const id='xbn_'+b.id+'@'+px;if(mapCache[id])return mapCache[id];const c=document.createElement('canvas');c.width=c.height=px;drawBanner(c.getContext('2d'),px*.26,px*.94,px*.8,b,0);return mapCache[id]=c.toDataURL();}
 function xbnName(b){return Lg(b.n,b.en||b.n);}
 // в деревне, под знамёнами дружины: полученные знамёна-награды (строки; поднять)
 function xbnHTML(){const own=XBN.filter(b=>xbnOwn(b.id));if(!own.length)return '';
