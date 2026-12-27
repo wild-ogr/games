@@ -326,7 +326,7 @@ var STAT=(function(){
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 // S: облако ЗАМЕНЯЕТ объект S (mergeSave) — модулю даём «окно» в текущий S (отметки stc всегда пишутся в живое сохранение)
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev',STAT_FB='https://stat.assortiz.ru/ev'; /* bb2 (13.10): облако Яндекса лежит с 11.10 → свой сервер ПЕРВЫМ, облако — запасным. Вернуть как было: url:STAT_URL и убрать url2 */
-STAT.init({g:'bogatyr',gv:'v27.5-122712',plat:PLAT,lang:LANG,url:STAT_FB,url2:STAT_URL,now:()=>nowMs(),S:{get stc(){return S.stc;},set stc(v){S.stc=v;}}});
+STAT.init({g:'bogatyr',gv:'v27.6-122715',plat:PLAT,lang:LANG,url:STAT_FB,url2:STAT_URL,now:()=>nowMs(),S:{get stc(){return S.stc;},set stc(v){S.stc=v;}}});
 // STAT v1.2 (04.10): ern — откуда золото (lvl поход, ad ролик, gift подарок/вход, chest сундук дня, buy покупка, quest задания/достижения, oth казна и прочее);
 // statProg — прогресс на входе (pl: пройдено глав, cn: золото, bt: облако хоть раз отдало сохранение — метка устройства bogatyr-cl) + cfg; после облака, не позже 2,5 с
 function ern(s,n){n=Math.round(n);if(n>0)STAT.earn(s,n);}
@@ -343,15 +343,19 @@ function statPrg(){if(typeof vkmCheck==='function')vkmCheck(); /* миссии V
   try{STAT.pl(Object.keys(S.done||{}).length);if(!statPr)return;const o={p:typeof powerNow==='function'?powerNow():0,r:statSum(S.rank),a:statSum(S.armory),f:statSum(S.forge),v:statSum(S.village),h:HEROES.filter(heroOpen).length},k=JSON.stringify(o);
   if(k===statPrgK)return;statPrgK=k;STAT.ev('prg',o);}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){statHidT=Date.now();return;}if(statPr&&statHidT&&Date.now()-statHidT>30*60e3){statPrgK='';statPrg();}});
-let loginMerge=false,cloudBase=BOOT.fresh?0:S.gold||0,cloudReady=false,cloudPending=null,cloudT=0,cloudLast=0,cloudBusy=false;
+/* 27.12, VK: сколько золота было при последней сверке с облаком — помним и после закрытия: заработанное без сети не пропадает.
+   t — отметка сохранения: играла другая версия (она о записи не знает) — не верим, считаем по-старому. y — своя запись, ответа на которую не дождались: облако её уже держит */
+const CBKEY='bogatyr-cb',CB0=(()=>{try{const c=PLAT==='vk'&&JSON.parse(localStorage.getItem(CBKEY));return c&&c.t===S.ts&&isFinite(c.b)&&!BOOT.fresh?c:null;}catch(e){return null;}})();
+function cbSave(){if(PLAT!=='vk'||BOOT.fresh)return;try{localStorage.setItem(CBKEY,JSON.stringify({t:S.ts,b:cloudBase,y:vkTry}));}catch(e){}}
+let loginMerge=false,cloudBase=BOOT.fresh?0:CB0?+CB0.b:S.gold||0,cloudReady=false,cloudPending=null,cloudT=0,cloudLast=0,cloudBusy=false;
 const CLOUD_GAP=PLAT==='vk'?15000:3500; // VK — не чаще раза в 15 с; Яндекс — лимит 100 записей за 5 мин
-function save(){S.ts=Date.now();STAT.bal(Math.floor(S.gold||0));try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}cloudQueue();}
+function save(){S.ts=Date.now();STAT.bal(Math.floor(S.gold||0));try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}cbSave();cloudQueue();}
 function cloudQueue(){if(!cloudReady||cloudPending||cloudT)return;cloudT=setTimeout(cloudSave,Math.max(2000,CLOUD_GAP-(Date.now()-cloudLast)));}
 function cloudSave(now){clearTimeout(cloudT);cloudT=0;if(!cloudReady||cloudPending)return;
   if(cloudBusy&&!(now&&YP)){cloudT=setTimeout(cloudSave,2000);return;}
   const str=JSON.stringify(S),gold=S.gold;cloudLast=Date.now();
   try{if(YP){cloudBusy=true;YP.setData(JSON.parse(str),!!now).then(()=>{cloudBase=gold;},()=>{}).then(()=>{cloudBusy=false;});}
-    else if(PLAT==='vk'&&VK){cloudBusy=true;vkSaveCloud(str,gold).then(ok=>{cloudBusy=false;if(ok===2){cloudReady=false;STAT.ev('b3',{a:'obl',k:'dva'});vkCloudInit(2);}else if(ok)cloudBase=gold;});}}catch(e){cloudBusy=false;}}
+    else if(PLAT==='vk'&&VK){cloudBusy=true;vkSaveCloud(str,gold).then(ok=>{cloudBusy=false;if(ok===2){cloudReady=false;STAT.ev('b3',{a:'obl',k:'dva'});vkCloudInit(2);}else if(ok){cloudBase=gold;cbSave();}});}}catch(e){cloudBusy=false;}}
 function cloudFlush(){if(cloudReady&&!cloudPending)cloudSave(true);} // сворачивание — сразу
 // слияние: d — облако, L — это устройство; useCloud — настройки брать из облака
 const MOD_MG={pet:'petMerge',tro:'troMerge',terem:'tmMerge',slava:'SL_MERGE',zab:'ZAB_MERGE',meta:'META_MERGE',wpn:'wpnMerge'}; // ключ сохранения → слияние его модуля
@@ -709,13 +713,14 @@ const EV_URL=(()=>{const m=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&
 /* VK хранит значение до 4096 байт: режем на куски по 1800 символов. Два набора кусков (sa… и sb…) по очереди:
    пишем новый набор ПОСЛЕДОВАТЕЛЬНО, «оглавление» svn = набор:кусков:длина — строго последним. Пока новый набор не дописан,
    старый цел. Старый формат (sv*, svn = число кусков) читается. Битое облако ≠ пустое: не пишем, читаем ещё раз. */
-const VK_CHUNK=1800,VK_MAXCH=60;let vkBuf='sv',vkSvn=null,vkTry=null; // vkSvn — оглавление, которое это устройство прочло или записало последним
+const VK_CHUNK=1800,VK_MAXCH=60;let vkBuf='sv',vkSvn=null,vkTry=CB0&&CB0.y||null; // vkSvn — оглавление, которое это устройство прочло или записало последним
 function vkKV(r){const m={};(r&&r.keys||[]).forEach(k=>m[k.key]=k.value);return m;}
 // 27.12: ждём ответа до 10 с (было 4 — на медленной связи облако не читалось вовсе); нет ключа в ответе — это не «пусто», читаем ещё раз;
 // набор, на который указывает svn, битый (запись оборвалась) — на последней попытке берём прошлый целый набор
 const VK_RD=10000;
+// своя запись без ответа (vkTry): оглавление то же, что ДО неё (o) — не дошла, остаток прежний; любое другое — дошла (своё или поверх уже писало второе устройство, прочтя наше)
 async function vkLoadCloud(last){const r0=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},VK_RD));let h=r0.svn;
-  if(h===undefined)h=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},VK_RD)).svn;h=h||'';vkSvn=h;if(!h)return {empty:true};
+  if(h===undefined)h=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},VK_RD)).svn;h=h||'';vkSvn=h;if(vkTry){if(h!==vkTry.o)cloudBase=vkTry.g;vkTry=null;}if(!h)return {empty:true};
   const q=h.split(':');let p='sv',n=+h,len=-1;if(q.length===3){p=q[0];n=+q[1];len=+q[2];}
   try{if(!(n>0&&n<=VK_MAXCH))throw new Error('bad');const keys=[];for(let i=0;i<n;i++)keys.push(p+i);
     const m=vkKV(await vkSend('VKWebAppStorageGet',{keys},VK_RD));let str='';for(const k of keys){if(!m[k])throw new Error('bad');str+=m[k];}
@@ -726,13 +731,16 @@ async function vkLoadPrev(p,n){const keys=[];for(let i=0;i<n;i++)keys.push(p+i);
   for(const k of keys){if(!m[k])return null;str+=m[k];if(str.charAt(str.length-1)==='}')try{const d=JSON.parse(str);if(d&&typeof d==='object'&&d.ts)return d;}catch(e){}}return null;}
 /* 27.12 (два устройства): перед записью сверяем оглавление. Стало другим — писало второе устройство: сначала прочесть и слить (вернёт 2), иначе своё легло бы поверх его прогресса или куски перемешались.
    Длина в оглавлении — с незначащими нулями (число то же, старая версия читает), чтобы две разные записи одной длины отличались */
-async function vkSaveCloud(str,g,t){const n=Math.ceil(str.length/VK_CHUNK);if(!n||n>VK_MAXCH)return false;const p=vkBuf==='sa'?'sb':'sa',z=()=>'0'.repeat(Math.floor(Math.random()*10));
+/* 27.12: ОК не принимает кусок длиннее ~2500 знаков в адресной записи (кириллица и скобки там втрое-вшестеро длиннее) — в ОК режем ещё и по ней; пару-значок не рвём. Старая версия читает: число кусков в оглавлении */
+function vkCut(s,lim){const L=[];let a=0,w=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i),hi=c>=0xD800&&c<0xDC00,k=c<128?(/[\w.!~*'()-]/.test(s[i])?1:3):c<2048?6:hi?12:c>=0xDC00&&c<0xE000?0:9;
+    if(i>a&&(w+k>lim||i-a+(hi?2:1)>VK_CHUNK)&&!(c>=0xDC00&&c<0xE000)){L.push(s.slice(a,i));a=i;w=0;}w+=k;}if(a<s.length)L.push(s.slice(a));return L.length>VK_MAXCH&&lim<1e9?vkCut(s,1e9):L;}
+async function vkSaveCloud(str,g,t){const L=vkCut(str,OK?2400:1e9),n=L.length;if(!n||n>VK_MAXCH)return false;const p=vkBuf==='sa'?'sb':'sa',z=()=>'0'.repeat(Math.floor(Math.random()*10));
   try{const h=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},6000)).svn;if(vkTry&&h===vkTry.sv){vkSvn=h;vkBuf=vkTry.p;cloudBase=vkTry.g;vkTry=null;return vkSaveCloud(str,g,t);} /* своя прошлая запись дошла, а ответ опоздал */
     if(h!==undefined&&vkSvn!==null&&(h||'')!==vkSvn)return 2;
-    for(let i=0;i<n;i++)await vkSend('VKWebAppStorageSet',{key:p+i,value:str.slice(i*VK_CHUNK,(i+1)*VK_CHUNK)},6000);
+    for(let i=0;i<n;i++)await vkSend('VKWebAppStorageSet',{key:p+i,value:L[i]},6000);
     /* оба пишут в одну секунду: прямо перед оглавлением — ещё взгляд, после — всё ли легло своё */
     const h2=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},6000)).svn;if(h2!==undefined&&vkSvn!==null&&(h2||'')!==vkSvn)return 2;
-    const sv=p+':'+n+':'+z()+str.length+'.'+z();vkTry={sv,p,g};await vkSend('VKWebAppStorageSet',{key:'svn',value:sv},6000);
+    const sv=p+':'+n+':'+z()+str.length+'.'+z();vkTry={sv,p,g,o:h2===undefined?h||vkSvn||'':h2||''};cbSave();await vkSend('VKWebAppStorageSet',{key:'svn',value:sv},6000);
     const ks=[];for(let i=0;i<n;i++)ks.push(p+i);let m=null;try{m=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn'].concat(ks)},6000));}catch(e){}
     if(m&&m.svn&&m.svn!==sv){vkTry=null;return 2;} // поверх сразу записало второе устройство: наше не учтено — прочесть и слить
     vkSvn=sv;vkBuf=p;vkTry=null;

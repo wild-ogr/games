@@ -17,6 +17,8 @@
   function done(i){try{return !!S.done[ORD[i]];}catch(e){return false;}}
   N.quiet=function(){return on()&&!!sv().q&&!done(2)&&B3.age()<1;};
   N.next=function(){if(!N.quiet()||!done(0)||!B.win)return -1;return done(1)?3:2;};
+  /* 27.12: новичок вернулся, а гл.2 или 3 не пройдена — у Сороки сразу «Дальше: глава N» */
+  N.back=function(){return on()&&B.on('zav3')&&!!sv().q&&done(0)&&!done(2)?done(1)?3:2:-1;};
   N.go=function(){var n=N.next(),c=n>0?ORD[n-1]:-1,f;if(c<0)return false;f=function(){if(typeof G!=='undefined'&&G)return;B.go(c);} /* набор ехал долго, и игрок уже выступил сам — второй раз не начинаем */;B3.stat('por',{s:'next',c:n});
     try{SND.click();}catch(e){}toMenu('Map');mapSel=c;if(B3.lz&&B3.lz())B.need('b3x').then(f,f);else setTimeout(f,60);return true;};
   /* 25.12: класс «тихого окна» снимаем у ЛЮБОГО следующего окна (раньше — только у итогов: «Новый уровень!» в гл.2 открывался без карточек) */
@@ -24,7 +26,8 @@
     x=[].slice.call(m.querySelectorAll('.unlock b,.tutbox b')).map(function(e){return e.textContent.replace(/[^\wА-Яа-яЁё «»!-]/g,'').trim().slice(0,40);}).filter(function(t){return t&&!/глав|chapter/i.test(t);});
     var s=sv(),h=s.h||[];x.forEach(function(t){if(h.indexOf(t)<0)h.push(t);});s.h=h.slice(-6);
     b=m.querySelector('.btns');if(!b)return;m.classList.add('b3q');if(m.querySelector('#b3pNext'))return;
-    b.insertAdjacentHTML('afterbegin','<button class="btn big gold" id="b3pNext">'+L('Дальше: глава ','Next: chapter ')+n+' ➜</button>');m.querySelector('#b3pNext').onclick=function(){var r=m.querySelector('#b3pNext');if(r)r.disabled=true;N.go();};});
+    b.insertAdjacentHTML('afterbegin','<button class="btn big gold" id="b3pNext">'+L('Дальше: глава ','Next: chapter ')+n+' ➜</button>');if(n===2&&B.on('zav3')&&typeof tomorrowLine==='function'&&!m.querySelector('#b3pTm'))try{var z=tomorrowLine(1).split(' · ')[0];if(z){b.insertAdjacentHTML('afterend','<p id="b3pTm">'+L('📅 Завтра: ','📅 Tomorrow: ')+z+'</p>');B3.stat('por',{s:'zav'});}}catch(e){}
+    m.querySelector('#b3pNext').onclick=function(){var r=m.querySelector('#b3pNext');if(r)r.disabled=true;N.go();};});
   B.hook('end',function(g,w){var s=sv(),p;if(!on()||!s.q||!w||g.endless||g.daily||g.weekly||g.dif!=='n')return;p=chPos(g.chi);if(p>=1&&p<=3&&p>(s.n|0)){s.n=p;B3.stat('por',{s:'row',n:p});}});
   /* гл.2–3 подряд: главарь чуть раньше лесенки LAD (78→68, 90→78 с; гл.3 здоровье главаря ×0,75) — по часам ≤2,5 мин с окнами уровня */
   B.hook('run',function(g){if(g.lovMeet&&N.quiet())g.lovMeet.d=1; /* П6: «Встреча на дороге» (пауза-игра в бою) — не в тихих главах 1–3 */
@@ -35,7 +38,7 @@
   function vil(){try{if(curTab!=='Village')openTab('Village');}catch(e){}var d=document.createElement('div'),h=sv().h||[],t=B3.say('por.village');d.id='b3pY';
     d.innerHTML='<img src="'+iconURL('yaga',96)+'" alt=""><div><b>'+L('Баба-Яга','Baba Yaga')+'</b>'+t+(h.length?'<small>'+L('Новое: ','New: ')+h.slice(0,3).join(' · ')+'</small>':'')+'</div>';
     d.onclick=function(){d.remove();};document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.remove();},12000);B3.stat('por',{s:'vil',h:h.length});sv().h=[];}
-  try{var cs=document.createElement('style');cs.textContent='#mBody.b3q:not(.b3w)>*:not(h3):not(.sub):not(.rstars):not(.stats):not(.goldrow):not(.btns):not(.confetti){display:none!important}#mBody.b3q:not(.b3w)>.sub~.sub,#mBody.b3q:not(.b3w) .btns>.btn:not(#b3pNext):not(#rX2){display:none!important}#b3pNext{font-size:20px;min-height:56px}'+
+  try{var cs=document.createElement('style');cs.textContent='#mBody.b3q:not(.b3w)>*:not(h3):not(.sub):not(.rstars):not(.stats):not(.goldrow):not(.btns):not(.confetti):not(#b3pTm){display:none!important}#b3pTm{margin:10px 4px 0;text-align:center;font-size:15px;line-height:1.3;font-weight:700}#mBody.b3w #b3pTm{display:none}#mBody.b3q:not(.b3w)>.sub~.sub,#mBody.b3q:not(.b3w) .btns>.btn:not(#b3pNext):not(#rX2){display:none!important}#b3pNext{font-size:20px;min-height:56px}'+
     '#b3pY{position:fixed;left:12px;right:12px;bottom:calc(84px + var(--sb,0px));z-index:60;display:flex;gap:10px;align-items:center;background:#fff6dc;color:#3a2412;border:2px solid #e6b85a;border-radius:16px;padding:8px 12px;font:600 16px/1.3 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:520px;margin:0 auto}#b3pY img{width:64px;height:64px}#b3pY b{display:block;color:#a3261c}#b3pY small{display:block;font-size:16px;opacity:.85;margin-top:2px}';document.head.appendChild(cs);}catch(e){}
 
   /* ---------- первый поход: сцена ---------- */

@@ -105,17 +105,17 @@
   function giftHTML(btn){if(!GIFT||GIFT.d!==B3.day()||!(GIFT.g||GIFT.sk))return '';
     return '<div class="b3sg"><span>🎁 '+(GIFT.g?T('Дар дня <b>+'+fmtNum(GIFT.g)+'</b> — уже в казне','Daily gift <b>+'+fmtNum(GIFT.g)+'</b> — already in the treasury'):'')+(GIFT.sk?T(' Новый облик — уже твой!',' A new outfit — yours now!'):'')+'</span>'+
       (btn&&x2Ok()?'<button class="btn ad b3x2" id="'+btn+'">'+T('🎬 ×2 за рекламу','🎬 ×2 for an ad')+'</button>':'')+'</div>';}
-  function sorModal(){var R=rows(),bell=bellOk(),h='<div class="b3s"><div class="b3sh">'+MAG+'<div><b>'+T('Сорока на плетне','The magpie on the fence')+'</b><small>'+(R.a.length?say1('sor.night'):say1('sor.calm'))+'</small></div></div>';
+  function sorModal(){var nb=typeof B3P==='object'&&B3P&&B3P.back?B3P.back():-1,R=rows(),bell=bellOk(),h='<div class="b3s"><div class="b3sh">'+MAG+'<div><b>'+T('Сорока на плетне','The magpie on the fence')+'</b><small>'+(R.a.length?say1('sor.night'):say1('sor.calm'))+'</small></div></div>';
     R.a.forEach(function(x,i){h+='<button class="b3sr" data-b3s="'+i+'">'+x.t+' <i>›</i></button>';});
     h+=giftHTML('b3SorX2')+'<button class="b3sr b3sd" id="b3SorDel">'+delaTxt(R)+' <i>›</i></button>';
     if(bell)h+='<div class="b3sb"><span>'+T('📅 Завтра: ','📅 Tomorrow: ')+esc((function(){try{return tomorrowLine(1).split(' · ')[0];}catch(e){return '';}})())+'</span><button class="btn ghost" id="b3SorBell">'+T('🔔 Напоминать','🔔 Remind me')+'</button></div>';
-    h+='<div class="btns"><button class="btn big" id="b3SorGo">'+T('⚔ В поход','⚔ March out')+'</button></div></div>';
+    h+='<div class="btns"><button class="btn big" id="b3SorGo">'+(nb>0?T('⚔ Дальше: глава '+nb,'⚔ Next: chapter '+nb):T('⚔ В поход','⚔ March out'))+'</button></div></div>';
     css();showModal(h,'b3sor');var m=$i('mBody');if(!m||m.getAttribute('data-w')!=='b3sor')return;
     st('sor',{k:'show',n:R.a.length,g:GIFT&&GIFT.g|0,x:x2Ok()?1:0,b:bell?1:0});
     if(bell){try{S.soc.ntf={n:1,t:Date.now()};sav();STAT.ev('soc',{a:'ntf',r:'show',n:1,d:SOC.ntfDay(),w:'b3sor'});}catch(e){}}
     [].forEach.call(m.querySelectorAll('[data-b3s]'),function(b){b.onclick=function(){try{SND.click();}catch(e){}var x=R.a[+b.getAttribute('data-b3s')];st('sor',{k:'line',w:x.k});x.f();};});
     var q=function(id,f){var x=$i(id);if(x)x.onclick=function(){try{SND.click();}catch(e){}f(x);};};
-    q('b3SorGo',function(){st('sor',{k:'go'});hideModal();openTab('Map');});
+    q('b3SorGo',function(){st('sor',{k:'go',c:nb});hideModal();openTab('Map');if(nb>0){mapSel=ORD[nb-1];setTimeout(function(){if(!(typeof G!=='undefined'&&G))B.go(ORD[nb-1]);},60);}});
     q('b3SorDel',function(){st('sor',{k:'del'});hideModal();openToday();});
     q('b3SorX2',function(b){b.disabled=true;x2Run(function(){var g=m.querySelector('.b3sg');if(g&&modalHas(g))g.outerHTML=giftHTML('');});});
     q('b3SorBell',function(b){b.disabled=true;st('sor',{k:'bell'});Promise.resolve(SOC.ntf(1)).then(function(y){if(y)b.textContent=T('✓ Напомню','✓ Will remind');else b.disabled=false;},function(){b.disabled=false;});});}
