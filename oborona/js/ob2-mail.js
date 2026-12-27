@@ -300,7 +300,7 @@ function css(){if($('uqCss'))return;const s=document.createElement('style');s.id
 let cur='',from='',raf=0;
 function open(id,w){css();cur=id;from=w||'';const o=UQ.own(id),it=PAY_ITEMS[id];if(!o&&!UQ.can(id))return;ev('open',id,{w:from});R[id].start&&R[id].start();paint();}
 function paint(){const id=cur,o=UQ.own(id),it=PAY_ITEMS[id];STAT.screen('uq-'+id);
-  const buy=o?'':'<p class="note">'+(PLAT==='vk'&&!OK?'1 голос ≈ 7 ₽, всего около '+UQ.P[id].v*7+' ₽. ':'')+'Покупка одна и навсегда. Силы не прибавляет.</p>';
+  const buy=o?'':'<p class="note">Покупка одна и навсегда. Силы не прибавляет.</p>';
   showModal('<div class="uqw"><h3>'+it.name+'</h3>'+R[id].body(o)+buy+'</div><div class="btns stick'+(o?'':' uq2')+'"><button class="btn '+(o?'big':'ghost')+'" id="uqX">'+(o?'Готово':'Не сейчас')+'</button>'+(o?'':'<button class="btn gold uqb pbuy" data-pid="'+id+'">Купить — '+PAY.price(PAY.item(id))+'</button>')+'</div>','uq');
   const m=$('mBody');R[id].bind(m,o);
   if(o&&R[id].keep){const w=m.querySelector('.uqw'),f=()=>setTimeout(()=>{if(cur===id&&UQ.own(id))R[id].keep();},0);w.addEventListener('click',f);w.addEventListener('change',f);}   // у владельца выбор сохраняется сразу

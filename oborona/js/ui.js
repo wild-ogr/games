@@ -970,7 +970,7 @@ function silhouette(key){const id='sil:'+key;if(mapCache[id])return mapCache[id]
 /* ================= запуск ================= */
 // PROK-2512 nvback: ушёл из первого боя без победы и вернулся — снова сразу в бой 1-1, а не на пустую карту (метка S.tut ставится на СТАРТЕ боя). Есть любой прогресс — карта, как раньше
 function nvBack(){return nvOn('nvback')&&!S.wins&&!Object.keys(S.stars||{}).length&&!S.endBest&&!S.endRuns;}
-function onSaveMerged(){if(LK)LOOK.sync();if(!G){openTab(curTab);if(!loginOffer())META_HK('MENU');}} // OB:META1 MENU — окно модуля меты после облака
+function onSaveMerged(n){if(LK)LOOK.sync();if(n&&$('modal').classList.contains('on')){setPills();return;}/* сверка посреди захода: открытое окно не трогаем */if(!G){openTab(curTab);if(!loginOffer())META_HK('MENU');}} // OB:META1 MENU — окно модуля меты после облака
 // язык сменился (js/lang.js): меню и HUD перерисовать; окна перерисовывает тот, кто сменил (настройки)
 function onLang(){for(const k in HUDC)delete HUDC[k];if(typeof cv==='undefined'||!cv)return;if(G)hudTick(true);else if($('menu'))openTab(curTab);}
 function onReady(){
