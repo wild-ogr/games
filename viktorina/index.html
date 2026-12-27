@@ -287,6 +287,7 @@ document.addEventListener('visibilitychange',function(){if(!a)return;if(document
 <script src="js/qstart.js"></script> <!-- UP-OV 24.10: стартовый набор для первой лестницы новичка (tools/qstart.py) -->
 <script src="js/tmr.js"></script> <!-- UP-OV 24.10: окно «Завтра — подарок» (VK/ОК, одно за всё время; тот же файл, что в Обороне) -->
 <link rel="stylesheet" href="css/board.css"><script src="js/board.js"></script>
+<!-- UQ --><link rel="stylesheet" href="css/uq.css"><script src="js/uq-core.js"></script> <!-- платные новинки: ядро до игры (слияние облака) -->
 <script src="js/questions.js" defer onload="window.qBoot&&qBoot()"></script>
 <script>
 'use strict';
@@ -491,7 +492,7 @@ function fixSave(){for(const f of NUMOBJ)if(!isObj(S[f]))S[f]={};if(!isObj(S.see
   if(S.payT!=null&&!Array.isArray(S.payT))S.payT=[];if(S.payV!=null&&!Array.isArray(S.payV))S.payV=[];if(S.buy!=null&&!isObj(S.buy))S.buy={};if(S.buyB!=null&&!isObj(S.buyB))S.buyB={};
   // дни викторины: старше 400 дней — в сумму dold (рейтинг считает всё)
   const ks=Object.keys(S.daily).sort();if(ks.length>400){for(const k of ks.slice(0,ks.length-400)){S.dold+=+S.daily[k]||0;delete S.daily[k];}}
-  if(window.CAR)CAR.fix();if(window.TD)TD.fix(); // CAR: S.car, S.td, S.tdS (при первом запуске — в js/career.js, js/today.js)
+  if(window.UQ)UQ.fix();if(window.CAR)CAR.fix();if(window.TD)TD.fix(); // CAR: S.car, S.td, S.tdS (при первом запуске — в js/career.js, js/today.js)
   const dk=Object.keys(S.duel);if(dk.length>40)for(const k of dk.slice(0,dk.length-40))delete S.duel[k];}
 fixSave();
 // «точка отсчёта» с облаком (как в «Выезде»): монеты, заработанные/потраченные на устройстве с этой точки, прибавляются к облачным
@@ -926,7 +927,7 @@ var STAT=(function(){
 // STAT — своя ОБЕЗЛИЧЕННАЯ статистика (hobby-analytics/stat): без vk_user_id, IP и постоянного номера; выключатель — ⚙ «Анонимная статистика».
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'viktorina',gv:'v6.5-122703',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'viktorina',gv:'v6.6-122711',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
 // STAT v1.2: прогресс на входе (pl — пройдено уровней, cn — монеты, bt — облако хоть раз отдавало сохранение: метка устройства viktorina-cl) — после облака, не позже 2,5 с
 let statPr=0;function statProg(){if(statPr)return;statPr=1;let bt=0;try{bt=localStorage.getItem('viktorina-cl')?1:0;}catch(e){}STAT.progress({pl:+S.lvl||0,cn:+S.coins||0,bt:bt});if(window.STATANS)STATANS.prg();} // STATANS.prg — разовое prg (js/stat-ans.js)
 setTimeout(statProg,2500);STAT.bal(+S.coins||0);STAT.cfg({snd:S.sound===false?0:1,calm:S.calm===true?1:0});
@@ -939,7 +940,7 @@ const YG={
   stop(){try{ysdk&&ysdk.features.GameplayAPI&&ysdk.features.GameplayAPI.stop();}catch(e){}}
 };
 // слияние облака с локальным: прогресс — максимум/объединение, монеты — облачные + изменение на устройстве, настройки — из более нового
-function mergeSave(d,ref){if(!isObj(d))return;
+function mergeSave(d,ref){if(!isObj(d))return;if(window.UQ)UQ.hold();
   const dt=typeof d.ts==='number'?d.ts:0,rt=ref==null?BOOT_TS:ref,newer=dt>rt;
   for(const f of NUMS)if(typeof d[f]==='number')S[f]=Math.max(S[f]||0,d[f]);
   // «уже видел»: другой круг темы главнее, в одном круге — объединение
@@ -957,7 +958,7 @@ function mergeSave(d,ref){if(!isObj(d))return;
   if(isObj(d.lg)&&(!isObj(S.lg)||(d.lg.n||0)>(S.lg.n||0)))S.lg={d:d.lg.d||0,n:d.lg.n||0};
   if(isObj(d.dlc)&&(!isObj(S.dlc)||d.dlc.d>S.dlc.d||d.dlc.d===S.dlc.d&&(d.dlc.n||0)>(S.dlc.n||0)))S.dlc={d:d.dlc.d,n:d.dlc.n||0};
   if(newer&&'lcur' in d){if(isObj(d.lcur))S.lcur=d.lcur;else delete S.lcur;}
-  if(window.CAR)CAR.merge(d);if(window.TD)TD.merge(d);} // CAR: очки/печати/финалы — максимум; серия, заначка, дела дня — по дню
+  if(window.CAR)CAR.merge(d);if(window.TD)TD.merge(d);if(window.UQ)UQ.merge(d);} // CAR: очки/печати/финалы — максимум; серия, заначка, дела дня — по дню
 function timeLim(p,ms){return Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);}
 function loadScript(src,ms){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);setTimeout(no,ms||20000);});}
 function vkSend(method,params,ms){return Promise.race([window.vkBridge.send(method,params||{}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms||4000))]);}
@@ -1284,7 +1285,7 @@ async function initVK(){
     adPreload('boot'); // pre: подгрузка ролика за награду сразу после моста (облако не ждём); «нет» — переспрашиваем в фоне
     await cloudLoad();
   }catch(e){VK=null;}
-  if(!OK&&!VK_IOS)PAY.init(); // rules2510: VK iOS — покупок нет (VK_IOS); ОК: покупки — в «ОКах», сервер не готов → модуль не запускаем: PAY.on=false, кнопок и окон покупок нет
+  if(OK&&window.UQ)UQ.okPay();if(!OK&&!VK_IOS)PAY.init(); // rules2510: VK iOS — покупок нет (VK_IOS); ОК: покупки — в «ОКах», сервер не готов → модуль не запускаем: PAY.on=false, кнопок и окон покупок нет
   updCoins();sdkDone();statProg();}
 async function initSDK(){
   if(window.YaGames){
@@ -1583,9 +1584,15 @@ const PAY_ITEMS={
   no_ads:{perm:1,bonus:150,vk:14,ic:'🚫',name:'Без рекламы между уровнями',desc:'Навсегда, и сразу +150 💰. Ролики за награду остаются — по желанию'},
   coins_s:{n:300,vk:5,ic:'💰',name:'Кошелёк: 300 💰',desc:'Хватит на десяток подсказок соседа',done:'+300 💰 — спасибо!'},
   coins_l:{n:1000,vk:14,ic:'💰',name:'Копилка: 1000 💰',desc:'Выгоднее кошелька',done:'+1000 💰 — спасибо!'},
-  th_tele:{perm:1,vk:11,ic:'📺',name:'Оформление «Телестудия»',desc:'Вечерняя телеигра: синяя студия, табло в лампочках, золото. Навсегда',done:'Оформление «Телестудия» включено — спасибо!'}
+  th_tele:{perm:1,vk:11,ic:'📺',name:'Оформление «Телестудия»',desc:'Вечерняя телеигра: синяя студия, табло в лампочках, золото. Навсегда',done:'Оформление «Телестудия» включено — спасибо!'},
+  // UQ (платные новинки, js/uq-*.js): vk:0 — товара нет, пока касса не ответила, что знает его (UQ.open ставит vk=uq); uq — голоса, ok — ОКи
+  vecher:{perm:1,vk:0,uq:7,ok:40,ic:'🎤',name:'Вечер у Михалыча',desc:'30 вопросов про старые пластинки, после каждого — рассказ',done:'Вечер твой — спасибо! Садись поудобнее'},
+  samovar:{perm:1,vk:0,uq:11,ok:65,ic:'🔍',name:'Кто унёс самовар?',desc:'Дворовый детектив: 20 вопросов и 20 улик',done:'Дело твоё, сыщик — спасибо!'},
+  tablich:{perm:1,vk:0,uq:5,ok:30,ic:'🏵',name:'Табличка знатока',desc:'Твоё имя под каждым вопросом, 4 вида',done:'Табличка готова — спасибо!'},
+  promenya:{perm:1,vk:0,uq:7,ok:0,ic:'💌',name:'Угадай про меня',desc:'10 вопросов о тебе — близкие угадывают по ссылке',done:'Все 10 вопросов открыты — спасибо!'},
+  kniga:{perm:1,vk:0,uq:7,ok:40,ic:'📖',name:'Книга знатока',desc:'Любимая тема, трудные вопросы, медали со словом Михалыча',done:'Книга открыта — спасибо!'}
 };
-const PAY_TEST={no_ads:99,coins_s:39,coins_l:99,th_tele:79}; // цены только для ?paytest=1; настоящие — в консоли
+const PAY_TEST={no_ads:99,coins_s:39,coins_l:99,th_tele:79,vecher:49,samovar:79,tablich:35,promenya:49,kniga:49}; // цены только для ?paytest=1; настоящие — в консоли
 function payAdd(n){S.coins+=n;if(n>0)STAT.earn('buy',n);} // STAT v1.2: монеты из покупки
 function payFlush(){cloudFlush();}
 function payPause(on){setPause('pay',on);}
@@ -2454,6 +2461,7 @@ window.__test={get G(){return G;},get S(){return S;},get MUS(){return MUS;},musT
 <link rel="stylesheet" href="css/rv-vnuk.css"><script src="js/rv-vnuk-data.js"></script><script src="js/rv-vnuk.js"></script> <!-- RV-П6 «Проверь внука» (флаг rv.vnuk; в ОК выкл. — DUEL_ON) -->
 <!-- /rv:П6 -->
 <script src="js/stat-ans.js"></script>
+<!-- UQ --><script src="js/uq-vecher-data.js"></script><script src="js/uq-vecher.js"></script><script src="js/uq-tablich.js"></script><script src="js/uq-kniga.js"></script><script src="js/uq-promenya.js"></script><script src="js/uq-samovar-data.js"></script><script src="js/uq-samovar.js"></script><script src="js/uq-doors.js"></script>
 <script src="js/mlm-mail.js"></script> <!-- LTG-VK 24.10: окно «Написать Михалычу» (Об игре, ⚑ Ошибка в вопросе, итог лестницы с 15-го уровня раз в 7 дней); S.mlm в NUMOBJ -->
 <script src="js/vik-olad.js"></script> <!-- SHR-0611: межэкранная вне лестниц (флаг olad; после всех модулей — оборачивает modal/hideModal/between) -->
 <!--XPZ--><script>

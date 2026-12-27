@@ -99,7 +99,7 @@ function yard(g){if(!g||!g.qs||!g.res)return '';var res=g.res,rare=null,sum=0,m=
   return win10(Math.round(10*avg/m))+'<span>'+(nReal*2>=m?'Двор в среднем — ':'Двор обычно — ')+'<b class="rv-nw">'+avg+' из '+m+'</b>, <span class="rv-nw">ты — '+good+'</span></span>';}
 
 /* ---- окно итога ---- */
-var ALLOW={'car-pts':1,'rv-vnuk':1,'mlm-mail':1}; // предложения; порядок — по order гнёзд (car-pts 8 · rv-vnuk 70 · mlm-mail 90)
+var ALLOW={'car-pts':1,'rv-vnuk':1,'uq':1,'mlm-mail':1}; // предложения; порядок — по order гнёзд (car-pts 8 · rv-vnuk 70 · mlm-mail 90)
 function show(o){var g=G,kind=o.kind,good=o.good,pass=o.pass,topic=o.topic,lose=!pass&&kind!=='take'&&kind!=='win';
   var rk=kind==='win'?'win':kind==='take'?'take':pass?'pass':'lose',
       rctx={kind:rk,good:good,prize:o.prize,topic:topic,pass:pass,res:g.res.slice(),lvl:S.lvl||0,G:g};
