@@ -39,7 +39,7 @@ function freshSave(){return{v:1,ts:0,lv:0,coins:50,sound:1,bonusAll:0,jar:0,dict
 music:1,ex:'',skin:'gzhel',outfit:'lilac',own:{},bestStreak:0,ask:{},vib:1,big:0,hb:0,box:0};}
 let S=freshSave();
 const SHOT=/[?&]shot=/.test(location.search);
-try{const r=!SHOT&&localStorage.getItem(SKEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object'&&!Array.isArray(o))S=Object.assign(S,o);}}catch(e){}
+try{const r=!SHOT&&localStorage.getItem(SKEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object'&&!Array.isArray(o))S=Object.assign(S,o);}zdOpen(S);}catch(e){}
 const BOOT0=S.ts||0,BKEY='slovo-base';
 const BREC=(()=>{try{const r=!SHOT&&BOOT0?JSON.parse(localStorage.getItem(BKEY)):null;return r&&r.l===BOOT0&&r.b&&typeof r.b==='object'&&isFinite(r.b.coins)?r:null;}catch(e){return null;}})();
 const bootOf=o=>({ts:+o.ts||0,coins:+o.coins||0,jar:+o.jar||0,hb:+o.hb||0}),bootSnap=()=>bootOf(S);
@@ -68,7 +68,7 @@ yaLog.push(now);sentMark();const snap=bootSnap();sent(snap);const me=SENT[SENT.l
 function canon(o){return JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((r,x)=>(r[x]=v[x],r),{}):v);}
 const noTs=o=>Object.assign({},o,{ts:0});
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
-function mergeSave(d){if(!isObj(d))return false;if(sentFind(d))vkNew=false;
+function mergeSave(d){if(!isObj(d))return false;zdOpen(d);zdOpen(S);if(sentFind(d))vkNew=false;
 const before=canon(noTs(S)),al=vkNew||(+d.ts||0)>BOOT.ts,newer=(+d.ts||0)>(BOOT.ts?Math.max(BOOT.ts,BOOT0):0);vkNew=false;
 S.lvo=lvoOf(S)&&(lvoOf(d)||(+S.lv||0)>=8&&(+S.lv||0)>=(+d.lv||0))?1:0;
 for(const k in d)if(!(k in S)&&!(typeof ZB!=='undefined'&&ZB.owns(k)))S[k]=d[k];
@@ -321,7 +321,7 @@ progress:progress,pl:setPl,bal:bal,move:move,earn:earn,frame:frame,ab:ab,cfg:cfg
 _dbg:function(){return{on:on,dev:dev,cut:cut,Q:Q,pend:pend,st:st,hdr:hdr,lvl:lvl,lastErr:lastErr,srv:srv,nm:nm,fails:fails,nextT:nextT,sP:!!sP,cb:cb,fN:fN,fHg:fHg,fJ:fJ,pl:place,own:!!lnk.own,di:ls('stat-di-'+G)};}};
 })();
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'slovo',gv:'v7.71-122713',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'slovo',gv:'v7.83-122718',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 let statPr=0;function statProg(){if(statPr)return;statPr=1;STAT.progress({pl:+S.lv||0,cn:+S.coins||0,bt:S.cl?1:0});}
 setTimeout(statProg,2500);STAT.bal(+S.coins||0);STAT.cfg({snd:S.sound?1:0,big:S.big?1:0});
 const PR=new Set();
@@ -612,8 +612,17 @@ function vkHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(
 const vkBroken=()=>Object.assign(new Error('broken'),{broken:true});
 const CL_Z='dict ex z2g lzS lzT zmg soc td qt z3k z3h z3s z4n z4d z4t z2s z2k exAll wins ecD tip z2z coins lv found z4w z4o sos curs cwd ts'.split(' '),CL_RET=[60000,300000,900000],vkLog=[];
 let clErr=0,clOk=0,clRet=0,clRetT=0;
-function cloudStr(){if(!obl2())return JSON.stringify(S);const P=[[],[],[]];
-for(const k of Object.keys(S).filter(k=>!/^_p\d$/.test(k)&&!CL_Z.includes(k)).concat(CL_Z)){const v=JSON.stringify(S[k]);if(v!==undefined)P[k==='dict'?1:CL_Z.includes(k)?2:0].push(JSON.stringify(k)+':'+v.replace(/[\ud800-\udfff]/g,c=>'\\u'+c.charCodeAt(0).toString(16)));}
+const VK_KEYS=40;
+function zdPack(o){const A='абвгдежзийклмнопрстуфхцчшщъыьэюяё',B='abcdefghijklmnopqrstuvwxyz0123456',r={};let p='',z='';
+for(const w of Object.keys(o).sort()){if(o[w]!==1||!/^[а-яё]+$/.test(w)){r[w]=o[w];continue;}
+let k=0;while(k<25&&k<w.length-1&&w[k]===p[k])k++;z+=String.fromCharCode(65+k)+w.slice(k).replace(/./g,c=>B[A.indexOf(c)]);p=w;}
+return[r,z];}
+function zdOpen(o){if(!o||typeof o.zd!=='string')return;const A='абвгдежзийклмнопрстуфхцчшщъыьэюяё',B='abcdefghijklmnopqrstuvwxyz0123456',r={};let p='';
+for(const t of o.zd.match(/[A-Z][a-z0-6]+/g)||[]){const k=t.charCodeAt(0)-65;if(k>p.length)break;p=p.slice(0,k)+t.slice(1).replace(/./g,c=>A[B.indexOf(c)]);r[p]=1;}
+delete o.zd;o.dict=Object.assign(r,o.dict&&typeof o.dict==='object'&&!Array.isArray(o.dict)?o.dict:{});}
+function vkParts(){let s=cloudStr(),L=vkCut(s);if(OK&&obl2()&&L.length>VK_KEYS&&isObj(S.dict)){const z=cloudStr(1),M=vkCut(z,Math.max(vkLim,2400));if(M.length<L.length)return[z,M];}return[s,L];}
+function cloudStr(zip){if(!obl2())return JSON.stringify(S);const P=[[],[],[]],Z=zip?zdPack(S.dict):0;
+for(const k of Object.keys(S).filter(k=>!/^_p\d$/.test(k)&&!CL_Z.includes(k)).concat(CL_Z)){const v=JSON.stringify(Z&&k==='dict'?Z[0]:S[k]);if(Z&&k==='dict')P[1].push('"zd":"'+Z[1]+'"');if(v!==undefined)P[k==='dict'?1:CL_Z.includes(k)?2:0].push(JSON.stringify(k)+':'+v.replace(/[\ud800-\udfff]/g,c=>'\\u'+c.charCodeAt(0).toString(16)));}
 let t='{';P.forEach((p,i)=>{t+=p.join(',');if(i<2){if(p.length)t+=',';const h='"_p'+i+'":"';t+=h+'.'.repeat((2*VK_CHUNK-(t.length+h.length+2)%VK_CHUNK)%VK_CHUNK)+'",';}});return t+'}';}
 const vkEnc=s=>{let n=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);n+=c>2047?9:c>127?6:/[\w.~!*'()-]/.test(s[i])?1:3;}return n;};
 let vkLim=0;try{vkLim=+localStorage.getItem('slovo-vklim')||0;}catch(e){}if(!vkLim)vkLim=OK&&/vk_platform=mobile_android/.test(location.search)?2400:1e5;
@@ -630,7 +639,7 @@ async function vkSaveCloud(flush){if(vkBusy){vkAgain=true;return;}
 if(obl2()&&!flush&&!cloudU&&vkHour()>=800){if(!cloudT)cloudT=setTimeout(()=>{cloudT=0;cloudSave();},300000);return;}
 cloudU=0;vkBusy=true;let n=0,tr=0,lk='',lw=0,lt=0;
 const again=async pull=>{if(++tr>7)throw vkBroken();await vkWait(200*tr);if(pull)await vkPull();vkAgain=true;};
-try{do{vkAgain=false;sentMark();const str=cloudStr(),pt=vkCut(str);n=pt.length;if(n>VK_MAXCH){if(!vkBig){vkBig=1;try{STAT.ev('cloud',{a:'big',n:n});}catch(e){}}break;}
+try{do{vkAgain=false;sentMark();const[str,pt]=vkParts();n=pt.length;if(n>VK_MAXCH){if(!vkBig){vkBig=1;try{STAT.ev('cloud',{a:'big',n:n});}catch(e){}}break;}
 const snap=bootSnap(),old=Object.assign({},BOOT),was=vkSvn,slot=vkSlot==='a'?'b':'a',ks=vkKeys(slot,n),part=i=>pt[i],all=['svn','svl'].concat(ks),me=vkMe+'|'+was;
 const h=await vkGet(all);if((h.svn||'')!==was){await again(1);continue;}
 const l=h.svl||'';if(l&&l!==me&&l.endsWith('|'+was)){if(l!==lk){lk=l;lw=0;}if(lw++<4&&lt++<20){await vkWait(1000);vkAgain=true;continue;}}

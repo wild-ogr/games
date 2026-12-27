@@ -18,9 +18,17 @@ hw_uzel26:{perm:1,bonus:500,vk:10,ic:'🎃',name:'Хэллоуинский уз�
 give(){if(typeof hbAdd==='function'&&window.ZBECO&&!(S.buyB&&S.buyB.hw_uzel26_hb)){S.buyB=S.buyB||{};S.buyB.hw_uzel26_hb=1;hbAdd(ZBECO.pay.hwUzel.hb,'buy');}}},
 tea:{n:100,vk:4,ic:'☕',name:'Угостить Зину чаем',desc:'Поддержать автора: +100 монет и спасибо от бабы Зины',done:'Зина: «Ох, уважил! Вот тебе 100 монет к чаю»'},
 th_kitchen:{perm:1,vk:11,ic:'🎨',name:'Оформление «Кухня бабы Зины»',desc:'Обои, окно с геранью и стол со скатертью. Навсегда',done:'Оформление «Кухня бабы Зины» включено!'},
-th_veranda:{perm:1,vk:11,ic:'🎨',name:'Оформление «Веранда. Летний вечер»',desc:'Закат над садом и гирлянда лампочек. Навсегда',done:'Оформление «Веранда» включено!'}
+th_veranda:{perm:1,vk:11,ic:'🎨',name:'Оформление «Веранда. Летний вечер»',desc:'Закат над садом и гирлянда лампочек. Навсегда',done:'Оформление «Веранда» включено!'},
+tetr:{perm:1,vk:7,ic:'📓',name:'Именная тетрадь',desc:'Имя на обложке и в каждом уроке, записи Зины на полях. Навсегда',done:'Тетрадь подписана!'},
+gl_sunduk:{perm:1,vk:7,ic:'🧳',name:'Глава «Бабушкин сундук»',desc:'10 уроков и одна история. Первые 3 урока бесплатно. Навсегда',done:'Сундук открыт — читай дальше!'},
+skam:{perm:1,vk:5,ic:'🪑',name:'Табличка на скамейке',desc:'Во дворе — скамейка с табличкой и твоим именем. Навсегда',done:'Табличка прикручена!'},
+kniga:{perm:1,vk:10,ic:'📖',name:'Памятная книга «Мои уроки»',desc:'Даты, длинные слова и слова Зины о пройденном пути. Навсегда',done:'Книга заведена!'},
+kot:{perm:1,vk:11,ic:'🐈',name:'Свой кот во дворе',desc:'Выбери окрас и кличку — кот поселится у окна. Навсегда',done:'Кот дома!'},
+gl_me:{perm:1,vk:14,ic:'🌻',name:'Глава «Про меня»',desc:'Выбери 3 темы из 12 — Зина соберёт главу из новых уроков. Навсегда',done:'Глава собрана!'},
+dar:{vk:10,ic:'🎁',name:'Глава в подарок',desc:'Глава «Бабушкин сундук» с посвящением — для близкого человека',done:'Подарок готов — осталось вручить',
+give(){const f=payObj(S.z4f)?S.z4f:(S.z4f={}),d=payObj(f.d)?f.d:(f.d={});d.p=(d.p|0)+1;}}
 };
-const PAY_TEST={no_ads:149,coins_s:39,coins_l:99,starter:39,abon:99,remont:59,tea:29,portfel:79,remont_all:199,hw_uzel26:79,th_kitchen:79,th_veranda:79};
+const PAY_TEST={no_ads:149,coins_s:39,coins_l:99,starter:39,abon:99,remont:59,tea:29,portfel:79,remont_all:199,hw_uzel26:79,th_kitchen:79,th_veranda:79,tetr:49,gl_sunduk:49,skam:35,kniga:70,kot:77,gl_me:98,dar:70};
 function payAdd(n){S.coins=Math.max(0,(+S.coins||0)+n);if(n>0&&typeof STAT!=='undefined')STAT.earn('buy',n);}
 function payFlush(){cloudSave(true);}
 function payPause(on){setPause('pay',on);}
