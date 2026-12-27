@@ -363,7 +363,7 @@ document.addEventListener('visibilitychange',function(){if(!a)return;if(document
 
   <section id="scr-game" class="screen">
     <header class="gh"><button class="icon" id="gBack" aria-label="Выйти из партии">←</button><div class="gt"><div id="gTitle">Двор</div><div id="gSub" class="sub">Подкидной</div></div><button class="icon hb" id="gHint" aria-label="Подсказка хода" style="display:none">💡</button><button class="pill sm" id="gCoins">💰 0</button><button class="icon" id="gSet" aria-label="Настройки">⚙️</button></header>
-    <div class="tbl tb-cloth" id="tbl"><div id="seats"></div><div id="trZone" class="trz">↪ Перевести</div><div id="cards"></div><div id="deckLbl" class="lbl"></div><div id="discLbl" class="lbl"></div><button id="memoB" class="memob" style="display:none" aria-label="Памятка: какие карты вышли">🗂 Памятка</button>
+    <div class="tbl tb-cloth" id="tbl"><div id="seats"></div><div id="trZone" class="trz">↪ Перевести</div><div id="cards"></div><div id="deckLbl" class="lbl"></div><div id="discLbl" class="lbl"></div><button id="memoB" class="memob" style="display:none" aria-label="Памятка: какие карты вышли">🗂 Памятка</button><button id="proB" class="memob" style="display:none">Знаю правила</button>
       <div id="bar"><div id="say"></div><button id="act2" class="btn hide">Пас</button><button id="act" class="btn accent hide">Беру</button></div><div id="tip" class="tip"></div></div>
   </section>
 
@@ -793,7 +793,7 @@ const CHARS={
   petrovich:{n:'Петрович',full:'Рыбак Петрович',about:'Сосед-рыбак с пруда: торопиться не любит. По силе — как дядя Коля',lvl:'крепкий',special:1}
 };
 const LINES={
-  mityai:{meet:['Садись, молодёжь, научу! Я в домино чемпион, а в карты — тем более.'],start:['Ну что, сыграем? Я в домино чемпион, а в карты — тем более!','Раздавай, не жалей!','Эх, тряхну стариной!','Садись, молодёжь, научу!','Чую, сегодня мой день!'],
+  mityai:{hello:['Здорово, сосед! Сыграем? Если что — подскажу.'],meet:['Садись, молодёжь, научу! Я в домино чемпион, а в карты — тем более.'],start:['Ну что, сыграем? Я в домино чемпион, а в карты — тем более!','Раздавай, не жалей!','Эх, тряхну стариной!','Садись, молодёжь, научу!','Чую, сегодня мой день!'],
     lead:['Лови!','На-ка!','А вот тебе!','Опа!','Держи гостинчик!'],throw:['И это держи!','Подкину, мне не жалко!','Ещё одну, для ровного счёта!','Бери всё, я добрый!','А у меня ещё есть!'],
     beat:['Отбился! Видал?','Ха, мимо!','Не на того напал!','Как орешки щёлкаю!','Бито-перебито!'],take:['Ладно, беру… Для коллекции.','Беру! Потом всё верну!','Эх, в хозяйстве пригодится','Беру, беру — не жалко'],
     youTake:['Бери-бери, не стесняйся!','Набирай, набирай!','Ты что, карты коллекционируешь?','Урожайный год!'],bito:['Бито! Поехали дальше.','Ну и ладно, бито','Эх, всё отбил…'],
@@ -1468,7 +1468,7 @@ var STAT=(function(){
 // STAT — своя ОБЕЗЛИЧЕННАЯ статистика (hobby-analytics/stat): без vk_user_id, IP и постоянного номера; выключатель — ⚙ «Анонимная статистика».
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'durak',gv:'v2.12-122700',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'durak',gv:'v2.13-122700',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 /* STAT v1.2: earn — откуда монеты (lvl партии/расклад/задачка, ad ролики и ×2, gift гостинцы лавочки, chest сундуки, buy покупки, quest достижения);
    progress — после облака, но не позже 2,5 с: pl — побед всего, cn — монеты, bt — облако хоть раз отдало сохранение (метка устройства durak-cl, в сохранение не пишется);
    cfg — стол (th), звук, спокойный режим. Покадрового цикла нет (переходы CSS) — STAT.frame() не зовём. */
@@ -1800,7 +1800,7 @@ var SOC=(function(){
 // VK: куски по 1800 символов, двойной буфер «a0…»/«b0…», указатель svn="b:5:<длина>" — последним
 // облако пришло позже меню: перерисовать то, что на экране; новичка, который ещё не начал первую партию, — на карту
 function onCloud(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}updCoins();applyLook();
-  if(!G&&modalOn&&$('iGo')&&((S.wins||0)>0||(S.games||0)>0)){hideModal();openMap();return;} // облако принесло прогресс, пока на экране знакомство
+  if(G&&G.hi&&!G.mv1&&((S.wins||0)>0||(S.games||0)>0)){curClear();clearTimeout(G.timer);clearTimeout(G.hintT);YG.stop();tipOff(true);G=null;openMap();return;} // облако принесло прогресс, а новое устройство успело посадить за первую партию (хода ещё не было) — на карту
   if(G&&G.kind==='tour'&&G.idx===0&&G.s.moves<=1&&!modalOn&&(S.wins||0)>0){leaveGame();return;}
   if(!G&&!modalOn&&$('scr-map').classList.contains('on'))openMap();else if($('scr-shop').classList.contains('on'))openShop2();}
 // VK web: высота окна под экран браузера (модерация VK 29.09: VKWebAppResizeWindow)
@@ -2377,6 +2377,7 @@ function render(){if(!G)return;const L=layout();if(!L)return;const s=G.s,T=s.T,m
   const dl=$('deckLbl');dl.style.left=L.deckX+'px';dl.style.top=(L.deckY+L.th+6)+'px';
   dl.innerHTML=(s.deck.length?s.deck.length+' · ':'')+'козырь <span class="s'+T+'" style="display:inline-block">'+suitSvg(T)+'</span>';
   const mo=memoOk()&&s.disc.length>0&&!s.over,mb=$('memoB');mb.style.display=mo?'':'none';if(mo){mb.style.top=(L.discY+L.th+6)+'px';mb.style.right='4px';mb.classList.toggle('ng',!!G.memoNg&&!G.memoN);} /* adhelp: вместо подписи «Бито» — кнопка памятки */
+  const pr=proOk(),pb=$('proB');pb.style.display=pr?'':'none';if(pr){pb.style.top=(L.discY+L.th+6)+'px';pb.style.right='4px';}
   const xl=$('discLbl');xl.textContent=s.disc.length&&!mo?'Бито':'';xl.style.left=(L.discX)+'px';xl.style.top=(L.discY+L.th+6)+'px';
   renderSeats(L);renderBar(L,leg);}
 function renderSeats(L){const s=G.s,box=$('seats');
@@ -2428,9 +2429,9 @@ function placeBub(q,b){const L=LY,st=L&&L.seats[seatOf(q)];if(!st)return;const s
 function anyOpp(){const s=G.s,a=[];for(let q=1;q<s.n;q++)if(!s.out[q])a.push(q);return a.length?a[Math.floor(Math.random()*a.length)]:1;}
 let tipQ=[],tipAt=0;
 function tip(key,text){if(!G||(S.tips||{})[key]||G.kind==='puz'&&key!=='puz')return;if(S.pro&&key!=='tr'&&key!=='puz')return;if((S.games||0)>=5&&key!=='tr')return;S.tips[key]=1;save();STAT.ev('tut',{s:10,k:key}); // подсказки первых партий (s:10, k — какая)
-  const e=$('tip'),left=3500-(Date.now()-tipAt);if(e.classList.contains('on')&&left>0){tipQ.push(text);clearTimeout(tip._q);tip._q=setTimeout(tipNext,left);return;}
+  const e=$('tip'),left=Math.max((G.hi||0)-Date.now(),e.classList.contains('on')?3500-(Date.now()-tipAt):0);if(left>0){tipQ.push(text);clearTimeout(tip._q);tip._q=setTimeout(tipNext,left);return;}
   tipShow(text);}
-function tipShow(text){const e=$('tip');e.innerHTML=text;e.style.top=((LY?LY.midT:90)+4)+'px';e.classList.add('on');tipAt=Date.now();clearTimeout(tip._t);tip._t=setTimeout(()=>{e.classList.remove('on');tipNext();},7000);}
+function tipShow(text){if(G&&G.hi){const s1=$('seats').childNodes[0],b=s1&&s1.childNodes[3];if(b&&b.classList.contains('on'))bubOff(b,1);} /* m3: приветствие не торчит из-под подсказки */const e=$('tip');e.innerHTML=text;e.style.top=((LY?LY.midT:90)+4)+'px';e.classList.add('on');tipAt=Date.now();clearTimeout(tip._t);tip._t=setTimeout(()=>{e.classList.remove('on');tipNext();},7000);}
 function tipNext(){if(tipQ.length&&G)tipShow(tipQ.shift());}
 // ход сделан — подсказка своё отработала (очередь остаётся: следующая покажется на своём шаге)
 function tipOff(all){clearTimeout(tip._t);clearTimeout(tip._q);$('tip').classList.remove('on');if(all)tipQ=[];else tipNext();}
@@ -2459,7 +2460,7 @@ function openMemo(){if(!G||G.s.over||!memoOk()||modalOn)return;const g=G,n=g.mem
   modal('<h2>🗂 Памятка</h2><p>Покажу по мастям, какие карты уже вышли в бито. Карты соперников не раскрываю.</p><p class="goal">За партию — до '+MEMO_MAX+' раз'+(n?' (осталась одна)':'')+'.</p><div class="row"><button class="btn green noenter" id="mMemo">📺 Открыть за рекламу</button><button class="btn" id="mCancel">Отмена</button></div>');
   $('mCancel').onclick=hideModal;const b=$('mMemo');b.onclick=()=>{b.disabled=true;STAT.place('memo');showRewarded(()=>memoGive(g,b),()=>{b.disabled=false;},()=>memoGive(g,b)?'открываю памятку':adLateCoins());};} /* adt: памятка — та же партия идёт и нет чужого окна; иначе монеты как за ролик (цены в монетах у памятки нет) */
 function memoGive(g,b){if(G!==g||g.s.over)return false;if(modalOn&&!(b&&document.body.contains(b)))return false;g.memoN=(g.memoN||0)+1;g.memoAt=g.s.disc.length;g.memoNg=0;showMemo();render();curSave();return true;}
-function memoNudge(){if(!G||G.memoNg!=null||G.memoN||!memoOk()||!adLikely()||G.s.deck.length||G.s.disc.length<6)return;G.memoNg=1;if(!G.memoOf){G.memoOf=1;STAT.offer('memo');}toast('Колода кончилась. 🗂 Памятка покажет, какие карты вышли',3500);render();}
+function memoNudge(){if(!G||G.memoNg!=null||G.memoN||!memoOk()||!adLikely()||G.s.deck.length||G.s.disc.length<6)return;G.memoNg=1;{const k=+S.tips.memoNg||0;if(k>=3)return;S.tips.memoNg=k+1;save();} /* m3 (27.12): напоминание о памятке — три раза за всё время, а не в каждой партии (у верных 879 раз на 1484 партии, нажали 4); сама кнопка остаётся */if(!G.memoOf){G.memoOf=1;STAT.offer('memo');}toast('Колода кончилась. 🗂 Памятка покажет, какие карты вышли',3500);render();}
 function puzHintN(){const k=todayKey();return isObj(S.pzh)&&S.pzh.k===k?Math.min(PUZ_HINT_MAX,+S.pzh.n||0):0;}
 function puzHintAdd(){S.pzh={k:todayKey(),n:Math.min(PUZ_HINT_MAX,puzHintN()+1)};save();}
 function puzHint(){if(!G||G.kind!=='puz'||!(G.pzN>0)||G.s.cur!==0||G.s.over)return;let b=null;try{const r=solve(cloneS(G.s),0,300000);b=r&&bestOf(r.res,0,0);}catch(e){}if(!b)return;G.hint=b.a;render();}
@@ -2476,13 +2477,13 @@ function showHint(auto){if(!G)return;clearTimeout(G.hintT);const a=hintAct();if(
   G.hint=a;render();if(!auto){SND.tap();STAT.use('hint');}}
 function schedHint(){if(!G)return;clearTimeout(G.hintT);if(!autoHint())return;const g=G,mv=G.s.moves;
   G.hintT=setTimeout(()=>{if(G===g&&G.s.moves===mv&&G.s.cur===0&&!G.busy&&!modalOn)showHint(true);},(S.games||0)===0?2600:5000);}
-$('gHint').onclick=()=>showHint(false);$('memoB').onclick=openMemo;
+$('gHint').onclick=()=>showHint(false);$('memoB').onclick=openMemo;$('proB').onclick=proSet;
 // знакомство: самый первый запуск — дед Митяй зовёт за стол (кто знает правила — без обучающих подсказок)
-function openIntro(){S.tips.intro=1;save();STAT.screen('intro');STAT.ev('tut',{s:1});STAT.once('ready',{ms:Math.round(performance.now())}); // tut 1 — знакомство с Митяем показано
-  modal(`<div class="av">${portrait('mityai','happy')}</div><h2>Здорово, сосед!</h2><p>Я дед Митяй, с лавочки у подъезда. Сыграем в дурака? Если что — подскажу: подсвечу карту, которой лучше ходить.</p>
-    <p class="goal tipl">Обыграешь меня — откроется весь двор: соседи, гостинцы, расклад дня.</p>
-    <div class="row"><button class="btn green" id="iGo">Сыграем!</button><button class="btn noenter" id="iPro">Я знаю правила — без подсказок</button></div>`);
-  $('iGo').onclick=()=>{STAT.ev('tut',{s:2});hideModal();startTour(0);};$('iPro').onclick=()=>{STAT.ev('tut',{s:2,p:1});S.pro=true;save();hideModal();startTour(0);};} // tut 2 — «Сыграем» (p:1 — «знаю правила»)
+/* m3 (27.12): окна знакомства больше нет — с ним уходили 68 из 238 новичков (29 %, 01.11–26.12), так и не увидев стол. Теперь сразу партия: Митяй здоровается репликой (LINES.mityai.hello),
+   подсказка про козырь ждёт, пока реплику прочтут (G.hi — до какого времени), «Знаю правила» — кнопка #proB на столе до первого отбоя. tut 1 — знакомство (стол), 2 с a:1 — партия началась сама, 2 с p:1 — «знаю правила» */
+function openIntro(){S.tips.intro=1;save();STAT.ev('tut',{s:1});STAT.ev('tut',{s:2,a:1});startTour(0);}
+function proOk(){return !!G&&G.hi>0&&!S.pro&&!G.s.over&&!G.s.disc.length;}
+function proSet(){if(!proOk())return;S.pro=true;save();STAT.ev('tut',{s:2,p:1});SND.tap();tipOff(true);clearTimeout(G.hintT);G.hint=null;render();toast('Хорошо, играем без подсказок. Понадобится — кнопка 💡',2600);}
 // новый сосед в турнире — знакомство один раз перед первой партией с ним
 function meetFirst(idx){const m=TOUR[idx],nw=m.o.filter(x=>!S.met[x]);if(!nw.length||window.__demo||idx===0)return false;
   const id=nw[0],c=CHARS[id],L=LINES[id];
@@ -2558,7 +2559,7 @@ function startMatch(o){tipOff(true);hideModal();clearTimeout(G&&G.timer);
   const rs=o.resume||null,deck0=rs&&rs.deck0?rs.deck0:deck0_,s=o.state||newGame({n,seed,deck:deck0,rules:o.rules});
   G={kind:o.kind,idx:o.idx==null?-1:o.idx,place:o.place==null?-1:o.place,who:[null].concat(o.opp),s,R:rng((seed^0x5bd1e995)+(rs?s.moves*7919:0)),busy:false,timer:0,hold:null,sel:null,drag:null,
     lastSay:0,mood:{},took:rs?rs.took||0:0,trN:rs?rs.trN||0:0,title:o.title,sub:o.sub,deck0:o.state&&!(rs&&rs.deck0)?null:deck0,hands0:rs&&rs.hands0?rs.hands0:s.hands.map(h=>h.slice()),seed,puz:o.puz||null,x2:false,warm:!!o.warm,train:!!o.train};
-  G.soft=rs&&typeof rs.soft==='number'?rs.soft:softFor({kind:o.kind,wins:S.wins,lossRow:S.lossRow,pro:S.pro});G.tlead=rs?rs.tlead||0:0;G.ted=rs?rs.ted||0:0;G.hint=null;G.memoN=rs?+rs.memoN||0:0;
+  G.soft=rs&&typeof rs.soft==='number'?rs.soft:softFor({kind:o.kind,wins:S.wins,lossRow:S.lossRow,pro:S.pro});G.tlead=rs?rs.tlead||0:0;G.ted=rs?rs.ted||0:0;G.hint=null;G.memoN=rs?+rs.memoN||0:0;G.hi=!rs&&o.kind==='tour'&&o.idx===0&&!(S.games>0)&&!S.pro?Date.now()+6000:0; /* m3: первая партия новичка */
   for(const x of o.opp)if(!S.met[x])S.met[x]=1;
   buildCards();for(const el of CEL){el._up=null;el._t='';el.classList.add('nt');}
   $('gHint').style.display=hintOk()?'':'none';$('gTitle').textContent=o.title;$('gSub').textContent=o.sub;$('seats').innerHTML='';curSave();
@@ -2571,7 +2572,7 @@ function startMatch(o){tipOff(true);hideModal();clearTimeout(G&&G.timer);
       setTimeout(()=>{if(!G||G.s!==s)return;
         if(G.kind==='puz')tip('puz',G.puz.defend?'Задачка: под вас зашли. Отбейтесь и останьтесь без карт первым! Карты Зины открыты, колода пуста.':'Задачка: ваш ход. Останьтесь без карт первым! Карты Зины открыты, колода пуста.');
         else if(rs){toast('Продолжаем партию',1800);}
-        else{say(1,'start',true);
+        else{say(1,G.hi?'hello':'start',true);if(G.hi)G.hi=Date.now()+3200;
           const fc=s.firstCard,fp=s.att;
           if(!(S.tips||{}).trump)tip('trump','Козырь — '+SUITN[T0()]+' (карта под колодой). Козырь бьёт любую карту другой масти.');
           else if(fc>=0)toast((fp===0?'Вы ходите первым':CHARS[G.who[fp]].n+' ходит первым')+': младший козырь — '+cardName(fc),2600);}
@@ -2735,7 +2736,7 @@ function showResult(r){const s=G.s,kind=G.kind,g=G,L=s.loser;$('toast').classLis
   const face=kind==='puz'?portrait('zina',r.win?'happy':'norm'):L>0?portrait(G.who[L],'sad'):portrait(G.who[1],r.win?'happy':'happy');
   const title=kind==='puz'?(r.win?'Задачка решена! 🎉':'Не получилось'):r.draw?'Ничья 🤝':r.win?'Победа! 🎉':'Вы остались в дураках 🙈';
   const who=L>0?CHARS[G.who[L]].full+' — в дураках!':L===0?'':kind==='puz'?'':'Карты кончились у всех одновременно.';
-  const hasNext=kind==='tour'&&r.win&&G.idx+1<TOUR.length&&TOUR[G.idx+1].pi===TOUR[G.idx].pi;
+  const hasNext=kind==='tour'&&r.win&&G.idx+1<TOUR.length; /* m3 (27.12): и в новое место тоже — после 3-й партии (конец «Двора») без «Дальше» в 4-ю сразу шли 26 из 140 (без переигрывающих 3-ю), после 4-й и 5-й — 90 % */
   const adNext=adDue()&&adReady()&&kind!=='puz';
   const x2=X2_ON&&r.win&&!r.draw&&r.reward>0&&!adNext&&adBtnOk()&&(S.games||0)>3&&kind!=='puz'&&S.coins<X2_POOR; /* adhelp: ×2 — только пока монет меньше X2_POOR; кнопка обычная, последней */
   const pzHelp=kind==='puz'&&!r.win&&adBtnOk()&&puzHintN()<PUZ_HINT_MAX;
@@ -2745,7 +2746,7 @@ function showResult(r){const s=G.s,kind=G.kind,g=G,L=s.loser;$('toast').classLis
   else if(kind==='daily'){main=r.win&&!r.draw&&!G.train?(LB.ok()?'<button class="btn accent noenter" id="rLb">🏆 Рейтинг</button>':''):'<button class="btn green" id="rAgain">↻ Ещё раз — для тренировки</button>';sec='<button class="btn'+(r.win&&!LB.ok()?' green':'')+'" id="rMap">🗺 На карту</button>';}
   else if(kind==='puz'){main=r.win?'<button class="btn green" id="rMap">🗺 На карту</button>':(pzHelp?'<button class="btn green noenter" id="rHelp">📺 Подсказка за рекламу: '+(puzHintN()?'два первых хода':'первый ход')+'</button>':'')+'<button class="btn'+(pzHelp?'':' green')+'" id="rAgain">↻ Ещё раз</button>';sec=r.win?'':'<button class="btn" id="rMap">🗺 На карту</button>';}
   else{main='<button class="btn green" id="rAgain">↻ Ещё партия</button>';sec='<button class="btn" id="rMap">🗺 На карту</button>';}
-  const nextTxt=kind==='tour'&&r.win&&hasNext?'<p class="goal" data-fit>Следующая партия: '+namesAnd(TOUR[G.idx+1].o)+' · '+modeName(TOUR[G.idx+1].m).toLowerCase()+'</p>':'';
+  const nextTxt=kind==='tour'&&r.win&&hasNext?'<p class="goal" data-fit>'+(TOUR[G.idx+1].pi!==TOUR[G.idx].pi?PLACES[TOUR[G.idx+1].pi].ic+' «'+PLACES[TOUR[G.idx+1].pi].n+'»: ':'Следующая партия: ')+namesAnd(TOUR[G.idx+1].o)+' · '+modeName(TOUR[G.idx+1].m).toLowerCase()+'</p>':'';
   const quote=r.firstWin?'Ну ты даёшь, сосед! Держи подарки — и завтра заходи!':resultQuote(r.win,r.draw);
   const lost=!r.win&&kind!=='puz';
   const html=`<div class="av">${r.firstWin?portrait('mityai','happy'):face}</div><h2>${r.firstWin?'Первая победа! 🎉':title}</h2>${kind==='tour'&&r.win?`<div class="big-stars">${starsHtml(r.st)}</div>`:''}
@@ -2769,7 +2770,7 @@ function bindResult(adNext){const g=G,r=G.resR;
     if(sx&&!o)sx.remove();else if(sb&&o)sb.onclick=()=>{sb.disabled=true;STAT.ev('mod',{m:'soc',a:'offer'});
       Promise.resolve(o.run()).then(y=>{g.socO=null;if(y&&o.ok)toast(o.ok,3200);const x=$('mSocBox');if(x&&G===g&&modalOn){x.remove();g.resHtml=$('mcard').innerHTML;}});};}
   const go=f=>{const b=document.activeElement;if(adNext&&adDue()&&adReady()){intScr(1);toast('Загрузка… реклама через секунду',1200);setTimeout(()=>showInterstitial(f),1000);}else{if(g.kind!=='puz'&&adDue()&&!adReady())STAT.ad('int','none',!adOk()?'nosdk':Date.now()-lastRewT<AD_GAP?'cap':'gap');f();}}; /* STAT v1.2: положена, но рано после ролика (cap) / после прошлой (gap) */
-  const n=$('rNext');if(n)n.onclick=()=>{n.disabled=true;go(()=>startTour(g.idx+1));};
+  const n=$('rNext');if(n)n.onclick=()=>{n.disabled=true;if(TOUR[g.idx+1].pi!==TOUR[g.idx].pi)startTour(g.idx+1);else go(()=>startTour(g.idx+1));}; /* в новое место — без межэкранной: раньше с «На карту» её тут не было */
   const a=$('rAgain');if(a)a.onclick=()=>{a.disabled=true;go(()=>g.kind==='tour'?startTour(g.idx):g.kind==='daily'?startDaily():g.kind==='puz'?startPuzzle():g.kind==='endless'?startEndless():startQuick());};
   $('rMap').onclick=()=>{hideModal();leaveGame();};
   const lb=$('rLb');if(lb)lb.onclick=LB.show;
