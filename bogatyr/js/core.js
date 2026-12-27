@@ -35,11 +35,30 @@ function srvMs(){try{if(ysdk&&ysdk.serverTime){const t=ysdk.serverTime();if(type
 function nowMs(){const t=srvMs();if(t)return t;if(VK_TS>1.6e12)return Math.min(Date.now(),VK_TS+(performance.now()-T0P)+600000);return Date.now();}
 function dayMs(){const t=srvMs();if(t)return t;if(VK_TS>1.6e12)return Math.min(Date.now(),VK_TS+(performance.now()-T0P)+12*3600e3);return Date.now();} // VK: не дальше 12 ч вперёд от запуска (перевод даты не даёт новый день)
 
+/* v27.7: АККАУНТ. Память телефона одна на всех, кто входит с него. Сохранение — того, кто вошёл первым (own): его имена ключей прежние; у остальных к именам приписан хвост '#'+метка (AK.s).
+   Ничего не копируем и не стираем: обрыв в миг смены ничего не портит, вернулся первый — видит своё. Метка — свёртка номера аккаунта, сам номер не храним и не шлём.
+   ВК и ОК: номер в адресе запуска — известен сразу. Яндекс: известен после getPlayer — тогда AK.ya до чтения облака запоминает метку и перезагружает страницу. Номера нет, гость Яндекса — всё как раньше.
+   Хвостов держим 4: лишний, самый давний, убираем, только если всё его уже в облаке (ok — начало последней удачной записи — не раньше сохранения) */
+const AK=(()=>{const R='bogatyr-ak',I=['bogatyr-v1','bogatyr-cb','bogatyr-did','bogatyr-fresh','bogatyr-wait','bogatyr-old','bogatyr-bad','bogatyr-cl','bb2orda','bb2rp'];let o={};
+  const h=x=>{let a=2166136261,b=5381;for(let i=0;i<x.length;i++){const c=x.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c;}return (a>>>0).toString(36)+(b>>>0).toString(36);};
+  try{o=JSON.parse(localStorage.getItem(R));}catch(e){}if(!o||typeof o!=='object')o={};if(!o.l||typeof o.l!=='object')o.l={};
+  const put=()=>{try{const j=JSON.stringify(o);localStorage.setItem(R,j);return localStorage.getItem(R)===j;}catch(e){return false;}},A={s:'',sw:false};let t='';
+  if(PLAT==='vk'){const m=/[?&]vk_user_id=(\d+)/.exec(location.search);t=m&&+m[1]?(OK?'o':'v')+h(m[1]):'';}else t=o.cur||'';
+  if(t&&!o.own){o.own=t;put();}
+  if(t&&t!==o.own){A.s='#'+t;const n=Date.now(),l=o.l[t]||[0,0];o.l[t]=[n,l[1]];
+    const K=Object.keys(o.l).filter(k=>k!==t).sort((a,b)=>o.l[a][0]-o.l[b][0]);for(const k of K){if(Object.keys(o.l).length<=4)break;let ts=1/0;try{ts=+(JSON.parse(localStorage.getItem(I[0]+'#'+k))||{ts:0}).ts||0;}catch(e){}
+      if(ts<=o.l[k][1]){for(const i of I)try{localStorage.removeItem(i+'#'+k);}catch(e){}delete o.l[k];}}
+    put();}
+  A.ok=n=>{if(A.s&&o.l[t]){o.l[t][1]=n;put();}};
+  A.ya=p=>{let u='';try{if(p.getMode?p.getMode()!=='lite':p.isAuthorized&&p.isAuthorized())u=String(p.getUniqueID()||'');}catch(e){}if(!u)return false;const n='y'+h(u);
+    if(!o.own){o.own=o.cur=t=n;put();return false;}if(n===(t||o.own))return false;const c=o.cur;o.cur=n;if(!put()){o.cur=c;return false;}
+    A.sw=true;const go=()=>{if(typeof G!=='undefined'&&G||typeof PAY!=='undefined'&&PAY.busy||typeof adShowing!=='undefined'&&adShowing)setTimeout(go,1000);else location.reload();};go();return true;};
+  return A;})();
 /* ================= сохранение =================
    localStorage — сразу. Облако (Яндекс: player.setData, VK: VKWebAppStorage) — ТОЛЬКО после того, как облако прочитано
    и слито с тем, что на устройстве (cloudReady). Слияние, а не замена: прогресс — максимум/объединение,
    золото — облако + заработанное здесь с последней сверки (cloudBase — сколько золота лежит в облаке). */
-const SKEY='bogatyr-v1';
+const SKEY='bogatyr-v1'+AK.s;
 function freshSave(){return {v:1,ts:0,gold:0,forge:{},village:{},armory:{},done:{},best:{},endBest:0,afkT:0,hero:'dob',sound:1,music:1,vm:.6,vs:.8,runs:0,kills:0,gift:0,tut:0};}
 let S=freshSave();
 try{const r=localStorage.getItem(SKEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object'&&!Array.isArray(o))S=Object.assign(S,o);}}catch(e){}
@@ -58,7 +77,7 @@ function fixSave(){const ob=v=>v&&typeof v==='object'&&!Array.isArray(v);
   if(typeof META_HK==='function')META_HK('FIX',S);} /* мета «Подворье»: починка своих ключей (при самой первой загрузке META_HK ещё нет — meta.js чинит S сам при загрузке) */
 fixSave();
 /* 27.12 «чистое устройство»: метка держится, пока облако ни разу не слито (закрыл игру посреди первого боя — и при втором входе облако главное, а золото первого боя прибавляется) */
-const FRKEY='bogatyr-fresh';let FR0=false;try{if(!S.ts)localStorage.setItem(FRKEY,'1');FR0=localStorage.getItem(FRKEY)==='1';}catch(e){}
+const FRKEY='bogatyr-fresh'+AK.s;let FR0=false;try{if(!S.ts)localStorage.setItem(FRKEY,'1');FR0=localStorage.getItem(FRKEY)==='1';}catch(e){}
 const BOOT={ts:S.ts||0,fresh:!S.ts||FR0}; // что было на этом устройстве при запуске
 /*STAT*/
 /* ===== STAT v1.9 (06.11.2026; v1.8 — 29.10, v1.7 — 24.10, v1.6 — 12.10, v1.5 — 11.10, v1.4 — 09.10, v1.3 — 08.10, v1.2 — 04.10, v1 — 29.09): своя ОБЕЗЛИЧЕННАЯ статистика — общий модуль всех игр =====
@@ -326,12 +345,12 @@ var STAT=(function(){
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 // S: облако ЗАМЕНЯЕТ объект S (mergeSave) — модулю даём «окно» в текущий S (отметки stc всегда пишутся в живое сохранение)
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev',STAT_FB='https://stat.assortiz.ru/ev'; /* bb2 (13.10): облако Яндекса лежит с 11.10 → свой сервер ПЕРВЫМ, облако — запасным. Вернуть как было: url:STAT_URL и убрать url2 */
-STAT.init({g:'bogatyr',gv:'v27.6-122715',plat:PLAT,lang:LANG,url:STAT_FB,url2:STAT_URL,now:()=>nowMs(),S:{get stc(){return S.stc;},set stc(v){S.stc=v;}}});
+STAT.init({g:'bogatyr',gv:'v27.7-122723',plat:PLAT,lang:LANG,url:STAT_FB,url2:STAT_URL,now:()=>nowMs(),S:{get stc(){return S.stc;},set stc(v){S.stc=v;}}});
 // STAT v1.2 (04.10): ern — откуда золото (lvl поход, ad ролик, gift подарок/вход, chest сундук дня, buy покупка, quest задания/достижения, oth казна и прочее);
 // statProg — прогресс на входе (pl: пройдено глав, cn: золото, bt: облако хоть раз отдало сохранение — метка устройства bogatyr-cl) + cfg; после облака, не позже 2,5 с
-function ern(s,n){n=Math.round(n);if(n>0)STAT.earn(s,n);}
+function ern(s,n){cloudNow=1;n=Math.round(n);if(n>0)STAT.earn(s,n);}
 let statPr=false;
-function statProg(cl){if(cl)try{localStorage.setItem('bogatyr-cl','1');}catch(e){}if(statPr)return;statPr=true;let bt=0;try{bt=localStorage.getItem('bogatyr-cl')?1:0;}catch(e){}
+function statProg(cl){if(cl)try{localStorage.setItem('bogatyr-cl'+AK.s,'1');}catch(e){}if(statPr)return;statPr=true;let bt=0;try{bt=localStorage.getItem('bogatyr-cl'+AK.s)?1:0;}catch(e){}
   STAT.progress({pl:Object.keys(S.done||{}).length,cn:Math.floor(S.gold||0),bt:bt});STAT.bal(Math.floor(S.gold||0));
   const c={snd:S.sound?1:0,calm:S.calm?1:0};try{if(window.LOOK&&LOOK.cur)c.th=String(LOOK.cur());}catch(e){}STAT.cfg(c);statPrg();}
 setTimeout(()=>statProg(0),2500);
@@ -345,20 +364,74 @@ function statPrg(){if(typeof vkmCheck==='function')vkmCheck(); /* миссии V
 document.addEventListener('visibilitychange',()=>{if(document.hidden){statHidT=Date.now();return;}if(statPr&&statHidT&&Date.now()-statHidT>30*60e3){statPrgK='';statPrg();}});
 /* 27.12, VK: сколько золота было при последней сверке с облаком — помним и после закрытия: заработанное без сети не пропадает.
    t — отметка сохранения: играла другая версия (она о записи не знает) — не верим, считаем по-старому. y — своя запись, ответа на которую не дождались: облако её уже держит */
-const CBKEY='bogatyr-cb',CB0=(()=>{try{const c=PLAT==='vk'&&JSON.parse(localStorage.getItem(CBKEY));return c&&c.t===S.ts&&isFinite(c.b)&&!BOOT.fresh?c:null;}catch(e){return null;}})();
-function cbSave(){if(PLAT!=='vk'||BOOT.fresh)return;try{localStorage.setItem(CBKEY,JSON.stringify({t:S.ts,b:cloudBase,y:vkTry}));}catch(e){}}
+const CBKEY='bogatyr-cb'+AK.s,CB0=(()=>{try{const c=PLAT==='vk'&&JSON.parse(localStorage.getItem(CBKEY));return c&&c.t===S.ts&&isFinite(c.b)&&!BOOT.fresh?c:null;}catch(e){return null;}})();
+function cbSave(){if(PLAT!=='vk'||BOOT.fresh)return;try{localStorage.setItem(CBKEY,JSON.stringify({t:S.ts,b:cloudBase}));}catch(e){}}
 let loginMerge=false,cloudBase=BOOT.fresh?0:CB0?+CB0.b:S.gold||0,cloudReady=false,cloudPending=null,cloudT=0,cloudLast=0,cloudBusy=false;
-const CLOUD_GAP=PLAT==='vk'?15000:3500; // VK — не чаще раза в 15 с; Яндекс — лимит 100 записей за 5 мин
-function save(){S.ts=Date.now();STAT.bal(Math.floor(S.gold||0));try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}cbSave();cloudQueue();}
-function cloudQueue(){if(!cloudReady||cloudPending||cloudT)return;cloudT=setTimeout(cloudSave,Math.max(2000,CLOUD_GAP-(Date.now()-cloudLast)));}
-function cloudSave(now){clearTimeout(cloudT);cloudT=0;if(!cloudReady||cloudPending)return;
-  if(cloudBusy&&!(now&&YP)){cloudT=setTimeout(cloudSave,2000);return;}
-  const str=JSON.stringify(S),gold=S.gold;cloudLast=Date.now();
-  try{if(YP){cloudBusy=true;YP.setData(JSON.parse(str),!!now).then(()=>{cloudBase=gold;},()=>{}).then(()=>{cloudBusy=false;});}
-    else if(PLAT==='vk'&&VK){cloudBusy=true;vkSaveCloud(str,gold).then(ok=>{cloudBusy=false;if(ok===2){cloudReady=false;STAT.ev('b3',{a:'obl',k:'dva'});vkCloudInit(2);}else if(ok){cloudBase=gold;cbSave();}});}}catch(e){cloudBusy=false;}}
+/* v27.7: СЧЁТ ЗОЛОТА ПО УСТРОЙСТВАМ. Раньше: «облако + заработанное здесь с последней сверки» — два телефона, писавшие разом, теряли заработок и купленное за голоса.
+   Золото = L + счётчики в S.stats (ключи с «~»): ~a<устройство> заработано, ~m<устройство> потрачено, ~o<заказ> золото заказа, ~l<заказ> заказ выдан вещью (его золото не считаем), ~p<заказ> доплата к нему золотом, ~b<товар> разовый бонус, ~k<строка> её золото уже в остатке устройства, где заказ выдала прежняя версия, ~d<…> прощённый долг.
+   Все только растут, а S.stats и прежние версии сливают по максимуму: порядок и повтор слияний не важны, один заказ на двух телефонах — одна строка.
+   L — что насчитали прежние версии: S.gz={s:метка записи, L:[золото, время, строки, чьё золото в нём уже есть]}; gz.s не равно ts — писала прежняя версия, L считаем заново. Пока облако ни разу не слито, gz нет: своё — всё сверх cloudBase */
+const LDG=(()=>{const IDK='bogatyr-did'+AK.s,me=Math.random().toString(36).slice(2,8),r2=x=>Math.round((+x||0)*100)/100,ob=v=>!!v&&typeof v==='object'&&!Array.isArray(v),newId=()=>'x'+Math.random().toString(36).slice(2,8);
+  let id='',p0=[0,0],loc=false,hzG=null; // hzG — золото записи v27.6, о которой неизвестно, легла ли она: поверх уже чужая
+  const own=n=>{id=n;try{localStorage.setItem(IDK,id+':'+me);}catch(e){}},snap=()=>{p0=[+S.stats['~a'+id]||0,+S.stats['~m'+id]||0];};
+  const val=(t,K)=>{let v=0;const no=q=>t['~k'+q]||Array.isArray(K)&&K.indexOf(q)>=0;if(ob(t))for(const k in t)if(k[0]==='~'){const c=k[1],n=+t[k]||0;if(c==='k'||(c==='o'||c==='p'||c==='b')&&no((c==='p'?'o':c)+k.slice(2)))continue;if(c==='m'||c==='p')v-=n;else if(c!=='l'&&!(c==='o'&&t['~l'+k.slice(2)]))v+=n;}return r2(v);};
+  /* заказ или бонус выдала прежняя версия — его золото уже лежит в общем числе, и строка того же заказа с другого телефона не считается второй раз. Лежит в L — список L[2] (выбрали другое L — список другой);
+     лежит в остатке этого устройства (~a) — метка ~k. rk — покупки сохранения x, для которых в счёте D нет строки */
+  const rk=(x,D)=>{const K=(Array.isArray(x.payV)?x.payV:[]).filter(o=>!/^x:/.test(o)).map(o=>'o'+o).concat((Array.isArray(x.payT)?x.payT:[]).map(t=>'o'+tok(t)));if(ob(x.buyB))for(const k in x.buyB)if(x.buyB[k])K.push('b'+k);
+    return K.filter(k=>!D['~'+k]&&!(k[0]==='o'&&D['~l'+k.slice(1)]));},uni=(a,b)=>[...new Set((Array.isArray(a)?a:[]).concat(b||[]))];
+  let k0=[]; // L[2] сохранения, поверх которого играла v27.6
+  const gzOk=o=>ob(o.gz)&&Array.isArray(o.gz.L)&&isFinite(o.gz.L[0]);
+  const add=x=>{let q='';try{q=localStorage.getItem(IDK)||'';}catch(e){}if(q&&q!==id+':'+me){own(newId());p0=[0,0];} /* игру открыли ещё раз на этом же устройстве — своё дальше пишем под новым именем */
+    const k=(x>0?'~a':'~m')+id;S.stats[k]=r2((+S.stats[k]||0)+Math.abs(x));};
+  function mark(){if(!S.gz||typeof S.gold!=='number'||!isFinite(S.gold))return;const x=r2(S.gold-S.gz.L[0]-val(S.stats,S.gz.L[2]));if(x)add(x);S.gz.s=S.ts;}
+  function first(){if(!S.gz){S.gz={s:0,L:[r2(cloudBase-val(S.stats,k0)),0,k0]};mark();}} // первая встреча с облаком: сверенное раньше — L, остальное — это устройство
+  {let q='';try{q=(localStorage.getItem(IDK)||'').split(':')[0];}catch(e){}own(q&&!BOOT.fresh?q:newId());snap();
+    if(S.gz&&(!gzOk(S)||S.gz.s!==S.ts)){k0=gzOk(S)?uni(S.gz.L[2]):[];if(CB0)delete S.gz;else{k0=uni(k0,rk(S,ob(S.stats)?S.stats:{}));S.gz={s:S.ts,L:[r2(S.gold-val(S.stats,k0)),S.ts,k0]};}loc=!CB0;} // после v27.7 здесь играла прежняя версия: v27.6 помнит, сколько уже в облаке (CB0), — остальное своё; v27.5 не помнит
+    if(BOOT.fresh&&!S.gz)S.gz={s:0,L:[0,0]};}
+  /* облако d перед слиянием → L итога */
+  function take(d,prev){if(loginMerge){for(const k in S.stats)if(k[0]==='~')delete S.stats[k];delete S.gz;cloudBase=S.gold;own(newId());} // вход в аккаунт Яндекса: счёт — аккаунта, больше из двух золот возьмёт mergeProgress
+    const D=ob(d.stats)?d.stats:{},V=Array.isArray(d.payV)?d.payV:[];
+    if(!S.gz){ // первый вход после прежней версии. Легла ли её последняя запись: нет в облаке хоть одного нашего заказа — не легла
+      if(hzG!==null&&(Array.isArray(S.payV)?S.payV:[]).every(o=>V.indexOf(o)>=0)&&(S.gold!==hzG||(+d.runs||0)>=(+S.runs||0)&&(+d.kills||0)>=(+S.kills||0)))cloudBase=hzG;
+      if(!ob(S.stats))S.stats={};const syn=gzOk(d)&&d.gz.s===d.ts?uni(d.gz.L[2]):rk(d,D);for(const k of rk(S,S.stats))if(syn.indexOf(k)<0)S.stats['~k'+k]=1;} // уже в облаке — оно в L, иначе в своём остатке
+    hzG=null;first();mark();const a='~a'+id,m='~m'+id;
+    if((+D[a]||0)>(+S.stats[a]||0)||(+D[m]||0)>(+S.stats[m]||0)){const x=r2((+S.stats[a]||0)-p0[0]),y=r2((+S.stats[m]||0)-p0[1]);S.stats[a]=p0[0];S.stats[m]=p0[1];own(newId());if(x)S.stats['~a'+id]=x;if(y)S.stats['~m'+id]=y;} // под нашим именем пишет ещё кто-то (копия): своё за этот заход — под новым
+    const M=S.gz.L;if(gzOk(d)&&d.gz.s===d.ts)return (+d.gz.L[1]||0)>M[1]?[r2(d.gz.L[0]),+d.gz.L[1],uni(d.gz.L[2])]:M;
+    if((loc||prev)&&M[1]>+d.ts)return M;const kd=gzOk(d)?uni(d.gz.L[2]):[],v=r2((+d.gold||0)-val(D,kd)),K=uni(kd,rk(d,D)); // писала прежняя версия
+    return v===M[0]&&K.every(k=>uni(M[2]).indexOf(k)>=0)?[v,M[1]||+d.ts||1,uni(M[2])]:[v,Math.max(+d.ts||1,M[1]+1),K];}
+  function tok(t){let h=5381;t=String(t);for(let i=0;i<t.length;i++)h=Math.imul(h,33)^t.charCodeAt(i);return 'y'+(h>>>0).toString(36);}
+  /* золото итога; потратили на двух телефонах больше, чем было, — долг прощаем одной строкой: на обоих она одинаковая */
+  function sum(o,L){let v=r2(L[0]+val(o.stats,L[2]));if(v<0){let h=5381;const q=L[0]+Object.keys(o.stats).filter(k=>k[0]==='~').sort().map(k=>k+o.stats[k]).join();for(let i=0;i<q.length;i++)h=Math.imul(h,33)^q.charCodeAt(i);o.stats['~d'+(h>>>0).toString(36)]=-v;v=0;}return v;}
+  function done(L){S.gz={s:S.ts,L};loc=false;snap();}
+  /* выдача покупки: золото — строкой заказа (или разового бонуса) */
+  function as(key,fn){mark();const g=S.gold;fn();const x=r2(S.gold-g);if(!key)return;if(x>0)S.stats['~'+key]=Math.max(+S.stats['~'+key]||0,x);else if(key[0]==='o'){const o=key.slice(1);S.stats['~l'+o]=1;if(x<0)S.stats['~p'+o]=Math.max(+S.stats['~p'+o]||0,-x);}}
+  const has=o=>!!(S.gz&&uni(S.gz.L[2]).indexOf('o'+o)>=0||ob(S.stats)&&(S.stats['~ko'+o]||S.stats['~o'+o]||S.stats['~l'+o]));
+  const keeps=(a,b)=>{for(const k in a)if(k[0]==='~'&&!((+b[k]||0)>=a[k]))return false;return true;}; // всё ли из счёта a есть в b
+  return {mark,first,take,hz:g=>{hzG=g;},sum,done,as,has,tok,keeps,id:()=>id};})();
+/* v27.7 (образец — Оборона v6.7): у VK предел обращений к хранилищу — около 1000 в час на игрока, на всех его устройствах. Держим не больше 700 на два телефона: обычная запись — раз в минуту и реже (по цене записи),
+   награда — через 1,5 с, но не чаще раза в 20 с; покупка и сворачивание — сразу. Рядом пишет второй телефон — у каждого половина. Яндекс — лимит 100 записей за 5 мин */
+let vkCalls=[],vkTwo=0,vkTill=0,vkErrN=0,vkErrT=0,vkCost=9,vkTot=0,vkTot0=0,cloudNow=0,cloudSoon=0,cloudSeq=0,cloudWait=[];
+function vkUsed(){const t=Date.now()-36e5;while(vkCalls.length&&vkCalls[0]<t)vkCalls.shift();return vkCalls.length;}
+const vkPair=()=>Date.now()-vkTwo<36e5;
+function cloudGap(){return PLAT==='vk'?Math.max(60000,vkCost*36e5/(vkPair()?230:560)):3500;}
+// сдержит слово, когда в облако ляжет запись, начатая не раньше этой минуты
+function cloudDone(ms){return new Promise((ok,no)=>{const w={n:cloudSeq,ok};cloudWait.push(w);setTimeout(()=>{const i=cloudWait.indexOf(w);if(i>=0)cloudWait.splice(i,1);no(new Error('cloud'));},ms||90000);});}
+function save(){if(AK.sw)return;S.ts=Date.now();LDG.mark();STAT.bal(Math.floor(S.gold||0));try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}cbSave();cloudQueue();}
+function cloudQueue(){const now=Date.now(),soon=cloudNow&&PLAT==='vk'&&!cloudSoon&&vkUsed()<(vkPair()?170:480);cloudNow=0;if(!cloudReady||cloudPending)return;if(soon&&cloudT){clearTimeout(cloudT);cloudT=0;}if(cloudT)return;
+  if(soon)cloudSoon=1;cloudT=setTimeout(cloudSave,Math.max(soon?1500:2000,(soon?20000:cloudGap())-(now-cloudLast),PLAT==='vk'?vkTill-now:0));}
+function cloudLater(ms){clearTimeout(cloudT);cloudT=setTimeout(cloudSave,ms);}
+function cloudSave(now){clearTimeout(cloudT);cloudT=0;cloudSoon=0;if(!cloudReady||cloudPending)return;now=now===true;
+  if(YP){if(cloudBusy&&!now){cloudLater(2000);return;}LDG.mark();const str=JSON.stringify(S),gold=S.gold,n=++cloudSeq,ak0=Date.now();cloudLast=Date.now();
+    try{cloudBusy=true;YP.setData(JSON.parse(str),!!now).then(()=>{cloudBase=gold;cloudOk(n,ak0);},()=>{}).then(()=>{cloudBusy=false;});}catch(e){cloudBusy=false;}return;}
+  if(PLAT!=='vk'||!VK)return;if(cloudBusy){vkAgain=1;return;}
+  const w=Date.now(),cap=vkPair()?290:650;if(w<vkTill&&!(now&&(vkErrN<2||w-vkErrT>30000))){cloudLater(vkTill-w);return;} // хранилище отказывает — ждём, всё лежит на устройстве
+  if(vkUsed()+vkCost>cap){cloudLater(Math.max(5000,Math.min(cloudGap(),vkCalls[0]+36e5-w)));return;}
+  cloudLast=w;vkRun();}
+function cloudOk(n,a){AK.ok(a);for(const x of cloudWait.filter(x=>x.n<n)){cloudWait.splice(cloudWait.indexOf(x),1);x.ok();}}
 function cloudFlush(){if(cloudReady&&!cloudPending)cloudSave(true);} // сворачивание — сразу
 // слияние: d — облако, L — это устройство; useCloud — настройки брать из облака
 const MOD_MG={pet:'petMerge',tro:'troMerge',terem:'tmMerge',slava:'SL_MERGE',zab:'ZAB_MERGE',meta:'META_MERGE',wpn:'wpnMerge'}; // ключ сохранения → слияние его модуля
+let goldL=[0,0],vkOldSet=false; // goldL — L итога (LDG.take), vkOldSet — облако прочитано из прошлого набора
 function mergeProgress(d,loc,useCloud){const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},o=Object.assign(freshSave(),JSON.parse(JSON.stringify(loc)));
   if(d.armV!==2){d=Object.assign({},d,{armory:Object.assign({},ob(d.armory)),armL:Object.assign({},ob(d.armL))});armMig(d.armory,d.armL);} // облако старой версии: Оружейная → новые уровни до максимума
   if((ob(loc).armV|0)!==2){o.armory=Object.assign({},ob(o.armory));o.armL=Object.assign({},ob(o.armL));armMig(o.armory,o.armL);}o.armV=2;
@@ -369,7 +442,7 @@ function mergeProgress(d,loc,useCloud){const ob=v=>v&&typeof v==='object'&&!Arra
   for(const k of['endBest','runs','kills','bosses','curseMax','eco','gift','tut','nb'])o[k]=Math.max(+o[k]||0,+d[k]||0);
   for(const k in d)if(/^seen\d+$/.test(k)&&d[k])o[k]=1;
   o.afkT=BOOT.fresh?(+d.afkT||o.afkT):Math.max(+o.afkT||0,+d.afkT||0);
-  o.gold=Math.max(0,Math.round((+d.gold||0)+((+loc.gold||0)-cloudBase)));
+  o.gold=LDG.sum(o,goldL); // v27.7: счёт по устройствам
   if(loginMerge){loginMerge=false;o.gold=Math.max(o.gold,Math.round(+loc.gold||0));} // гость вошёл в аккаунт: золото гостя не «пропадает» — берём большее
   const later=(a,b)=>!a?b:!b?a:(b.last>a.last||b.last===a.last&&(b.n||0)>(a.n||0))?b:a;
   o.login=later(ob(o.login).last?o.login:null,ob(d.login).last?d.login:null)||o.login;o.streak=later(ob(o.streak).last?o.streak:null,ob(d.streak).last?d.streak:null)||o.streak;
@@ -388,19 +461,19 @@ function mergeProgress(d,loc,useCloud){const ob=v=>v&&typeof v==='object'&&!Arra
     else if(MOD_MG[k]&&typeof window[MOD_MG[k]]!=='function'&&typeof BB2==='object'&&BB2.mx)o[k]=BB2.mx(o[k],JSON.parse(JSON.stringify(d[k])));}
   o.ts=Math.max(+o.ts||0,+d.ts||0);return o;}
 function mergeSave(d){if(!d||typeof d!=='object'||Array.isArray(d)||!d.ts)return false;
-  const soc=S.soc;S=mergeProgress(d,S,BOOT.fresh||d.ts>(S.ts||0));if(soc&&typeof soc==='object'){S.soc=soc;if(typeof SOC!=='undefined')SOC.merge(d.soc);} // «Друзья и игры»: тот же объект (модуль держит ссылку), облако — слиянием
+  const soc=S.soc;goldL=LDG.take(d,vkOldSet);S=mergeProgress(d,S,BOOT.fresh||d.ts>(S.ts||0));if(soc&&typeof soc==='object'){S.soc=soc;if(typeof SOC!=='undefined')SOC.merge(d.soc);} // «Друзья и игры»: тот же объект (модуль держит ссылку), облако — слиянием
   STAT.merge(d.stc); // статистика: день установки — раньше, сеансов — больше
-  fixSave();cloudBase=+d.gold||0;BOOT.fresh=false;return true;}
+  fixSave();LDG.done(goldL);cloudBase=+d.gold||0;BOOT.fresh=false;return true;}
 // облако прочитано: d — сохранение из облака или null (облако пустое). Во время похода — ждём возврата в меню (cloudApply)
 function cloudIn(d){if(typeof G!=='undefined'&&G){cloudPending={d};return;}applyCloud(d);}
 function applyCloud(d){cloudPending=null;let changed=false;
-  try{changed=mergeSave(d);}catch(e){console.warn('cloud merge',e);return;} // не слилось — в облако не пишем
-  loginMerge=false;cloudReady=true;BOOT.fresh=false;save();try{localStorage.removeItem(FRKEY);localStorage.removeItem('bogatyr-bad');}catch(e){}statProg(d&&d.ts?1:0);if(changed&&typeof onCloud==='function')onCloud();}
+  try{changed=mergeSave(d);if(!changed){LDG.first();if(!S.gz.L[1])S.gz.L[1]=S.ts||1;}}catch(e){console.warn('cloud merge',e);return;} // не слилось — в облако не пишем
+  loginMerge=false;cloudReady=true;BOOT.fresh=false;save();if(PLAT==='vk')cloudSave(true);try{localStorage.removeItem(FRKEY);localStorage.removeItem('bogatyr-bad'+AK.s);}catch(e){}statProg(d&&d.ts?1:0);if(changed&&typeof onCloud==='function')onCloud();}
 function cloudApply(){if(cloudPending&&!(typeof G!=='undefined'&&G))applyCloud(cloudPending.d);}
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);}
 // Яндекс: читаем облако с таймаутом; не вышло — повторяем (3 раза через 10 с, дальше раз в минуту)
 async function yCloud(n){if(!ysdk)return;
-  try{if(!YP)YP=await withTimeout(ysdk.getPlayer({scopes:false}),10000);const d=await withTimeout(YP.getData(),10000);cloudIn(d&&d.ts?d:null);}
+  try{if(!YP)YP=await withTimeout(ysdk.getPlayer({scopes:false}),10000);if(AK.ya(YP))return;const d=await withTimeout(YP.getData(),10000);cloudIn(d&&d.ts?d:null);}
   catch(e){setTimeout(()=>yCloud(Math.max(0,n-1)),n>0?10000:60000);}}
 const YG={
   start(){try{ysdk&&ysdk.features.GameplayAPI&&ysdk.features.GameplayAPI.start();}catch(e){}},
@@ -408,7 +481,7 @@ const YG={
 };
 function loadScript(src,ms){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);setTimeout(no,ms||20000);});}
 // ответ VK с ограничением по времени (вне VK мост не отвечает)
-function vkSend(method,params,ms){return Promise.race([window.vkBridge.send(method,params||{}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms||4000))]);}
+function vkSend(method,params,ms){if(/^VKWebAppStorage/.test(method)){vkCalls.push(Date.now());vkTot++;}return Promise.race([window.vkBridge.send(method,params||{}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms||4000))]);}
 /*SOC*/
 /* ===== SOC v2.6 (24.10, решение владельца: сообщество «Игры во дворе» — предложение СО 2-ГО захода и первым в очереди (после уведомлений); НАГРАДА за вступление (п. 2.6.2 разрешает) — настройка SOC.init(…,{grp:{n,c,give}}), один раз на игрока, помним в S.soc.grw (облако); кнопки в ⚙ «📣 Новости двора» и «🔔 Сообщать о новом» (VKWebAppAllowMessagesFromGroup); статистика soc a:'grp' r:'rew', a:'msg' — см. «v2.6» ниже. v2.5 — 15.10: в Одноклассниках «Ещё игры» НЕТ — SOC.list() там пуст, open() сразу false, кнопка «🎲 Игры» прячется сама по SOC.can('more'); причина — VKWebAppOpenApp {app_id:<ID в ОК>, app_is_local:true} в ОК игру не открывает, модерация ОК отклонила Выезд 15.10. v2.4 — 06.10 вечер: уведомления в статистике — день игрока, код ошибки, «включены ли» раз за сеанс; кнопка в ⚙ возвращается, если игрок выключил их в VK; Гастроном в «Ещё игры»; off:'all' действует и в ОК — см. «v2.4» ниже. v2.3 — 06.10: события VK — лента друзей, таблица, миссии: SOC.level/score/mission через свою функцию ?op=vkev; разрешение на уведомления — SOC.ntf и предложение 'ntf'; см. «v2.3» ниже. v2.2 — 04.10: Одноклассники — см. «ОК» ниже; v2.1 — 04.10: итоги в STAT — событие soc; v2 — 29.09.2026; v2 — дружит с REF: «Позвать друзей» = ссылка с #ref): друзья, избранное, «Ещё игры во дворе» — ТОЛЬКО VK с мостом; в Яндексе молчит =====
    Общий модуль для всех игр. Источник — ~/Projects/hobby-analytics/soc/soc.js (правки — только там, потом soc-sync.sh).
@@ -713,44 +786,82 @@ const EV_URL=(()=>{const m=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&
 /* VK хранит значение до 4096 байт: режем на куски по 1800 символов. Два набора кусков (sa… и sb…) по очереди:
    пишем новый набор ПОСЛЕДОВАТЕЛЬНО, «оглавление» svn = набор:кусков:длина — строго последним. Пока новый набор не дописан,
    старый цел. Старый формат (sv*, svn = число кусков) читается. Битое облако ≠ пустое: не пишем, читаем ещё раз. */
-const VK_CHUNK=1800,VK_MAXCH=60;let vkBuf='sv',vkSvn=null,vkTry=CB0&&CB0.y||null; // vkSvn — оглавление, которое это устройство прочло или записало последним
+const VK_CHUNK=1800,VK_MAXCH=60;let vkAgain=0,vkLast='',vkBuf='sv',vkSvn=null,vkTry=CB0&&CB0.y||null; // vkSvn — оглавление, которое это устройство прочло или записало последним
+/* v27.7: МЕТКИ ЦЕЛОСТИ (описание — hobby-analytics/prokachka-2512/plany/OBLAKO-VSE/METKA-OGLAVLENIE.md). Куски двух телефонов, писавших разом, складываются в целый на вид текст: золото от одного, отметка о заказе от другого.
+   1) первым полем записи — второй «ts» с суммой остального текста: {"ts":<сумма>,…,"ts":<время>,…} (разбор берёт последний); 2) в каждом куске — пробел после «":»: JSON.stringify его не ставит, после разбора старой версией он исчезает;
+   3) в оглавлении после точки — 18 нулей, 1, длина прошлого набора (6 знаков), случайные 4: как число это та же длина, старые версии читают.
+   Есть такой пробел или метка в оглавлении, а суммы нет или не сходится, — запись не целая. Нет ничего — писала прежняя версия, верим */
+function vkHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function vkMark(j){return '{"ts":'+vkHash(j.replace(/([^\\])": /g,'$1":'))+','+j.slice(1);}
+function vkTab(c){let i=c.indexOf('":',c.length>>1);const ok=()=>i>0&&c[i-1]!=='\\'&&i<c.length-3;while(i>=0&&!ok())i=c.indexOf('":',i+1);if(i<0){i=c.lastIndexOf('":',c.length>>1);while(i>0&&!ok())i=c.lastIndexOf('":',i-1);}return i>0?c.slice(0,i+2)+' '+c.slice(i+2):c;}
+const vkPack=(j,lim)=>vkCut(vkMark(j),lim).map(vkTab);
+const vkSign=h=>/\.0{18}1(\d{6})\d{4}$/.exec(h||''); // [1] — длина прошлого набора, 0 — не знаем
+const vkSv=(p,n,len)=>p+':'+n+':'+len+'.'+'0'.repeat(18)+(1e6+(vkLen<1e6?vkLen:0))+String(Math.floor(Math.random()*1e4)).padStart(4,'0');
+function vkMix(t,h){const u=t.replace(/([^\\])": /g,'$1":'),m=/^\{"ts":(\d{1,10}),/.exec(u);return m?vkHash('{'+u.slice(m[0].length))!==+m[1]:u.length!==t.length||!!vkSign(h);}
+// последние 7 суток в облако писала прежняя версия (оглавление без метки)
+function vkOldNear(){try{return Date.now()-(+localStorage.getItem('bogatyr-old'+AK.s)||0)<6048e5;}catch(e){return false;}}
+let vkLen=0; // длина набора, на который указывает оглавление
+// сколько мс назад это устройство впервые увидело битой запись с таким оглавлением (помнит и после закрытия: заходы бывают короче 3 минут)
+function vkBadAge(h){const K='bogatyr-wait'+AK.s,n=Date.now();try{const w=JSON.parse(localStorage.getItem(K)||'0');if(w&&w[0]===h&&n>=w[1])return n-w[1];localStorage.setItem(K,JSON.stringify([h,n]));return 0;}catch(e){return 1e9;}}
+const vkRaw=o=>JSON.stringify(Object.assign({},o,{ts:0,gz:o.gz?{L:o.gz.L}:0}));
 function vkKV(r){const m={};(r&&r.keys||[]).forEach(k=>m[k.key]=k.value);return m;}
 // 27.12: ждём ответа до 10 с (было 4 — на медленной связи облако не читалось вовсе); нет ключа в ответе — это не «пусто», читаем ещё раз;
 // набор, на который указывает svn, битый (запись оборвалась) — на последней попытке берём прошлый целый набор
 const VK_RD=10000;
 // своя запись без ответа (vkTry): оглавление то же, что ДО неё (o) — не дошла, остаток прежний; любое другое — дошла (своё или поверх уже писало второе устройство, прочтя наше)
 async function vkLoadCloud(last){const r0=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},VK_RD));let h=r0.svn;
-  if(h===undefined)h=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},VK_RD)).svn;h=h||'';vkSvn=h;if(vkTry){if(h!==vkTry.o)cloudBase=vkTry.g;vkTry=null;}if(!h)return {empty:true};
+  if(h===undefined)h=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},VK_RD)).svn;
+  if(h===undefined){let cl='';try{cl=localStorage.getItem('bogatyr-cl'+AK.s);}catch(e){}if(!last||cl)throw new Error('nokey');} // ответ без ключа — не «пусто»
+  h=h||'';vkSvn=h;vkLast='';vkOldSet=false;if(vkTry){if(h===vkTry.sv)cloudBase=vkTry.g;else if(h!==vkTry.o)LDG.hz(vkTry.g);vkTry=null;}if(!h)return {empty:true};
   const q=h.split(':');let p='sv',n=+h,len=-1;if(q.length===3){p=q[0];n=+q[1];len=+q[2];}
   try{if(!(n>0&&n<=VK_MAXCH))throw new Error('bad');const keys=[];for(let i=0;i<n;i++)keys.push(p+i);
     const m=vkKV(await vkSend('VKWebAppStorageGet',{keys},VK_RD));let str='';for(const k of keys){if(!m[k])throw new Error('bad');str+=m[k];}
-    if(len>=0&&str.length!==len)throw new Error('bad');let d;try{d=JSON.parse(str);}catch(e){throw new Error('bad');}
-    if(!d||typeof d!=='object')throw new Error('bad');vkBuf=p;return {d};}
-  catch(e){if(!last||e.message!=='bad'||p==='sv')throw e;const o=p==='sa'?'sb':'sa',d=await vkLoadPrev(o,Math.min(VK_MAXCH,(n>0?n:10)+4));if(!d)throw e;STAT.ev('b3',{a:'obl',k:'prev'});vkBuf=o;return {d};}}
-async function vkLoadPrev(p,n){const keys=[];for(let i=0;i<n;i++)keys.push(p+i);const m=vkKV(await vkSend('VKWebAppStorageGet',{keys},VK_RD));let str='';
-  for(const k of keys){if(!m[k])return null;str+=m[k];if(str.charAt(str.length-1)==='}')try{const d=JSON.parse(str);if(d&&typeof d==='object'&&d.ts)return d;}catch(e){}}return null;}
+    if(len>=0&&str.length!==len||vkMix(str,h))throw new Error('bad');let d;try{d=JSON.parse(str);}catch(e){throw new Error('bad');}
+    if(!d||typeof d!=='object')throw new Error('bad');vkBuf=p;vkLen=str.length;if(!vkSign(h))try{localStorage.setItem('bogatyr-old'+AK.s,String(Date.now()));}catch(x){}return {d};}
+  catch(e){if(!last||e.message!=='bad'||p==='sv')throw e;const sg=vkSign(h);
+    /* запись прежней версии испорчена нашими опоздавшими кусками. Её телефон считает своё сданным: вернёмся к прошлому набору — его покупки пропадут. Ждём до 3 минут: при следующем сохранении он запишет всё заново в другой набор */
+    if(!sg&&vkBadAge(h)<18e4)throw new Error('wait');
+    const o=p==='sa'?'sb':'sa',d=await vkLoadPrev(o,Math.min(VK_MAXCH,(n>0?n:10)+4),sg?+sg[1]:0);if(!d)throw e;STAT.ev('b3',{a:'obl',k:'prev'});vkBuf=o;vkOldSet=true;return {d};}}
+async function vkLoadPrev(p,n,len){const keys=[];for(let i=0;i<n;i++)keys.push(p+i);const m=vkKV(await vkSend('VKWebAppStorageGet',{keys},VK_RD));let str='';
+  for(const k of keys){if(!m[k])return null;str+=m[k];if(str.charAt(str.length-1)==='}'&&(!len||str.length===len)&&!vkMix(str))try{const d=JSON.parse(str);if(d&&typeof d==='object'&&d.ts){vkLen=str.length;return d;}}catch(e){}}return null;}
 /* 27.12 (два устройства): перед записью сверяем оглавление. Стало другим — писало второе устройство: сначала прочесть и слить (вернёт 2), иначе своё легло бы поверх его прогресса или куски перемешались.
    Длина в оглавлении — с незначащими нулями (число то же, старая версия читает), чтобы две разные записи одной длины отличались */
 /* 27.12: ОК не принимает кусок длиннее ~2500 знаков в адресной записи (кириллица и скобки там втрое-вшестеро длиннее) — в ОК режем ещё и по ней; пару-значок не рвём. Старая версия читает: число кусков в оглавлении */
 function vkCut(s,lim){const L=[];let a=0,w=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i),hi=c>=0xD800&&c<0xDC00,k=c<128?(/[\w.!~*'()-]/.test(s[i])?1:3):c<2048?6:hi?12:c>=0xDC00&&c<0xE000?0:9;
     if(i>a&&(w+k>lim||i-a+(hi?2:1)>VK_CHUNK)&&!(c>=0xDC00&&c<0xE000)){L.push(s.slice(a,i));a=i;w=0;}w+=k;}if(a<s.length)L.push(s.slice(a));return L.length>VK_MAXCH&&lim<1e9?vkCut(s,1e9):L;}
-async function vkSaveCloud(str,g,t){const L=vkCut(str,OK?2400:1e9),n=L.length;if(!n||n>VK_MAXCH)return false;const p=vkBuf==='sa'?'sb':'sa',z=()=>'0'.repeat(Math.floor(Math.random()*10));
-  try{const h=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},6000)).svn;if(vkTry&&h===vkTry.sv){vkSvn=h;vkBuf=vkTry.p;cloudBase=vkTry.g;vkTry=null;return vkSaveCloud(str,g,t);} /* своя прошлая запись дошла, а ответ опоздал */
-    if(h!==undefined&&vkSvn!==null&&(h||'')!==vkSvn)return 2;
-    for(let i=0;i<n;i++)await vkSend('VKWebAppStorageSet',{key:p+i,value:L[i]},6000);
-    /* оба пишут в одну секунду: прямо перед оглавлением — ещё взгляд, после — всё ли легло своё */
-    const h2=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn']},6000)).svn;if(h2!==undefined&&vkSvn!==null&&(h2||'')!==vkSvn)return 2;
-    const sv=p+':'+n+':'+z()+str.length+'.'+z();vkTry={sv,p,g,o:h2===undefined?h||vkSvn||'':h2||''};cbSave();await vkSend('VKWebAppStorageSet',{key:'svn',value:sv},6000);
-    const ks=[];for(let i=0;i<n;i++)ks.push(p+i);let m=null;try{m=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn'].concat(ks)},6000));}catch(e){}
-    if(m&&m.svn&&m.svn!==sv){vkTry=null;return 2;} // поверх сразу записало второе устройство: наше не учтено — прочесть и слить
-    vkSvn=sv;vkBuf=p;vkTry=null;
-    if(m&&m.svn===sv&&ks.map(k=>m[k]||'').join('')!==str&&!(t>2)){await new Promise(r=>setTimeout(r,300+Math.random()*1500));return vkSaveCloud(str,g,(t|0)+1);} // куски перемешались — пишем в другой набор
-    return true;}catch(e){return false;}}
+/* одна запись. 1 — легло; 2 — писало другое устройство: прочесть и слить; 0 — не поместилось или куски никак не лягут.
+   v27.7: не изменилось — не пишем; первое чтение берёт и набор, куда пишем (такие же куски не пишем), второе — прямо перед оглавлением: всё ли легло и не писал ли другой; третье — vkCheck через 2,5 с */
+async function vkPut(t){LDG.mark();const raw=vkRaw(S);if(raw===vkLast)return 1;const g=S.gold,L=vkPack(JSON.stringify(S),OK?2400:1e9),str=L.join(''),n=L.length;if(!n||n>VK_MAXCH)return 0;
+  const look=async ks=>{const m=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn'].concat(ks)},6000));if(m.svn===undefined&&vkSvn)throw new Error('nokey');m.svn=m.svn||'';return m;};
+  if(vkTry){const h=(await look([])).svn;if(h===vkTry.sv){vkSvn=h;vkBuf=vkTry.p;vkLen=vkTry.l||0;cloudBase=vkTry.g;}vkTry=null;} // своя прошлая запись дошла, а ответ потерялся
+  const p=vkBuf==='sa'?'sb':'sa',ks=L.map((x,i)=>p+i);let h=await look(ks);if(h.svn!==(vkSvn||''))return 2;
+  for(let i=0;i<n;i++)if(h[ks[i]]!==L[i])await vkSend('VKWebAppStorageSet',{key:ks[i],value:L[i]},6000);
+  h=await look(ks);if(h.svn!==(vkSvn||''))return 2;
+  if(ks.map(k=>h[k]||'').join('')!==str){if(t>2)return ++vkFix>5?0:2;await new Promise(r=>setTimeout(r,300+Math.random()*1500));return vkPut((t|0)+1);} // перемешались с чужими или не легли — ещё раз
+  const sv=vkSv(p,n,str.length);vkTry={sv,p,g,o:h.svn,l:str.length};cbSave();await vkSend('VKWebAppStorageSet',{key:'svn',value:sv},6000);
+  vkSvn=sv;vkBuf=p;vkLen=str.length;vkTry=null;vkLast=raw;cloudBase=g;cbSave();
+  clearTimeout(vkChkT);vkChkT=setTimeout(()=>vkCheck(sv,ks,str),2500*(1+vkFix)+Math.random()*1000);return 1;}
+/* второй телефон глядел в оглавление раньше нашей записи и положил своё поверх, или его опоздавшие куски легли в наш набор: через 2,5 с смотрим. Наш набор испорчен — пишем заново; оглавление чужое и нашего счёта там нет — читаем, сливаем, пишем.
+   Подряд — не больше 5 раз и всё реже */
+let vkChkT=0,vkFix=0;
+async function vkCheck(sv,ks,str,k){const own=()=>!cloudBusy&&vkSvn===sv&&cloudReady&&!cloudPending;try{if(!own())return;let m=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn'].concat(ks)},6000));if(!own()||!m.svn)return;
+    if(m.svn===sv){if(ks.map(k=>m[k]||'').join('')===str){vkFix=0;return;}if(++vkFix>5)return;vkLast='';cloudSave(true);return;}
+    vkTwo=Date.now();const h=m.svn,q=h.split(':'),k2=[];for(let i=0;i<Math.min(+q[1]||0,VK_MAXCH);i++)k2.push(q[0]+i);m=vkKV(await vkSend('VKWebAppStorageGet',{keys:['svn'].concat(k2)},6000));if(!own())return;
+    const t=k2.map(k=>m[k]||'').join(''),me=JSON.parse(str);let d=null;try{if(m.svn===h&&t.length===+q[2]&&!vkMix(t,h))d=JSON.parse(t);}catch(x){}
+    if(d&&LDG.keeps(me.stats,d.stats||{})&&!(me.gz&&d.gz&&d.gz.s===d.ts&&(+d.gz.L[1]||0)<(+me.gz.L[1]||0))&&(+d.runs||0)>=(+me.runs||0)&&(+d.kills||0)>=(+me.kills||0)){vkFix=0;if(!(k>1)&&vkUsed()<(vkPair()?250:600)){clearTimeout(vkChkT);vkChkT=setTimeout(()=>vkCheck(sv,ks,str,(k|0)+1),6000);}return;} // другой мог ещё дописывать — посмотрим ещё дважды
+    if(++vkFix>5)return;cloudReady=false;STAT.ev('b3',{a:'obl',k:'dva'});vkCloudInit(2);}catch(e){}}
+async function vkRun(){cloudBusy=true;if(vkTot0)vkCost=Math.max(5,Math.min(40,(vkCost+vkTot-vkTot0)/2));vkTot0=vkTot; /* цена записи — со всеми проверками и перечитываниями после прошлой */ let r=0,n=0,ak0=0;try{do{vkAgain=0;n=++cloudSeq;ak0=Date.now();r=await vkPut();}while(vkAgain&&r===1);vkErrN=0;vkTill=0;}
+  catch(e){r=-1;vkErrT=Date.now();const w=Math.min(6e5,30000*Math.pow(2,vkErrN++))*(.9+Math.random()*.2);vkTill=vkErrT+w;cloudLater(w);} // паузы 30 с, 1, 2, 4, 8, 10 мин
+  cloudBusy=false;if(r===1)cloudOk(n,ak0);else if(r===2){vkTwo=Date.now();cloudReady=false;STAT.ev('b3',{a:'obl',k:'dva'});setTimeout(()=>vkCloudInit(2),200+Math.random()*1300);}}
 // битое облако: ещё 2 попытки через 10 с; не помогло — если на устройстве есть прогресс, пишем своё (битое облако всё равно не прочесть).
 // Чистое устройство поверх битого не пишет: там прогресс ветерана, его вернёт старое устройство. Не вернуло за 3 суток — пишем, чтобы игрок не остался без облака
-async function vkCloudInit(tries){try{const r=await vkLoadCloud(!(tries>0));cloudIn(r.empty?null:r.d);}
-  catch(e){if(tries>0)setTimeout(()=>vkCloudInit(tries-1),10000);else if(e.message==='bad'&&S.runs>0&&(!BOOT.fresh||vkBadOld()))cloudIn(null);else setTimeout(()=>vkCloudInit(1),60000);}}
-function vkBadOld(){try{const t=+localStorage.getItem('bogatyr-bad')||0;if(!t){localStorage.setItem('bogatyr-bad',String(Date.now()));return false;}return Date.now()-t>2592e5;}catch(e){return false;}}
+let vkRdN=0;
+async function vkCloudInit(tries,again){try{const r=await vkLoadCloud(!(tries>0));vkRdN=0;cloudIn(r.empty?null:r.d);}
+  catch(e){const bad=e.message==='bad';if(e.message==='wait')setTimeout(()=>vkCloudInit(0),15000+Math.random()*5000);
+    else if(tries>0)setTimeout(()=>vkCloudInit(tries-1),bad||e.message==='nokey'?2000:10000);
+    else if(bad&&S.runs>0&&(!BOOT.fresh||vkBadOld())){if(!again)setTimeout(()=>vkCloudInit(0,1),2000);else cloudIn(null);} // прежде чем писать поверх — ещё раз оба набора
+    else setTimeout(()=>vkCloudInit(1),Math.min(3e5,60000*Math.pow(2,vkRdN++)));}}
+function vkBadOld(){try{const t=+localStorage.getItem('bogatyr-bad'+AK.s)||0;if(!t){localStorage.setItem('bogatyr-bad'+AK.s,String(Date.now()));return false;}return Date.now()-t>2592e5;}catch(e){return false;}}
 // VK web: высота окна под экран браузера (модерация VK 29.09: VKWebAppResizeWindow)
 var VK_FIT={top:130,min:560,max:900,last:0,t:0};
 function vkFit(vh){if(!vh||!window.vkBridge)return;

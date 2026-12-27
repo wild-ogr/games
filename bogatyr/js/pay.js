@@ -54,20 +54,21 @@ const PAY={on:false,p:null,v:null,list:[],busy:false,
     try{if(ysdk)PAY.p=ysdk.getPayments?await payT(ysdk.getPayments({signed:false})):ysdk.payments;
       else if(PAY.test&&!window.YaGames)PAY.p=payStub();}catch(e){PAY.p=null;}
     if(!PAY.p)return;
-    try{await PAY.restore();}catch(e){}
+    payReady().then(()=>PAY.restore()).catch(()=>{});
     try{const c=await payT(PAY.p.getCatalog());PAY.list=(Array.isArray(c)?c:[]).filter(x=>x&&PAY_ITEMS[x.id]);}catch(e){PAY.list=[];}
     PAY.on=PAY.list.length>0;if(PAY.on)payAfter();},
   async initVK(){
     if(VK){let ok=false;try{ok=!!(VK.supportsAsync&&await payT(VK.supportsAsync('VKWebAppShowOrderBox'),8000));}catch(e){}if(ok)PAY.v=payVK();}
     else if(PAY.test&&!VK_REAL)PAY.v=payStubVK();
     if(!PAY.v)return;
-    try{await PAY.restore();}catch(e){}
+    payReady().then(()=>PAY.restore()).catch(()=>{});
     if(PAY_IOS){PAY.list=[];PAY.on=false;return;} // rules2510: VK на iPhone/iPad — покупки за голоса недоступны, кнопок нет (довыдача прежних — выше)
     PAY.list=Object.keys(PAY_ITEMS).filter(id=>PAY_ITEMS[id].vk>0).map(id=>({id}));
     PAY.on=PAY.list.length>0;if(PAY.on)payAfter();},
   own(id){return !!(payObj(S.buy)&&S.buy[id]);},
   item(id){return PAY.list.find(x=>x.id===id)||null;},
-  give(id){const it=PAY_ITEMS[id];
+  give(id,oid){LDG.as(PAY_ITEMS[id].perm?'b'+id:oid?'o'+oid:'',()=>PAY.give0(id));}, // v27.7: золото покупки — отдельной строкой счёта (номер заказа или товар)
+  give0(id){const it=PAY_ITEMS[id];
     if(it.perm){if(!payObj(S.buy))S.buy={};S.buy[id]=1;
       if(it.bonus){if(!payObj(S.buyB))S.buyB={};if(!S.buyB[id]){S.buyB[id]=1;payAdd(it.bonus);}}}
     else if(!it.meta)payAdd(it.n||0);
@@ -81,25 +82,25 @@ const PAY={on:false,p:null,v:null,list:[],busy:false,
     if(got){save();payFlush();payAfter();toast('Покупка зачислена',2600);}
     return got;},
   // VK: ключи own_<id> (постоянные, не стираем) и pay_<order_id> (расходуемые: выдать, сохранить, стереть)
-  async restoreVK(){const ks=await PAY.v.keys();let got=0;const done=[];if(!Array.isArray(S.payV))S.payV=[];
-    for(const k of ks){const m=/^(own|pay)_(.+)$/.exec(k.key||'');if(!m||!k.value)continue;
+  async restoreVK(){const ks=await PAY.v.keys();let got=0;const done={};if(!Array.isArray(S.payV))S.payV=[];
+    for(const k of ks){const m=/^(own|pay|zk)_(.+)$/.exec(k.key||'');if(!m||!k.value)continue;
       if(m[1]==='own'){const it=PAY_ITEMS[m[2]];if(it&&it.perm&&!PAY.own(m[2])){PAY.give(m[2]);got=1;}continue;}
       const id=String(k.value),it=PAY_ITEMS[id];if(!it)continue;
-      if(S.payV.indexOf(m[2])<0){const x=S.payV.indexOf('x:'+id); // покупка без order_id уже выдана — это её заказ
-        if(x>=0)S.payV[x]=m[2];else{PAY.give(id);payMark(m[2]);got=1;}}
-      done.push(k.key);}
-    if(done.length){save();payFlush();for(const k of done)try{await PAY.v.clear(k);}catch(e){}}
+      if(S.payV.indexOf(m[2])<0&&!LDG.has(m[2])){const x=S.payV.indexOf('x:'+id); // покупка без order_id уже выдана — это её заказ
+        if(x>=0)S.payV[x]=m[2];else{PAY.give(id,m[2]);payMark(m[2]);got=1;}}
+      done[k.key]=id;}
+    if(Object.keys(done).length){save();payClear(done);payFlush();}
     return got;},
   // расходуемая: выдать (если этот токен ещё не выдавали), сохранить в облако и только потом consumePurchase
   async credit(x){const t=String(x.purchaseToken||'');if(!Array.isArray(S.payT))S.payT=[];let fresh=false;
-    if(!t||S.payT.indexOf(t)<0){PAY.give(x.productID);if(t)S.payT.push(t);if(S.payT.length>30)S.payT=S.payT.slice(-30);save();payFlush();fresh=true;}
+    if(!t||S.payT.indexOf(t)<0&&!LDG.has(LDG.tok(t))){PAY.give(x.productID,t&&LDG.tok(t));if(t)S.payT.push(t);if(S.payT.length>30)S.payT=S.payT.slice(-30);save();payFlush();fresh=true;}
     try{if(t)await payT(PAY.p.consumePurchase(t));}catch(e){}
     return fresh;},
-  async buy(id){const it=PAY_ITEMS[id];if(!it||PAY.busy||!PAY.on||!PAY.item(id)||(it.perm&&PAY.own(id)))return;PAY.busy=true;payPause(true);
+  async buy(id){const it=PAY_ITEMS[id];if(!it||AK.sw||PAY.busy||!PAY.on||!PAY.item(id)||(it.perm&&PAY.own(id)))return;PAY.busy=true;payPause(true);
     try{if(PAY.v){const r=await PAY.v.order(id);if(!r||!r.success)throw new Error('cancel');
         const oid=r.order_id!=null?String(r.order_id):'';if(!Array.isArray(S.payV))S.payV=[];
-        if(!oid||S.payV.indexOf(oid)<0){PAY.give(id);payMark(oid||'x:'+id);}
-        save();payFlush();if(oid)PAY.v.clear('pay_'+oid).catch(()=>{});}
+        if(!oid||S.payV.indexOf(oid)<0){PAY.give(id,oid);payMark(oid||'x:'+id);}
+        save();if(oid)payClear({['pay_'+oid]:id});payFlush();}
       else{const x=await PAY.p.purchase({id});
         if(it.perm){PAY.give(id);save();payFlush();}
         else await PAY.credit(x&&x.productID===id?x:{productID:id,purchaseToken:x&&x.purchaseToken});}
@@ -107,7 +108,7 @@ const PAY={on:false,p:null,v:null,list:[],busy:false,
     catch(e){toast('Покупка не состоялась',2200);}
     finally{PAY.busy=false;payPause(false);}},
   // «Восстановить покупки» (Об игре): заново читаем getPurchases / ключи VK
-  async again(){if(!(PAY.p||PAY.v)||PAY.busy)return;PAY.busy=true;let got=0;try{got=await PAY.restore();}catch(e){}PAY.busy=false;if(!got)toast('Покупки проверены — всё на месте',2400);},
+  async again(){if(!(PAY.p||PAY.v)||PAY.busy)return;PAY.busy=true;let got=0;try{await payReady(12000);got=await PAY.restore();}catch(e){PAY.busy=false;toast(L('Прогресс ещё загружается. Попробуй через минуту','Progress is still loading. Try again in a minute'),2600);return;}PAY.busy=false;if(!got)toast('Покупки проверены — всё на месте',2400);},
   // цена: VK — число голосов (требование VK); Яндекс — из каталога: число + значок валюты (getPriceCurrencyImage), иначе готовая строка price
   price(pr){if(PAY.v&&OK)return okPrice(PAY_ITEMS[pr.id].vk)+' ОК';
     if(PAY.v){const n=PAY_ITEMS[pr.id].vk,a=n%10,b=n%100;return n+' '+(a===1&&b!==11?'голос':a>=2&&a<=4&&(b<12||b>14)?'голоса':'голосов');}
@@ -120,6 +121,14 @@ const PAY={on:false,p:null,v:null,list:[],busy:false,
     return L.length?'<div class="pay"><h3>Покупки</h3>'+L.map(PAY.row).join('')+'</div>':'';},
   bind(root){(root||document).querySelectorAll('.pbuy').forEach(b=>b.onclick=()=>{try{(SND.tap||SND.click)();}catch(e){}PAY.buy(b.dataset.pid);});}
 };
+// v27.7: сначала облако, потом довыдача — чистый телефон не знает, что покупка уже выдана (Узелок давал 1400 ещё раз). ms — сколько ждать; без него — сколько понадобится
+function payReady(ms){return new Promise((ok,no)=>{const t0=Date.now(),f=()=>{if(cloudReady&&!cloudPending||!VK&&!ysdk)ok();else if(ms&&Date.now()-t0>ms)no(new Error('cloud'));else setTimeout(f,500);};f();});}
+// ключ заказа стираем, только когда запись с ним легла в облако: не легла — ключ останется и сработает при следующем входе.
+// Рядом телефон на прежней версии — стираем сразу, как она: иначе он выдаст тот же заказ себе и прибавит к общему золоту.
+// Но пока облако не прочитано (ждём битую запись до 3 мин), купленное есть только здесь: переносим ключ под имя zk_<заказ>, его читает только v27.7 и новее. o — {ключ: товар}
+function payClear(o){const ks=Object.keys(o),cl=k=>PAY.v.clear(k).catch(()=>{}),old=VK&&vkOldNear();if(!VK||old&&cloudReady){ks.forEach(cl);return;}
+  if(old)for(const k of Object.keys(o))if(k.startsWith('pay_')){const z='zk_'+k.slice(4);ks.push(z);PAY.v.put(z,o[k]).then(()=>cl(k)).catch(()=>{});}
+  cloudDone(9e5).then(()=>ks.forEach(cl),()=>{});}
 function payMark(v){if(!Array.isArray(S.payV))S.payV=[];if(S.payV.indexOf(v)<0)S.payV.push(v);if(S.payV.length>30)S.payV=S.payV.slice(-30);}
 // слияние облака (d) в сохранение T (по умолчанию S): купленное, выданные бонусы, токены и заказы — объединение (покупка не теряется ни с какой стороны)
 function payMerge(d,T){T=T||S;if(!payObj(d)||!payObj(T))return;
@@ -129,9 +138,9 @@ function payT(p,ms){return Promise.race([p,new Promise((_,no)=>setTimeout(()=>no
 function payEsc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);}
 // VK: окно оплаты (игрок может думать долго — ждём до 10 мин) и ключи хранилища, которые пишет сервер vk-pay
 function payVK(){return {order:id=>vkSend('VKWebAppShowOrderBox',{type:'item',item:id},600000),
-  keys:async()=>{const r=await vkSend('VKWebAppStorageGetKeys',{count:1000,offset:0},8000),ks=((r&&r.keys)||[]).filter(k=>/^(own|pay)_/.test(k));
+  keys:async()=>{const r=await vkSend('VKWebAppStorageGetKeys',{count:1000,offset:0},8000),ks=((r&&r.keys)||[]).filter(k=>/^(own|pay|zk)_/.test(k));
     if(!ks.length)return [];const g=await vkSend('VKWebAppStorageGet',{keys:ks},8000);return (g&&g.keys)||[];},
-  clear:k=>vkSend('VKWebAppStorageSet',{key:k,value:''},8000)};}
+  put:(k,v)=>vkSend('VKWebAppStorageSet',{key:k,value:v},8000),clear:k=>vkSend('VKWebAppStorageSet',{key:k,value:''},8000)};}
 // имитация платежей для проверки на маке (?paytest=1): цены — PAY_TEST, покупки лежат в localStorage «paytest», consume их убирает
 function payStub(){const K='paytest',rd=()=>{try{return JSON.parse(localStorage.getItem(K))||[];}catch(e){return [];}},wr=a=>{try{localStorage.setItem(K,JSON.stringify(a));}catch(e){}};
   const cur='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#f5b400"/><text x="10" y="14.5" font-size="12" text-anchor="middle" font-family="Arial" font-weight="700" fill="#fff">T</text></svg>');
@@ -147,4 +156,5 @@ function payStubVK(){const K='paytestvk',rd=()=>{try{return JSON.parse(localStor
   return {order:id=>fail()?Promise.reject({error_type:'client_error'}):wait().then(()=>{const oid=String(Date.now()),o=rd();
       if(PAY_ITEMS[id].perm)o['own_'+id]='1';else o['pay_'+oid]=id;wr(o);return window.__payNoOid?{success:true}:{success:true,order_id:+oid};}),
     keys:()=>wait(Object.entries(rd()).filter(([k,v])=>v).map(([key,value])=>({key,value}))),
+    put:(k,v)=>{const o=rd();o[k]=v;wr(o);return wait();},
     clear:k=>{if(window.__payNoClear)return Promise.reject(new Error('fail'));const o=rd();delete o[k];wr(o);return wait();}};}

@@ -12,7 +12,7 @@
      → true, если волна пошла (false — флаг выключен, устройство не тянет, уже идёт волна). BB2.orda.on(G) — идёт ли волна; BB2.orda.budget() — предел устройства.
    События шины: BB2.hook('orda',function(e){}) e={a:'in'|'end',n,k,ok,src}; «Подвиги»: BB2.pdv('orda') за разбитую, BB2.pdv('orda.k',k,1) — рекорд.
    STAT: orda {a:'in',n,b,src} · {a:'end',k,n,ok,lo,pk,sh,src} · {a:'off',b}. Проверка у стенда: ?orda=1000 — волна на 5-й секунде любого похода. */
-(function(){if(typeof BB2==='undefined'||BB2.orda)return;var B=BB2,O=B.orda={},LS='bb2orda',AT={},TST=/[?&]orda=(\d+)/.exec(location.search);
+(function(){if(typeof BB2==='undefined'||BB2.orda)return;var B=BB2,O=B.orda={},LS='bb2orda'+AK.s,AT={},TST=/[?&]orda=(\d+)/.exec(location.search);
 var DUR=50,SPAWN=8,FIRST=120,EVERY=240,XPN=120,HPK=.4,DMGK=.5,SCK=.8,FPS_LO=42,FPS_OK=52,MAXB=1200,MINB=300;
 function dev(){try{var o=JSON.parse(localStorage.getItem(LS)||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
 function devSet(o){try{localStorage.setItem(LS,JSON.stringify(o));}catch(e){}}

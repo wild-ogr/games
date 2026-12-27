@@ -18,7 +18,7 @@
         (путь минус среднее за ±3 с), чтобы был виден приём «обходи кругом». Любая тень, убежавшая за край, стоит у края экрана бледнее.
    Событие шины после записи: BB2.hook('rpEnd',function(rec,G){}). Статистика: 'rp' {c,t,n,w,v,f,sd} — сводка каждого похода (sd — семя «Похода дня»); 'ghost' {a:'show',src}. */
 (function(){
-  var R=BB2.rp,A=R.A,Q=R.Q,LS='bb2rp',gh=null,img=null;
+  var R=BB2.rp,A=R.A,Q=R.Q,LS='bb2rp'+AK.s,gh=null,img=null;
   function ld(){try{var a=JSON.parse(localStorage.getItem(LS)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
   function sv(a){try{localStorage.setItem(LS,JSON.stringify(a));}catch(e){}}
   function get(k,w){var a=ld(),i;for(i=0;i<a.length;i++)if(a[i]&&a[i].r&&a[i].k===k&&a[i].q===w)return a[i].r;return null;}
