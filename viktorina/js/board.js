@@ -86,7 +86,7 @@ function poolOf(t,used,ans,seeded){return BYT[t].filter(function(q){return !used
 function pickV(t,v,used,ans,R,seeded,mode){
   var c=poolOf(t,used,ans,seeded);
   if(!c.length&&!seeded){ // тема исчерпана — новый круг (как pickQ)
-    if(BYT[t].every(function(q){return used.has(q.i)||seen(q)||isBad(q);})){S.seen[t]='';S.cyc[t]=(S.cyc[t]||0)+1;}
+    if(BYT[t].every(function(q){return used.has(q.i)||seen(q)||isBad(q);}))newRound(t);
     c=poolOf(t,used,ans,false);if(!c.length)c=BYT[t].filter(function(q){return !used.has(q.i);});}
   if(!c.length)return null;
   var best=1e9,g=[];for(var i=0;i<c.length;i++){var d=Math.abs(prOf(c[i],mode)-v);if(d<best){best=d;g=[c[i]];}else if(d===best)g.push(c[i]);}
@@ -259,7 +259,7 @@ function showQ(fin){var o=$b('bdQ');o.classList.add('on');o.classList.toggle('fi
 function hideQ(){var o=$b('bdQ');o.classList.remove('on','fin');Q=null;}
 function qc(h){var c=$b('bdQc');c.innerHTML=h;c.scrollTop=0;scan(c);if(!quiet()){c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop');}}
 function ask(o){var q=o.q;if(!q){hideQ();return;}showQ(o.kind==='fin');
-  if(!seen(q)){markSeen(q);}
+  markSeen(q);
   Q={phase:'ask',i:o.i,kind:o.kind,q:q,v:o.v,perm:shuffle([0,1,2,3]),gone:new Set(),st:'ask',sel:-1,hint:-1,hs:[],res:null};
   if(o.kind==='fin')B.fin.st=1;else B.cur={i:o.i,k:o.kind,v:o.v};keep();renderQ();}
 var KN={cell:'',gift:'Посылка от бабы Зины',bet:'Торг у гаражей',fin:'Финал у подъезда'};
@@ -420,7 +420,8 @@ function startMatch(o){o=o||{};var nb=build({mode:o.mode==='cup'?'cup':'champ',s
   if(!nb){toast('Не хватает вопросов для табло');return false;}B=nb;stat(function(){STAT.lvl(0,o.mode==='cup'?'bdc':'bdf');});enter();return true;}
 function hub(){if(!open())return lockToast();
   if(rvb())try{RV.mark('board');}catch(e){}
-  if(rvb()&&!S.bdN&&!S.bdCur&&!(S.bdDay&&S.bdDay.k===dayKey(0)))return openDay(); // первая игра — сразу табло дняvar k=dayKey(0),d=S.bdDay,dd=d&&d.k===k&&d.s,dn=dd&&d.s.d,cur=S.bdCur&&unsnap(S.bdCur);
+  if(rvb()&&!S.bdN&&!S.bdCur&&!(S.bdDay&&S.bdDay.k===dayKey(0)))return openDay(); // первая игра — сразу табло дня
+  var k=dayKey(0),d=S.bdDay,dd=d&&d.k===k&&d.s,dn=dd&&d.s.d,cur=S.bdCur&&unsnap(S.bdCur);
   var ds=dn?'сыграно: '+fmt(d.s.sc)+' · завтра новое':dd?'начато — продолжить':'одно на весь двор · 3 темы',fs=cur?'продолжить: счёт '+fmt(cur.sc)+', осталось '+cur.cells.filter(function(x){return x.r==null;}).length+' клеток':'5 тем × 100–500 · соседи-соперники';
   modal('<div class="av">'+av('mihalych','happy')+'</div><h2>Табло Михалыча</h2><p>Выбираешь тему и цену: дороже — труднее. Соседи отвечают на те же вопросы — кто больше наберёт?</p>'
     +'<div class="row"><button class="btn blue big" id="bdGoDay">📅 Табло дня<small>'+E(ds)+'</small></button>'

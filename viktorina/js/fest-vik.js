@@ -87,9 +87,9 @@ if(typeof FEST!=='undefined'){
 
 /* ---- 5. облако: «уже видел» праздничных наборов и S.fest ---- */
 if(typeof mergeSave==='function'){var ms=mergeSave;mergeSave=function(d,ref){ms.apply(this,arguments);if(!isObj(d))return;
-  try{var dc=isObj(d.cyc)?d.cyc:{},ds=isObj(d.seen)?d.seen:{};
+  try{var dc=isObj(d.cyc)?d.cyc:{},ds=isObj(d.seen)?d.seen:{},dh=isObj(d.hf)?d.hf:{};if(!isObj(S.hf))S.hf={};
     VTOP.festList.forEach(function(t){var k=t.k;if(TK.indexOf(k)>=0)return;var a=S.cyc[k]||0,b=+dc[k]||0;
-      if(b>a){S.cyc[k]=b;S.seen[k]=typeof ds[k]==='string'?ds[k]:'';}else if(b===a&&typeof ds[k]==='string')S.seen[k]=bOr(S.seen[k],ds[k]);});
+      if(b>a){S.cyc[k]=b;S.seen[k]=typeof ds[k]==='string'?ds[k]:'';S.hf[k]=typeof dh[k]==='string'?dh[k]:'';}else if(b===a){if(typeof ds[k]==='string')S.seen[k]=bOr(S.seen[k],ds[k]);if(typeof dh[k]==='string')S.hf[k]=bOr(S.hf[k],dh[k]);}});
     if(typeof FEST!=='undefined')FEST.merge(d.fest);}catch(e){}};}
 
 try{if(D.getElementById('scr-menu').classList.contains('on'))uiHome();}catch(e){}

@@ -9,7 +9,7 @@
     return '<button class="tp'+(w?' wk':'')+(nw?' nw':'')+(o.rec?' rec':'')+'" data-k="'+k+'"><span class="ti">'+t.ic+'</span>'+(m?'<span class="md">'+m+'</span>':'')
       +'<b><span class="tnl">'+e(t.n)+'</span><span class="tns">'+e((o.till&&t.sh)||TSH[k]||t.sh||t.n)+'</span></b>'
       +(o.till?'<span class="tag ft">'+e(o.till)+'</span>':nw?'<span class="tag nwt">'+L('новое','new')+'</span>':w?'<span class="tag"><span class="cl-o">⭐ '+L('тема недели · ','week topic · ')+'</span>×2</span>':o.rec?'<span class="tag rc">👍<span class="cl-o"> '+L('для начала','good start')+'</span></span>':'')
-      +'<small>'+(c?L('круг ','round ')+(c+1)+' · ':'')+st.s+' '+L('из','of')+' '+st.n+'</small><span class="bar"><i style="width:'+(st.n?Math.round(100*st.s/st.n):0)+'%"></i></span></button>';}
+      +'<small>'+(c?L('новых нет','no new ones'):st.s?L('новых: ','new: ')+(st.n-st.s):st.n+' '+pl(st.n,'вопрос','вопроса','вопросов','question','questions'))+'</small><span class="bar"><i style="width:'+(st.n?Math.round(100*st.s/st.n):0)+'%"></i></span></button>';}
   function lockTile(t){return '<button class="tp lock" data-lock="'+t.k+'"><span class="ti">'+t.ic+'</span><span class="md">🔒</span><b><span class="tnl">'+e(t.n)+'</span><span class="tns">'+e(TSH[t.k]||t.sh||t.n)+'</span></b><small class="when">'+e(VTOP.dateTxt(t.from))+'</small><span class="when lk-o">'+e(VTOP.dateTxt(t.from))+'</span></button>';}
   // полка «Праздник»: наборы FEST (VTOP.festNow — сначала праздник, потом сезон; имя/подпись/главный день — от FEST), без FEST — VTOP.seasonNow
   function fnow(){try{return typeof nowMs==='function'?nowMs():Date.now();}catch(_){return Date.now();}}
@@ -46,5 +46,19 @@
       if(k!=='all'&&b.classList.contains('nw')){if(!isObj(S.tips))S.tips={};S.tips['nw_'+k]=1;save();}uiPreTopic(k);};});
     [].forEach.call(g.querySelectorAll('.tp[data-lock]'),function(b){b.onclick=function(){SND.tap();var t=TN[b.getAttribute('data-lock')];
       toast(L('Тема «','Topic «')+t.n+L('» откроется ','» opens ')+VTOP.dateTxt(t.from)+L(' — Михалыч уже пишет вопросы!',''),3000);};});}
-  W.UIT={html:html,bind:bind};
+  /* p3 (27.12): «свежая тема». Верные игроки жмут «Дальше: уровень» в одной теме, она кончается, и пошли повторы (25 % ответов в лестнице, у самых верных 44 %),
+     хотя рядом тысячи невиденных. Тема кончилась — раз в день на тему карточка перед лестницей: до трёх тем, где нового больше всего. Своя тема — по-прежнему в одно нажатие.
+     S.frD {тема: день} — когда спрашивали. События: mod {m:'fresh', a:'show'|'go'|'stay', t:тема}. */
+  function left(k){var st=topicStat(k);return (S.cyc[k]||0)>0?0:st.n-st.s;}
+  function freshList(k){var me=TN[k]||{},ks=TK.filter(function(x){return x!==k&&left(x)>=30;});
+    ks.sort(function(a,b){var A=(TN[a].shelf===me.shelf?60:0)+left(a),B=(TN[b].shelf===me.shelf?60:0)+left(b);return B-A;});return ks.slice(0,3);}
+  function ev(a,t){try{STAT.ev('mod',{m:'fresh',a:a,t:t});}catch(_){}}
+  if(Array.isArray(W.preTopicSlots))W.preTopicSlots.push({id:'fresh',order:5,
+    when:function(k){return qReady&&k!=='all'&&!!TN[k]&&left(k)<10&&(S.games||0)>=5&&!(isObj(S.frD)&&S.frD[k]===dayKey(0))&&freshList(k).length>0;},
+    render:function(k){return '<p class="fr-t">'+L('Новых вопросов в этой теме не осталось — пойдут знакомые, самые давние первыми. А вот где ты ещё почти не был:','No new questions left here — familiar ones will come, oldest first. Topics you have barely seen:')+'</p><div class="shg fr-g">'
+      +freshList(k).map(function(x){return '<button class="tp noenter" data-fr="'+x+'"><span class="ti">'+TN[x].ic+'</span><b><span>'+e(TSH[x]||TN[x].sh||TN[x].n)+'</span></b><small>'+L('новых: ','new: ')+left(x)+'</small></button>';}).join('')+'</div>';},
+    mount:function(el,k){if(!isObj(S.frD))S.frD={};S.frD[k]=dayKey(0);for(var x in S.frD)if(S.frD[x]!==dayKey(0))delete S.frD[x];save();ev('show',k);
+      [].forEach.call(el.querySelectorAll('[data-fr]'),function(b){b.onclick=function(){SND.tap();var x=b.getAttribute('data-fr');ev('go',x);hideModal();startLadder(x);};});
+      var g=document.getElementById('ptGo');if(g){g.textContent='▶ '+L('Остаться в теме','Stay here');g.addEventListener('click',function(){ev('stay',k);});}}});
+  W.UIT={html:html,bind:bind,fresh:freshList,left:left};
 })();

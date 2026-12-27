@@ -121,8 +121,8 @@ function show(o){var g=G,kind=o.kind,good=o.good,pass=o.pass,topic=o.topic,lose=
   var head=kind==='win'?L('Вся лестница!','The whole ladder!'):pass?L('Уровень пройден!','Level passed!'):kind==='take'?L('Монеты забраны','Coins taken'):L('Лестница оборвалась','The ladder broke');
   g.__lose=lose;var dv=yard(g);delete g.__lose;
   var sm=[];if(g.wk&&o.prize)sm.push('<span class="wk">'+L('тема недели ×2','topic of the week ×2')+'</span>');if(o.gift)sm.push(L('и гостинец +','and a gift +')+coinsTxt(o.gift));
-  var nxt=pass?(g.first?{t:'▶ '+L('Дальше: выбери тему','Next: pick a topic'),f:openTopics}:{t:'▶ '+L('Дальше: уровень ','Next: level ')+((S.lvl||0)+1),f:function(){startLadder(topic);}})
-             :{t:'↻ '+L('Ещё раз','Again'),f:function(){startLadder(topic);}};
+  var nxt=pass?(g.first?{t:'▶ '+L('Дальше: выбери тему','Next: pick a topic'),f:openTopics}:{t:'▶ '+L('Дальше: уровень ','Next: level ')+((S.lvl||0)+1),f:function(){uiPreTopic(topic);}})
+             :{t:'↻ '+L('Ещё раз','Again'),f:function(){uiPreTopic(topic);}};
   modal('<div class="av">'+portrait('mihalych',pass?'happy':'sad')+'</div><h2>'+head+'</h2>'+
     '<div class="rv-sc"><p class="score">'+good+'/10</p><p class="coins-won">+'+coinsTxt(o.prize)+(sm.length?' <small>'+sm.join(' · ')+'</small>':'')+'</p></div>'+lad10(g.res)+
     '<p class="quote rv-say'+(joke?' rv-joke':'')+'">'+(joke?'<b class="rv-jl">'+L('Анекдот от Михалыча','A joke from Mikhalych')+'</b>':'')+e(line)+'</p>'+

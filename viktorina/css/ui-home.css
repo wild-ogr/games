@@ -203,3 +203,8 @@ html.lk .avp .fr-champ,html.lk .me .fr-champ{animation:uiGlow 2.4s ease-in-out i
 /* FIX1: класс новинки .nw совпал с общим .nw{white-space:nowrap} — название новой темы не переносилось */
 #scr-topics .tp.nw{white-space:normal}
 #scr-topics .tp>b{max-width:100%}
+/* p3: карточка «новых вопросов в теме нет» (preTopicSlots 'fresh') */
+.fr-t{margin:4px 0 10px;font-size:16px;line-height:1.35}
+.fr-g{margin:0 0 6px;justify-content:center;gap:8px}.fr-g::after{display:none}
+html .fr-g .tp,html.lk .fr-g .tp{height:auto;min-height:104px;width:31%;margin:0}
+html .fr-g .tp small,html.lk .fr-g .tp small{display:block;font-size:13px;white-space:nowrap}

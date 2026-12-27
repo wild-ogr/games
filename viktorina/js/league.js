@@ -195,7 +195,7 @@ function playRound(){var k=cupState(),r=k.r,rv=rivals()[r],l=S.lgaL||0;k.m++;if(
       else try{if(window.SEASON_ADD)SEASON_ADD(20,'cup');}catch(e){}}
     YD.save();cupResult(r,res,rv);};
   // матч на табло (BOARD.start): 3 темы (финал — 5), без подарка/торга, финал — без «Финала у подъезда»; соперник один
-  if(window.BOARD&&typeof BOARD.start==='function'){try{BOARD.start({mode:'cup',title:title,sub:'против: '+rv.n,seed:YD.week()*1000+r*10+1,cols:r===2?5:3,mult:1,rivals:[{id:rv.id,n:rv.n,sk:rv.sk}],noGift:r<2,noBet:r<2,noFinal:r<2,
+  if(window.BOARD&&typeof BOARD.start==='function'){try{BOARD.start({mode:'cup',title:title,sub:'против: '+rv.n,/* p3: без seed — вопросы по «уже видел»: раньше вторая попытка давала ту же таблицу (67 % кубка — повторы) */cols:r===2?5:3,mult:1,rivals:[{id:rv.id,n:rv.n,sk:rv.sk}],noGift:r<2,noBet:r<2,noFinal:r<2,
       onEnd:function(res){var my=+res.score||0,o=(res.rivals&&res.rivals[0])?+res.rivals[0].sc||0:0;end({win:!res.quit&&(res.win||my>=o)&&my>0,me:my,rv:o});}});return;}catch(e){YD.err('board',e);}}
   quick({title:title,rv:rv,seed:seed,end:end});}
 function cupResult(r,res,rv){var k=cupState(),l=S.lgaL||0,h;

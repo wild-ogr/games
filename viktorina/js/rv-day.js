@@ -33,11 +33,11 @@ function base(t,skip){try{var day={};try{seededSet(t*7919+13).qs.forEach(functio
   if(!c.length)c=QS.filter(function(q){return q.d===3;});
   return c[Math.floor(R()*c.length)].i;}catch(e){return '';}}
 // обещанный вопрос («Завтра спрошу про…») — держим слово, даже если игрок пропустил день
-function pick(t){var r=st(),p=r.p;try{if(isO(p)&&p.i&&p.d<=t&&QI[p.i]&&!(isO(r.y)&&r.y.i===p.i))return p.i;}catch(e){}return qidK(t);}
+function pick(t){var r=st(),p=r.p;try{if(isO(p)&&p.i&&p.d<=t&&QI[p.i]&&!QI[p.i].z&&!(isO(r.y)&&r.y.i===p.i))return p.i;}catch(e){}return qidK(t);}
 function curQ(){var d=td(),q=null;if(!d)return null;try{q=QI[d.qi];}catch(e){}
   if(!q){d.qi=pick(d.d);try{q=QI[d.qi];}catch(e){}}return q||null;}
 function promised(q){var r=st();return isO(r.p)&&q&&r.p.i===q.i&&r.p.d<=dk();}
-function promise(q){var r=st(),t=dk(1);if(isO(r.p)&&r.p.d===t&&QI[r.p.i])return QI[r.p.i];
+function promise(q){var r=st(),t=dk(1);if(isO(r.p)&&r.p.d===t&&QI[r.p.i]&&!QI[r.p.i].z)return QI[r.p.i];
   var i=qidK(t);if(q&&i===q.i)i=qidK(t+1);if(!i||!QI[i])return null;r.p={d:t,i:i};return QI[i];}
 
 /* ---------- «знают N из 10» (KNOW — П0; без него — оценка по цене) ---------- */
