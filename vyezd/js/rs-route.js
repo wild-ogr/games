@@ -40,6 +40,7 @@ return h?'<div class="rpRt">'+h+'</div>':null;}
 function routeMount(el){[].forEach.call(el.querySelectorAll('[data-rr]'),function(b){b.onclick=function(){tap();var k=b.getAttribute('data-rr');
 if(k==='rights')ok(function(){var f=CAR.finState();if(f&&f.ready)CAR.openFinal();else CAR.openCareer();});
 else if(k==='modes')openModes();
+else if(k==='atlas')ok(function(){VYATL.open();});
 else if(k==='attic'){var a=attic();if(a&&a.go)ok(function(){a.go();});}};});}
 function slots(){if(!Array.isArray(W.mapSlots))return;
 mapSlots.push({id:'rp-route',order:1,zone:'top',render:routeHtml,mount:routeMount});
@@ -60,7 +61,8 @@ if(b.parentNode!==sc||sc.firstChild!==b)sc.insertBefore(b,sc.firstChild);
 var h='';[].forEach.call(rt.querySelectorAll('[data-rr]'),function(x){var k=x.getAttribute('data-rr'),m=SHORT[k],t;
 if(m)t=m[0]+' '+L(m[1],m[2]);else{var ic=(x.querySelector('.rpLi')||{}).textContent||'',bb=(x.querySelector('.rpLt b')||{}).textContent||'';t=ic+' '+(/Пять/.test(bb)?L('5 подряд','5 in a row'):bb);}
 h+='<button class="rpChip noenter'+(x.classList.contains('hot')?' hot':'')+'" data-rr="'+k+'">'+esc(t)+'</button>';});
-b.innerHTML='<div class="rpBarIn">'+h+'</div>';routeMount(b);
+if(W.VYATL&&D.querySelector('#mapSlots .vyAt, #mapList .vyAt, #mapScroll .vyAt'))h+='<button class="rpChip noenter" data-rr="atlas">'+esc('🗺 '+L('Атлас','Atlas'))+'</button>';
+b.innerHTML='<div class="rpBarIn">'+h+'</div>';var cs=b.querySelectorAll('.rpChip');if(cs.length>3&&sc.clientWidth<480)[].forEach.call(cs,function(x){x.textContent=x.textContent.replace(/^\S+\s+/,'');x.style.fontSize='14px';});routeMount(b);
 function upd(){var r=rt.getBoundingClientRect(),s=sc.getBoundingClientRect();b.classList.toggle('on',!!rt.isConnected&&r.bottom<s.top+8);}
 if(sc.__rpS)sc.removeEventListener('scroll',sc.__rpS);sc.__rpS=upd;sc.addEventListener('scroll',upd,{passive:true});upd();}
 function my(){var S=S_();if(!isO(S.v3sect))S.v3sect={};return S.v3sect;}
