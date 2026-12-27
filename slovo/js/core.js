@@ -310,7 +310,7 @@ progress:progress,pl:setPl,bal:bal,move:move,earn:earn,frame:frame,ab:ab,cfg:cfg
 _dbg:function(){return{on:on,dev:dev,cut:cut,Q:Q,pend:pend,st:st,hdr:hdr,lvl:lvl,lastErr:lastErr,srv:srv,nm:nm,fails:fails,nextT:nextT,sP:!!sP,cb:cb,fN:fN,fHg:fHg,fJ:fJ,pl:place,own:!!lnk.own,di:ls('stat-di-'+G)};}};
 })();
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'slovo',gv:'v7.6-122611',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'slovo',gv:'v7.7-122623',plat:PLAT,lang:'ru',url:STAT_URL,now:()=>nowMs(),S:S});
 let statPr=0;function statProg(){if(statPr)return;statPr=1;STAT.progress({pl:+S.lv||0,cn:+S.coins||0,bt:S.cl?1:0});}
 setTimeout(statProg,2500);STAT.bal(+S.coins||0);STAT.cfg({snd:S.sound?1:0,big:S.big?1:0});
 const PR=new Set();
@@ -596,26 +596,30 @@ if(n<=1)return done?'Напомнить завтра про новое зада�
 if(n===2)return done&&(S.streak||0)>=2?'Напомнить, чтобы серия не прервалась?':done?'Напомнить завтра про новое задание дня?':'Напомнить о себе, если соскучусь?';
 return'Напоминать изредка про гостинцы и новые слова?';},
 b:'🔔 Напоминать',ok:'Хорошо, напомню! Нечасто — я не назойливая.',s:'🔔 Включить напоминания'}});
-const VK_CHUNK=900,VK_MAXCH=120;let vkSvn='',vkNew=false,vkFix=0,vkSlot=null,vkBusy=false,vkAgain=false,vkBig=0;const vkMe=Math.random().toString(36).slice(2,8);
+const VK_CHUNK=900,VK_MAXCH=120;let vkSvn='',vkNew=false,vkFix=0,vkSlot=null,vkBusy=false,vkAgain=false,vkBig=0,vkErr=null,vkBad=0;const vkMe=Math.random().toString(36).slice(2,8);
 function vkHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
 const vkBroken=()=>Object.assign(new Error('broken'),{broken:true});
 const CL_Z='dict ex z2g lzS lzT zmg soc td qt z3k z3h z3s z4n z4d z4t z2s z2k exAll wins ecD tip z2z coins lv found z4w z4o sos curs ts'.split(' '),CL_RET=[60000,300000,900000],vkLog=[];
 let clErr=0,clOk=0,clRet=0,clRetT=0;
 function cloudStr(){if(!obl2())return JSON.stringify(S);const P=[[],[],[]];
-for(const k of Object.keys(S).filter(k=>!/^_p\d$/.test(k)&&!CL_Z.includes(k)).concat(CL_Z)){const v=JSON.stringify(S[k]);if(v!==undefined)P[k==='dict'?1:CL_Z.includes(k)?2:0].push(JSON.stringify(k)+':'+v);}
+for(const k of Object.keys(S).filter(k=>!/^_p\d$/.test(k)&&!CL_Z.includes(k)).concat(CL_Z)){const v=JSON.stringify(S[k]);if(v!==undefined)P[k==='dict'?1:CL_Z.includes(k)?2:0].push(JSON.stringify(k)+':'+v.replace(/[\ud800-\udfff]/g,c=>'\\u'+c.charCodeAt(0).toString(16)));}
 let t='{';P.forEach((p,i)=>{t+=p.join(',');if(i<2){if(p.length)t+=',';const h='"_p'+i+'":"';t+=h+'.'.repeat((2*VK_CHUNK-(t.length+h.length+2)%VK_CHUNK)%VK_CHUNK)+'",';}});return t+'}';}
+const vkEnc=s=>{let n=0;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);n+=c>2047?9:c>127?6:/[\w.~!*'()-]/.test(s[i])?1:3;}return n;};
+let vkLim=0;try{vkLim=+localStorage.getItem('slovo-vklim')||0;}catch(e){}if(!vkLim)vkLim=OK&&/vk_platform=mobile_android/.test(location.search)?2400:1e5;
+function vkCut(str,lim=vkLim){const L=[],f=t=>{if(t.length>99&&vkEnc(t)>lim){const m=t.length>>1;f(t.slice(0,m));f(t.slice(m));}else L.push(t);};for(let i=0;i<str.length;i+=VK_CHUNK)f(str.slice(i,i+VK_CHUNK));return L.length>VK_MAXCH&&lim<1e5?vkCut(str,lim*2>2400?1e5:lim*2):L;}
+function vkLess(){const v=[2400,1200,600].find(x=>x<Math.min(vkLim,vkErr.u));if(v){vkLim=v;try{localStorage.setItem('slovo-vklim',v);}catch(e){}}return v;}
 function vkHour(){const t=Date.now()-3600000;while(vkLog.length&&vkLog[0]<t)vkLog.shift();return vkLog.length;}
-function cloudEv(op,e,n){try{if(!e){if(!clOk){clOk=1;STAT.ev('cloud',{a:'ok'});}return;}if(clErr++<3)STAT.ev('cloud',{a:'err',op:op,c:e.broken?'broken':/timeout/.test(e.message||'')?'timeout':String(adErrCode(e)),n:n||0,h:vkHour()});}catch(x){}}
+function cloudEv(op,e,n){try{if(!e){if(!clOk){clOk=1;STAT.ev('cloud',{a:'ok',n:n||0,l:vkLim});}return;}if(clErr++<3)STAT.ev('cloud',{a:'err',op:op,c:e.broken?'broken':/timeout/.test(e.message||'')?'timeout':String(adErrCode(e)),n:n||0,h:vkHour()});if(clErr<4&&vkErr)STAT.ev('cloudx',{k:vkErr.k,z:vkErr.z,u:vkErr.u,m:vkErr.m,l:vkLim});}catch(x){}}
 const vkWait=ms=>new Promise(r=>setTimeout(r,ms*(1+Math.random()))),vkKeys=(s,n)=>Array.from({length:n},(_,i)=>'sv'+s+i);
 async function vkGet(keys){vkLog.push(Date.now());const r=await vkSend('VKWebAppStorageGet',{keys},8000),m={};((r&&r.keys)||[]).forEach(k=>m[k.key]=k.value||'');return m;}
-async function vkSet(k,v){vkLog.push(Date.now());await vkSend('VKWebAppStorageSet',{key:k,value:v},8000);}
+async function vkSet(k,v){vkLog.push(Date.now());try{await vkSend('VKWebAppStorageSet',{key:k,value:v},8000);}catch(e){const d=e&&e.error_data||{};vkErr={k,z:v.length,u:vkEnc(v),m:String(d.error_reason||d.error_msg||e&&(e.error_type||e.message)||'')};throw e;}}
 async function vkPull(){const d=await vkLoadCloud();if(isObj(d)&&mergeSave(d)){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}if(typeof onCloud==='function'&&!$('modal').classList.contains('on'))onCloud();else updCoins();}}
 async function vkSaveCloud(flush){if(vkBusy){vkAgain=true;return;}
 if(obl2()&&!flush&&!cloudU&&vkHour()>=800){if(!cloudT)cloudT=setTimeout(()=>{cloudT=0;cloudSave();},300000);return;}
 cloudU=0;vkBusy=true;let n=0,tr=0,lk='',lw=0,lt=0;
 const again=async pull=>{if(++tr>7)throw vkBroken();await vkWait(200*tr);if(pull)await vkPull();vkAgain=true;};
-try{do{vkAgain=false;const str=cloudStr();n=Math.ceil(str.length/VK_CHUNK);if(n>VK_MAXCH){if(!vkBig){vkBig=1;try{STAT.ev('cloud',{a:'big',n:n});}catch(e){}}break;}
-const snap=bootSnap(),old=Object.assign({},BOOT),was=vkSvn,slot=vkSlot==='a'?'b':'a',ks=vkKeys(slot,n),part=i=>str.slice(i*VK_CHUNK,(i+1)*VK_CHUNK),all=['svn','svl'].concat(ks),me=vkMe+'|'+was;
+try{do{vkAgain=false;const str=cloudStr(),pt=vkCut(str);n=pt.length;if(n>VK_MAXCH){if(!vkBig){vkBig=1;try{STAT.ev('cloud',{a:'big',n:n});}catch(e){}}break;}
+const snap=bootSnap(),old=Object.assign({},BOOT),was=vkSvn,slot=vkSlot==='a'?'b':'a',ks=vkKeys(slot,n),part=i=>pt[i],all=['svn','svl'].concat(ks),me=vkMe+'|'+was;
 const h=await vkGet(all);if((h.svn||'')!==was){await again(1);continue;}
 const l=h.svl||'';if(l&&l!==me&&l.endsWith('|'+was)){if(l!==lk){lk=l;lw=0;}if(lw++<4&&lt++<20){await vkWait(1000);vkAgain=true;continue;}}
 if(l!==me)await vkSet('svl',me);
@@ -626,8 +630,8 @@ const svn=slot+':'+n+':'+str.length+':'+vkHash(str);await vkSet('svn',svn);vkSvn
 z=await vkGet(all);if(z.svl!==me){await vkWait(1500);z=await vkGet(all);}
 if(z.svn!==svn){synced(old);await again(1);continue;}
 if(mix()){await again();continue;}
-clRet=0;clearTimeout(clRetT);clRetT=0;cloudEv('set');
-}while(vkAgain);}catch(e){cloudEv('set',e,n);if(obl2()&&!clRetT&&clRet<CL_RET.length)clRetT=setTimeout(()=>{clRetT=0;cloudSave(true);},CL_RET[clRet++]);}finally{vkBusy=false;}}
+clRet=vkBad=0;clearTimeout(clRetT);clRetT=0;cloudEv('set',null,n);
+}while(vkAgain);}catch(e){cloudEv('set',e,n);const sz=vkErr&&!/timeout/.test(e&&e.message||'')&&(vkBad===vkErr.k?vkLess():(vkBad=vkErr.k,0));vkErr=null;if(sz){vkBad=0;cloudSoon(3000);}else if(obl2()&&!clRetT&&clRet<CL_RET.length)clRetT=setTimeout(()=>{clRetT=0;cloudSave(true);},CL_RET[clRet++]);}finally{vkBusy=false;}}
 async function vkLoadCloud(){let raw='';for(let t=0;;t++)try{return await vkRead();}catch(e){if(!e.broken)throw e;
 if(t>1){if(e.raw===raw&&await vkHeal(e.svn))return null;throw e;}raw=e.raw;await vkWait(1500);}}
 async function vkHeal(svn){let L=-1,F=-1;for(const c of['a','b']){const m=await vkGet(vkKeys(c,VK_MAXCH));
