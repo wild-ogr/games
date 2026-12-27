@@ -71,7 +71,7 @@
   function pill(a,me,him){var d=Math.min(2,window.devicePixelRatio||1),w=134,h=22,c=pc&&pc.width===w*d?pc:mkCanvas(w*d,h*d),x=c.getContext('2d'),ahead=me>=him;
     x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.fillStyle='rgba(20,16,30,.66)';rr(x,.5,.5,w-1,h-1,11);x.fill();x.lineWidth=1.5;x.strokeStyle=ahead?'#7fd66a':'#ff9a6a';x.stroke();
     x.font='800 12px '+(typeof CVL!=='undefined'&&CVL.font||'sans-serif');x.textBaseline='middle';x.textAlign='left';x.fillStyle='#d8d0ff';
-    var t1='🧤 '+a.nm.slice(0,8)+' '+fmtNum(him),t2=L('ты ','you ')+fmtNum(me);x.fillText(t1,7,h/2+.5,w*.58);x.textAlign='right';x.fillStyle=ahead?'#bff5a8':'#fff';x.fillText(t2,w-7,h/2+.5,w*.4);pc=c;return c;}
+    var t1='🧤 '+a.nm.slice(0,8)+' '+fmtNum(him),t2=L('ты ','you ')+fmtNum(me);BB2.fit(x,t1,7,h/2+.5,w*.58);x.textAlign='right';x.fillStyle=ahead?'#bff5a8':'#fff';BB2.fit(x,t2,w-7,h/2+.5,w*.4);pc=c;return c;}
   function pillXY(g){var top=(window.__safeTop||0)+8;return {x:VIEW.W-12-134,y:top+(g.first?124:g.bb2rc?96:68)};}   /* первый поход: ниже кнопки «Пропустить обучение» */
   BB2.hook('drawTop',function(c,g){var a=g.bb2gl;if(!a||g.over)return;
     if(!pc||g.t-pT>=.5||g.t<pT){pT=g.t;var him=a.at(g.t),k=him+'|'+g.kills;if(k!==pk||!pc){pk=k;pill(a,g.kills,him);}}

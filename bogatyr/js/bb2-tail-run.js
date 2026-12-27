@@ -68,7 +68,7 @@
     g.starNew=0;g.difUp='';}
   /* плашка в бою — готовой картинкой (рисуется заново, только когда меняется текст; на кадр — один drawImage) */
   function pill(txt,col){var d=Math.min(2,window.devicePixelRatio||1),w=112,h=18,c=mkCanvas(w*d,h*d),x=c.getContext('2d');x.scale(d,d);
-    x.fillStyle='rgba(20,16,30,.62)';rr(x,.5,.5,w-1,h-1,9);x.fill();x.font='800 12px '+(typeof CVL!=='undefined'&&CVL.font||'sans-serif');x.textAlign='center';x.textBaseline='middle';x.fillStyle=col||'#fff';x.fillText(txt,w/2,h/2+.5,w-8);return c;}
+    x.fillStyle='rgba(20,16,30,.62)';rr(x,.5,.5,w-1,h-1,9);x.fill();x.font='800 12px '+(typeof CVL!=='undefined'&&CVL.font||'sans-serif');x.textAlign='center';x.textBaseline='middle';x.fillStyle=col||'#fff';BB2.fit(x,txt,w/2,h/2+.5,w-8);return c;}
   function pillDraw(c,img){var top=(window.__safeTop||0)+8;c.drawImage(img,VIEW.W/2-56,top+62,112,18);}
 
   /* =====================================================================================================================

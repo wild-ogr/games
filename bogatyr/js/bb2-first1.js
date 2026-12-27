@@ -38,7 +38,15 @@
     heroSay(k?L('Хрясь!','Smash!'):L('Эх!','Hah!'));if(h.n===1)st('nv_hit',{s:Math.round(g.t*10)/10,k:k});if(g.nvMv==null)g.nvMv=g.t;}
   /* ---------- BG-FIRST 29.10 ---------- fsth: одна подсказка «Веди пальцем!» — рука-джойстик от богатыря к ближайшей нечисти, пока игрок не сдвинулся (вместо «Жми — ударь!», которая спорила с нижней «Веди пальцем…»; нажатие по-прежнему = «Хрясь!»).
      fstp: «сила с первой секунды» — в 0,15 с рядом встаёт кучка мелкой нечисти, в 0,9 с богатырь сам делает «Хрясь!» и раскидывает её (STAT fst_p). Выключить: ?bb2=-fsth / -fstp. */
-  function dragHint(c,g){var W=VIEW.W,Hh=VIEW.H,z=VIEW.zoom,h=g.hero,hx=W/2+(h.x-VIEW.cx)*z,hy=Hh/2+(h.y-VIEW.cy)*z,e=nearEn(g),dx=1,dy=-.3,d,t=performance.now()/1000,k=Math.min(1,(t%1.5)/1.1),ox=hx,oy=Math.min(Hh-250,hy+95),f=typeof CVL!=='undefined'&&CVL.font||'sans-serif',s=PC&&on('f611g')?L('Зажми мышь и веди!','Hold and drag the mouse!'):L('Веди пальцем!','Drag your finger!'),ty=Math.max(120,hy-(h.r||16)*z-118);
+  /* ---------- БОГАТЫРЬ-3 27.12 (v27.2) ---------- fst3: в первом бою подсказки не закрывают друг друга. Было: «Самоцветы — это опыт» висела с 4-й по 64-ю с (шаг ждал окна уровня, а окон в первом бою нет)
+     и закрывала «Нажми — дар!» (сами нажали 3 из 269) и полосу главаря («Пропустить обучение»); плашка «Цель» 50 с лежала поверх «Веди пальцем!» и лент. Выключить: ?bb2=-fst3 */
+  function F3(){return on('fst3');}
+  function ya3(g){var y=F3()&&!PC&&g.b3p&&g.b3p.y;return !!(y&&g.t-y.t<y.d&&g.b3p.ph<2);}
+  function tut3(g,n){var T=g.tut,s;if(!T)return;s=TUT[T.i];
+    if(s&&s.id==='move'&&!PC&&!T.q){var h=ya3(g),e=document.getElementById('tip');if(h&&!n.th){n.th=1;if(e)e.classList.remove('on');}else if(!h&&n.th===1){n.th=2;tipShow(s.t);}}
+    if(s&&s.id==='gem'&&(T.t>=8||T.t>=4&&n.lv>(n.lv3==null?n.lv3=n.lv:n.lv3))){T.i=TUT.length;T.t=0;T.xOff=1;STAT.ev('tut',{s:T.i,k:'end'});if(!T.q)tipHide();}
+    if(g.boss&&!T.xOff){T.xOff=1;document.getElementById('tipX').classList.remove('on');}}
+  function dragHint(c,g){var W=VIEW.W,Hh=VIEW.H,z=VIEW.zoom,h=g.hero,hx=W/2+(h.x-VIEW.cx)*z,hy=Hh/2+(h.y-VIEW.cy)*z,e=nearEn(g),dx=1,dy=-.3,d,t=performance.now()/1000,k=Math.min(1,(t%1.5)/1.1),ox=hx,oy=ya3(g)?Hh-120:Math.min(Hh-250,hy+95),f=typeof CVL!=='undefined'&&CVL.font||'sans-serif',s=PC&&on('f611g')?L('Зажми мышь и веди!','Hold and drag the mouse!'):L('Веди пальцем!','Drag your finger!'),ty=Math.max(120,hy-(h.r||16)*z-118);
     if(e){dx=W/2+(e.x-VIEW.cx)*z-hx;dy=Hh/2+(e.y-VIEW.cy)*z-hy;}d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
     c.save();c.globalAlpha=.9;c.strokeStyle='rgba(255,216,74,.75)';c.lineWidth=5;c.setLineDash([8,8]);c.beginPath();c.moveTo(ox,oy);c.lineTo(ox+dx*44*k,oy+dy*44*k);c.stroke();c.setLineDash([]);c.globalAlpha=1;
     hand(c,ox,oy,ox+dx*44*k,oy+dy*44*k);
@@ -103,7 +111,7 @@
   BB2.hook('frame',function(dt,g){tapGo(g,dt);var n=g.nv,H=g.hero;if(!n)return;if(n.hit&&n.hit.cd>0)n.hit.cd-=dt;
     if(n.nh&&!g.novHeal){n.nh=0;n.loaf=1;}
     if(real()||g.nvGo){n.idle=0;n.still=0;if(g.nvMv==null)g.nvMv=g.t;}else{n.idle+=dt;n.still=(n.still||0)+dt;}
-    if(n.first){
+    if(n.first){if(F3())tut3(g,n);
       if(n.pw!==2&&on('fstp')&&!g.over)power(g,n);
       if(n.demo)demoStep(g,dt);else if(on('autowalk')&&(g.t<45||F611('a'))&&n.idle>=(F611('a')?3:K.idle)&&!g.boss)demoGo(g);
       if(g.tut&&!n.x10&&g.t>=10){n.x10=1;if(TUT[g.tut.i]){g.tut.xOff=0;document.getElementById('tipX').classList.add('on');}}
@@ -146,11 +154,12 @@
   function goal(c,g){var W=VIEW.W,f=typeof CVL!=='undefined'&&CVL.font||'sans-serif',b=g.boss,bn='',l1,l2,left=Math.max(0,bossT()-g.t),y=W>=VIEW.H*1.2?74:Math.max(132,VIEW.H*.17),w=Math.min(W-24,340),x=(W-w)/2,p=g.t<3?1+.04*Math.sin(g.t*9):1;
     if(g.win||g.over||b&&b.dead)return;try{bn=EN[g.ch.boss].n;}catch(e){}
     if(b){var n=g.nv;if(n.gb==null)n.gb=g.t;if(g.t-n.gb>8)return;y=VIEW.H-190;l1=L('🎯 Подойди к главарю — богатырь бьёт сам!','🎯 Get close to the boss — you strike on your own!'); /* у главаря своя полоса с именем вверху — табличка внизу над подсказкой, одной строкой и 8 с */
-      c.save();c.fillStyle='rgba(28,18,8,.78)';rr(c,x,y,w,38,12);c.fill();c.strokeStyle='rgba(255,216,74,.85)';c.lineWidth=2;c.stroke();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd84a';c.font='800 16px '+f;c.fillText(l1,W/2,y+20,w-16);c.restore();return;}
+      c.save();c.fillStyle='rgba(28,18,8,.78)';rr(c,x,y,w,38,12);c.fill();c.strokeStyle='rgba(255,216,74,.85)';c.lineWidth=2;c.stroke();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd84a';c.font='800 16px '+f;BB2.fit(c,l1,W/2,y+20,w-16);c.restore();return;}
+    if(F3()){var N3=g.nv,m3=N3.g3;if(m3==null&&(g.nvMv!=null||g.t>=K.hitT))m3=N3.g3=g.t;if(g.banner||left>8&&(m3==null||g.t-m3>5))return;}
     l1=L('🎯 Цель: победи главаря','🎯 Goal: defeat the boss');
     l2=L(bn+' выйдет через '+fmtTime(left+.99),bn+' arrives in '+fmtTime(left+.99));
     c.save();c.translate(W/2,y+30);c.scale(p,p);c.translate(-W/2,-y-30);c.globalAlpha=.92;c.fillStyle='rgba(28,18,8,.78)';rr(c,x,y,w,60,14);c.fill();c.globalAlpha=1;c.strokeStyle='rgba(255,216,74,.85)';c.lineWidth=2;c.stroke();
-    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd84a';c.font='900 19px '+f;c.fillText(l1,W/2,y+19,w-16);c.fillStyle='#fff';c.font='700 15px '+f;c.fillText(l2,W/2,y+43,w-16);c.restore();}
+    c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffd84a';c.font='900 19px '+f;BB2.fit(c,l1,W/2,y+19,w-16);c.fillStyle='#fff';c.font='700 15px '+f;BB2.fit(c,l2,W/2,y+43,w-16);c.restore();}
   BB2.hook('drawTop',function(c,g){var n=g.nv;if(n&&n.first&&F611('g'))goal(c,g);});
 
   /* ---------- первая карточка: из двух и без цифр ---------- */

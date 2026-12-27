@@ -197,5 +197,7 @@ var BB2=(function(){
       wrap('openTab','tab_');wrap('startRun','run');}catch(e){}});
   })();
   fixAll();
+  /* текст не шире w: подбирает размер шрифта. fillText с 4-м числом нельзя — Safari теряет сжатый текст (пустая плашка главаря, 27.12) */
+  B.fit=function(c,t,x,y,w){var f=c.font,k=w/(c.measureText(t).width||1);if(k<1)c.font=f.replace(/([\d.]+)px/,function(m,n){return Math.floor(n*k*10)/10+'px';});c.fillText(t,x,y);c.font=f;};
   B.info=function(){var hk={},k;for(k in H)hk[k]=H[k].length;return {flags:B.flags(),hooks:hk,lazy:B.lazyInfo(),save:B.saveSize(),keys:B.saveKeys(),miss:B.miss};};
   return B;})();
