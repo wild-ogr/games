@@ -91,13 +91,19 @@ const LDG=(()=>{const ST=[0,900],num=x=>Math.round(+x||0),now=()=>Math.floor(Dat
 /* облако: пишем только после того, как прочитали его (cloudLoaded) и свели (cloudPending пуст);
    не чаще раза в 7 с у Яндекса (лимит — 100 запросов за 5 минут, а перед записью ещё и читаем) и раз в 15 с у VK; при сворачивании — сразу */
 let cloudLoaded=false,cloudPending=null,cloudT=0,cloudLast=0,cloudDirty=false;
-// VK пишет всё сохранение кусками (5–6 вызовов) — в бою не чаще раза в минуту, в меню — раз в 15 с; при сворачивании — сразу
-function cloudGap(){return PLAT==='vk'?(typeof G!=='undefined'&&G&&!G.over?60000:15000):7000;}
+/* v6.7: у VK предел обращений к хранилищу (около 1000 в час на игрока), одна запись — 5–8 обращений. Обычная запись — раз в 60 с; после награды и конца боя (ern) — через 1,5 с, но не чаще раза в 20 с;
+   покупка и сворачивание — сразу. За час набралось 450 обращений или рядом пишет второй телефон — раз в 2 минуты, 550 — награды ждут обычной записи */
+let vkCalls=[],cloudNow=0,vkTill=0,vkErrT=0,vkErrN=0,vkTwo=0;
+function vkUsed(){const t=Date.now()-36e5;while(vkCalls.length&&vkCalls[0]<t)vkCalls.shift();return vkCalls.length;}
+function cloudGap(){return PLAT==='vk'?vkUsed()>450||Date.now()-vkTwo<6e5?120000:60000:7000;}
 function save(){if(SHOT)return;hmk('save');LDG.mark();S.ts=BOOT.fresh?0:Date.now();try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}
-  cloudDirty=true;if(!cloudLoaded||cloudPending||cloudT)return;
-  cloudT=setTimeout(()=>{cloudT=0;cloudSave();},Math.max(3000,cloudLast+cloudGap()-Date.now()));}
+  cloudDirty=true;if(!cloudLoaded||cloudPending)return;const soon=cloudNow&&PLAT==='vk'&&vkUsed()<550&&Date.now()-vkTwo>6e5;cloudNow=0;
+  if(soon&&cloudT){clearTimeout(cloudT);cloudT=0;}if(cloudT)return;
+  cloudT=setTimeout(()=>{cloudT=0;cloudSave();},Math.max(soon?1500:3000,cloudLast+(soon?20000:cloudGap())-Date.now(),vkTill-Date.now()));}
 function cloudFlush(){if(cloudT){clearTimeout(cloudT);cloudT=0;}if(cloudDirty)cloudSave(true);}
-function cloudSave(flush){hmk('cs');if(!cloudLoaded||cloudPending||SHOT)return;cloudLast=Date.now();cloudDirty=false;
+function cloudSave(flush){hmk('cs');if(!cloudLoaded||cloudPending||SHOT)return;const w=Date.now();
+  if(w<vkTill&&!(flush&&(vkErrN<2||w-vkErrT>30000))){cloudDirty=true;if(!cloudT)cloudT=setTimeout(()=>{cloudT=0;cloudSave();},vkTill-w);return;} // хранилище отказывает — ждём, всё лежит на устройстве; после одной ошибки срочную запись (сворачивание, покупка) не держим
+  cloudLast=w;cloudDirty=false;
   try{if(YP)yaSave(flush);else if(PLAT==='vk'&&VK)vkSaveCloud();}catch(e){cloudDirty=true;}}
 /* слияние облака d с сохранением L. Звёзды, кузница, деревня, «виденное», счётчики — по максимуму/объединению всегда.
    newer (облако новее запуска или это устройство облака ещё не видело): основа — облако; золото и ускорение считает LDG (по устройствам), здесь остаются свои;
@@ -426,7 +432,7 @@ var STAT=(function(){
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
 // STAT_O.S — текущее сохранение: облако подменяет S целиком (cloudMerge), ссылку обновляем там же
-const STAT_O={g:'oborona',gv:'v6.6-122716',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S};STAT.init(STAT_O);
+const STAT_O={g:'oborona',gv:'v6.7-122723',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S};STAT.init(STAT_O);
 /* STAT v1.2: настройки сеанса (cfg), прогресс на входе (progress: pl — уровней кампании со звёздами, cn — золото, bt — облако хоть раз отдало сохранение;
    после первого чтения облака, но не позже 2,5 с), баланс золота (bal — в setPills), откуда золото (ern → earn: lvl, ad, gift, chest, buy, quest) */
 function statCfg(){let th='';try{th=window.LOOK&&LOOK.cur?LOOK.cur():(S.th||'');}catch(e){}STAT.cfg({th:th,snd:S.sound?1:0,calm:S.shake?0:1});}
@@ -457,7 +463,7 @@ function hangTick(t){const p=hngP;hngP=t;if(!p||document.hidden||t<hngX||p<hngX|
     const mk=hngM.filter(m=>m[0]>=p-50).map(m=>m[1]).join(',')||(hngM.length?'~'+hngM[hngM.length-1][1]:'');
     const o={ms:Math.round(d),sc:sc,mk:mk,bt:Math.round(t/1000)};if(G){o.l=typeof statLv==='function'?statLv():'';o.wv=G.wave;o.en=(G.en||[]).filter(e=>!e.dead).length;o.sp=G.speed;}
     STAT.ev('hang',o);}catch(e){}}
-function ern(s,n){if(n>0)STAT.earn(s,Math.round(n));}
+function ern(s,n){cloudNow=1;if(n>0)STAT.earn(s,Math.round(n));}
 /* причины паузы: реклама, сворачивание, пауза площадки, VK свернул окно. Снимаем, только когда ушли все —
    возврат из фона не включает звук посреди рекламы */
 const PAUSE={};
@@ -786,51 +792,90 @@ SOC.init(S,{save:()=>save(),toast:t=>toast(t),cls:'btn ghost',modal:h=>{showModa
    Двойной буфер: новые куски пишем под другим префиксом (sa0…, sb0…) по одному, ключ svn = «префикс:кусков:длина» — строго последним.
    Пока svn не переписан, старый набор цел; оборванная запись облако не портит. Старый формат (sv0…, svn = число) читается. */
 const VK_CHUNK=1000,VK_MAXCH=60;
+/* v6.7: в ОК кусок — ещё и не длиннее 2400 знаков в адресной записи (кириллица там по 6 знаков на букву; длиннее ОК на Android не берёт). Длина кусков при чтении не важна — прежние версии прочтут.
+   Не уложились в 60 кусков — предел вдвое больше; половинки значков (эмодзи) не рвём */
+function vkCut(str,lim){lim=lim||(OK?2397:0);const L=[],VC=VK_CHUNK-1;if(!lim){for(let i=0;i<str.length;i+=VC)L.push(str.slice(i,i+VC));return L;} // знак — под пробел-метку (vkTab)
+  let t='',n=0;for(const c of str){let e=9;try{e=encodeURIComponent(c).length;}catch(x){}if(t&&(n+e>lim||t.length+c.length>VC)){L.push(t);t='';n=0;}t+=c;n+=e;}if(t)L.push(t);
+  return L.length>VK_MAXCH&&lim<9600?vkCut(str,lim*2):L;}
 let vkMeta={pre:'sv',n:0,len:0},vkBusy=false,vkAgain=false;
 function vkParseMeta(v){const m=String(v||'').split(':');if(m.length>=3)return {pre:m[0],n:+m[1]||0,len:+m[2]||0};return {pre:'sv',n:+m[0]||0,len:0};}
 /* v6.5 (образец — Богатырь v27.5). Чтение ждём до 10 с. Ответ без ключа svn — не «пусто», а потерянный ответ: перечитываем. Набор, на который указывает svn, оборван —
    на последней попытке берём прошлый целый. vkSvn — оглавление, которое это устройство прочло или записало последним */
 const VK_RD=10000,CLBAD='oborona-clbad';let vkSvn=null,vkTry=null;
-async function vkKV(keys,ms){const r=await vkSend('VKWebAppStorageGet',{keys},ms||VK_RD);if(!r||!Array.isArray(r.keys))throw new Error('empty');const m={};r.keys.forEach(k=>{if(k)m[k.key]=k.value;});return m;}
-function vkBad(){const e=new Error('broken');e.broken=1;return e;}
+async function vkKV(keys,ms){vkCalls.push(Date.now());const r=await vkSend('VKWebAppStorageGet',{keys},ms||VK_RD);if(!r||!Array.isArray(r.keys))throw new Error('empty');const m={};r.keys.forEach(k=>{if(k)m[k.key]=k.value;});return m;}
+function vkBad(mv){const e=new Error('broken');e.broken=1;if(mv)e.moved=1;return e;}
+/* v6.7: МЕТКИ ЦЕЛОСТИ (описание — hobby-analytics/prokachka-2512/plany/OBLAKO-VSE/METKA-OGLAVLENIE.md, образец — Богатырь v27.7). Куски двух телефонов, писавших разом, складываются в целый на вид текст:
+   счёт от одного, отметка о заказе от другого. 1) первым полем — второй «ts» с суммой остального текста (разбор берёт последний); 2) в каждом куске — пробел после «":»: JSON.stringify его не ставит;
+   3) в оглавлении после точки — 18 нулей, 1, длина прошлого набора (6 знаков), случайные 4: как число это та же длина. Прежние версии ничего этого не видят и с собой не носят.
+   Есть пробел или метка в оглавлении, а суммы нет или не сходится, — запись не целая. Нет ничего — писала прежняя версия, верим */
+function vkHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function vkMark(j){return '{"ts":'+vkHash(j)+','+j.slice(1);}
+function vkTab(c){let i=c.indexOf('":',c.length>>1);const ok=()=>i>0&&c[i-1]!=='\\'&&i<c.length-3;while(i>=0&&!ok())i=c.indexOf('":',i+1);if(i<0){i=c.lastIndexOf('":',c.length>>1);while(i>0&&!ok())i=c.lastIndexOf('":',i-1);}return i>0?c.slice(0,i+2)+' '+c.slice(i+2):c;}
+const vkPack=j=>vkCut(vkMark(j)).map(vkTab),vkSign=h=>/\.0{18}1(\d{6})\d{4}$/.exec(h||''); // [1] — длина прошлого набора, 0 — не знаем
+const vkSv=(p,n,len,was)=>p+':'+n+':'+len+'.'+'0'.repeat(18)+(1e6+(was>0&&was<1e6?was:0))+String(Math.floor(Math.random()*1e4)).padStart(4,'0');
+function vkMix(t,h){const u=t.replace(/([^\\])": /g,'$1":'),m=/^\{"ts":(\d{1,10}),/.exec(u);return m?vkHash('{'+u.slice(m[0].length))!==+m[1]:u.length!==t.length||!!vkSign(h);}
+// сколько мс назад это устройство впервые увидело битой запись с таким оглавлением (помнит и после закрытия)
+function vkBadAge(h){const n=Date.now();try{const w=JSON.parse(localStorage.getItem('oborona-wait')||'0');if(w&&w[0]===h&&n>=w[1])return n-w[1];localStorage.setItem('oborona-wait',JSON.stringify([h,n]));return 0;}catch(e){return 1e9;}}
 async function vkLoadCloud(last){
   let h=(await vkKV(['svn'])).svn;if(h===undefined)h=(await vkKV(['svn'])).svn;
   if(h===undefined){let cl='';try{cl=localStorage.getItem('oborona-cl');}catch(e){}if(!last||cl==='1'){const e=new Error('nokey');e.nokey=1;throw e;}}
-  h=h||'';vkSvn=h;vkTry=null;const meta=vkParseMeta(h);vkMeta=meta;
+  h=h||'';vkSvn=h;vkTry=null;vkLast='';const meta=vkParseMeta(h);vkMeta=meta;
   if(!h)return null;                      // облака нет — это не ошибка
   try{if(!(meta.n>0&&meta.n<=VK_MAXCH))throw vkBad();
     const keys=[];for(let i=0;i<meta.n;i++)keys.push(meta.pre+i);
-    const m=await vkKV(keys);let str='';for(const k of keys){if(!m[k])throw vkBad();str+=m[k];}
-    if(meta.len&&str.length!==meta.len)throw vkBad();
-    let d;try{d=JSON.parse(str);}catch(e){throw vkBad();}if(!d||typeof d!=='object')throw vkBad();return d;}
-  catch(e){if(!last||!e.broken||meta.pre==='sv')throw e;
-    const pre=meta.pre==='sa'?'sb':'sa',d=await vkPrev(pre,Math.min(VK_MAXCH,(meta.n>0?meta.n:10)+4));if(!d)throw e;vkMeta={pre,n:0,len:0};return d;}}
-async function vkPrev(p,n){const keys=[];for(let i=0;i<n;i++)keys.push(p+i);const m=await vkKV(keys);let str='';
-  for(const k of keys){if(!m[k])return null;str+=m[k];if(str.charAt(str.length-1)==='}')try{const d=JSON.parse(str);if(d&&typeof d==='object'&&d.ts)return d;}catch(e){}}return null;}
-/* одна запись. 1 — легло; 2 — тем временем писало другое устройство: сначала прочесть и слить. Смотрим svn до кусков, прямо перед оглавлением и после.
-   Длина в svn — с незначащими нулями (прежние версии читают то же число): две разные записи одной длины отличаются */
-async function vkPut(t){const str=JSON.stringify(S),ts=S.ts,n=Math.ceil(str.length/VK_CHUNK);if(n>VK_MAXCH)return 0;
-  const z=()=>'0'.repeat(Math.floor(Math.random()*10)),look=async()=>{const h=(await vkKV(['svn'],6000)).svn;if(h===undefined&&vkSvn)throw new Error('nokey');return h||'';};
-  let h=await look();if(vkTry&&h===vkTry.sv){vkSvn=h;vkMeta=vkTry.meta;BOOT.ts=Math.max(BOOT.ts,vkTry.ts);} // своя прошлая запись дошла, а ответ потерялся
-  vkTry=null;if(h!==(vkSvn||''))return 2;
-  const pre=vkMeta.pre==='sa'?'sb':'sa',ks=[];
-  for(let i=0;i<n;i++){ks.push(pre+i);await vkSend('VKWebAppStorageSet',{key:pre+i,value:str.slice(i*VK_CHUNK,(i+1)*VK_CHUNK)},6000);}
-  h=await look();if(h!==(vkSvn||''))return 2;
-  const sv=pre+':'+n+':'+z()+str.length+'.'+z(),meta={pre,n,len:str.length};vkTry={sv,meta,ts};
-  await vkSend('VKWebAppStorageSet',{key:'svn',value:sv},6000);
-  let m=null;try{m=await vkKV(['svn'].concat(ks),6000);}catch(e){}
-  if(m&&m.svn&&m.svn!==sv){vkTry=null;return 2;}
-  vkSvn=sv;vkMeta=meta;vkTry=null;
-  if(m&&m.svn===sv&&ks.map(k=>m[k]||'').join('')!==str&&!(t>2)){await new Promise(r=>setTimeout(r,300+Math.random()*1500));return vkPut((t|0)+1);} // куски перемешались с чужими — в другой набор
-  BOOT.ts=Math.max(BOOT.ts,ts);return 1;}
+    const m=await vkKV(['svn'].concat(keys));if((m.svn||'')!==h)throw vkBad(1); // между двумя чтениями другой телефон записал новый набор и мог начать переписывать этот
+    let str='';for(const k of keys){if(!m[k])throw vkBad();str+=m[k];}
+    if(meta.len&&str.length!==meta.len||vkMix(str,h))throw vkBad();meta.len=str.length;
+    let d;try{d=JSON.parse(str);}catch(e){throw vkBad();}if(!d||typeof d!=='object')throw vkBad();vkLast=vkRaw(d);return d;}
+  catch(e){if(!last||!e.broken||e.moved||meta.pre==='sv')throw e;const sg=vkSign(h);
+    /* запись прежней версии испорчена нашими опоздавшими кусками. Её телефон считает своё сданным: вернёмся к прошлому набору — его покупки пропадут. До 30 с ждём: он запишет заново. Дольше незачем: счёт у нас по устройствам, своё он вернёт при входе (3 минуты на коротких заходах оставляли облако битым) */
+    if(!sg&&vkBadAge(h)<3e4){const w=new Error('wait');w.wait=1;throw w;}
+    const pre=meta.pre==='sa'?'sb':'sa',d=await vkPrev(pre,Math.min(VK_MAXCH,(meta.n>0?meta.n:10)+4),sg?+sg[1]:0,h);if(!d)throw e;return d;}}
+async function vkPrev(p,n,len,h){const keys=[];for(let i=0;i<n;i++)keys.push(p+i);const m=await vkKV(['svn'].concat(keys));if((m.svn||'')!==h)throw vkBad(1);let str='';
+  for(const k of keys){if(!m[k])return null;str+=m[k];if(str.charAt(str.length-1)==='}'&&(!len||str.length===len)&&!vkMix(str))try{const d=JSON.parse(str);if(d&&typeof d==='object'&&d.ts){vkMeta={pre:p,n:0,len:str.length};return d;}}catch(e){}}return null;}
+/* одна запись. 1 — легло; 2 — тем временем писало другое устройство: сначала прочесть и слить. Смотрим svn до кусков, прямо перед оглавлением и после. */
+let vkLast='';const vkRaw=o=>JSON.stringify(Object.assign({},o,{ts:0})),vkSet=(key,value)=>{vkCalls.push(Date.now());return vkSend('VKWebAppStorageSet',{key,value},6000);};
+/* v6.7: не изменилось — не пишем. Первое чтение берёт оглавление вместе с набором, куда пишем: куски, которые там уже такие, не пишем. Второе — прямо перед оглавлением: всё ли легло. Третье — vkCheck */
+async function vkPut(t){const raw=vkRaw(S);if(raw===vkLast)return 1;const P=vkPack(JSON.stringify(S)),str=P.join(''),ts=S.ts,n=P.length;if(n>VK_MAXCH)return 0;
+  const look=async ks=>{const m=await vkKV(['svn'].concat(ks),6000);if(m.svn===undefined&&vkSvn)throw new Error('nokey');m.svn=m.svn||'';return m;};
+  if(vkTry){const h=(await look([])).svn;if(h===vkTry.sv){vkSvn=h;vkMeta=vkTry.meta;BOOT.ts=Math.max(BOOT.ts,vkTry.ts);}vkTry=null;} // своя прошлая запись дошла, а ответ потерялся
+  const pre=vkMeta.pre==='sa'?'sb':'sa',ks=P.map((x,i)=>pre+i);
+  let h=await look(ks);if(h.svn!==(vkSvn||''))return 2;
+  for(let i=0;i<n;i++)if(h[ks[i]]!==P[i])await vkSet(ks[i],P[i]);
+  h=await look(ks);if(h.svn!==(vkSvn||''))return 2;
+  if(ks.map(k=>h[k]||'').join('')!==str){if(t>2)return ++vkFix>5?0:2;await new Promise(r=>setTimeout(r,300+Math.random()*1500));return vkPut((t|0)+1);} // куски перемешались с чужими или не легли — ещё раз
+  const sv=vkSv(pre,n,str.length,vkMeta.len),meta={pre,n,len:str.length};vkTry={sv,meta,ts};
+  await vkSet('svn',sv);vkSvn=sv;vkMeta=meta;vkTry=null;vkLast=raw;
+  BOOT.ts=Math.max(BOOT.ts,ts);try{localStorage.setItem('oborona-clw','1');}catch(e){}clearTimeout(vkChkT);vkChkT=setTimeout(()=>vkCheck(sv,ks,str),2500*(1+vkFix)+Math.random()*1000);return 1;}
+/* v6.7: опоздавшие куски другого телефона могли лечь в наш набор уже после сверки — через 2,5 с смотрим ещё раз; оглавление наше, а набор испорчен — пишем заново в другой.
+   Подряд — не больше 5 раз и всё реже, чтобы два телефона не чинили друг друга без конца; дальше — с обычной записью */
+let vkChkT=0,vkFix=0;
+async function vkCheck(sv,ks,str,k){try{const own=()=>!vkBusy&&vkSvn===sv&&cloudLoaded&&!cloudPending;if(!own())return;let m=await vkKV(['svn'].concat(ks),6000);if(!own()||!m.svn)return;
+    if(m.svn===sv){if(ks.map(k=>m[k]||'').join('')===str){vkFix=0;return;}if(++vkFix>5)return;vkLast='';cloudDirty=true;cloudFlush();return;}
+    // оглавление уже чужое: вошла ли туда наша запись (строка счёта и число боёв)? Вошла — ничего не пишем. Нет — читаем, сливаем и пишем
+    const sv2=m.svn,a=vkParseMeta(sv2),k2=[];for(let i=0;i<Math.min(a.n,VK_MAXCH);i++)k2.push(a.pre+i);m=await vkKV(['svn'].concat(k2),6000);if(!own())return;
+    let d=null;const t=k2.map(k=>m[k]||'').join(''),me=JSON.parse(str),id=LDG.dev(),e=me.o2z&&me.o2z.d&&me.o2z.d[id];try{if(m.svn===sv2&&(!a.len||t.length===a.len)&&!vkMix(t,sv2))d=JSON.parse(t);}catch(x){}
+    const z=d&&d.o2z,y=z&&z.d&&z.d[id];if(d&&(!e||y&&y[0]>=e[0]||z&&z.t>=e[0])&&(+d.runs||0)>=(+me.runs||0)&&Object.keys(me.buy||{}).every(k=>(d.buy||{})[k])&&(me.payV||[]).slice(-9).every(k=>(d.payV||[]).indexOf(k)>=0)){vkFix=0;if(!(k>1)){clearTimeout(vkChkT);vkChkT=setTimeout(()=>vkCheck(sv,ks,str,(k|0)+1),6000);}return;} // другой телефон мог ещё дописывать — посмотрим ещё дважды
+    if(++vkFix>5)return;cloudLoaded=false;cloudDirty=true;vkCloudInit(3);}catch(e){}}
 async function vkSaveCloud(){if(vkBusy){vkAgain=true;return;}vkBusy=true;let r=0;
-  try{do{vkAgain=false;r=await vkPut();}while(vkAgain&&r===1);}catch(e){cloudDirty=true;if(!cloudT)cloudT=setTimeout(()=>{cloudT=0;cloudSave();},30000);}finally{vkBusy=false;}
-  if(r===2){cloudLoaded=false;cloudDirty=true;setTimeout(()=>vkCloudInit(3),200+Math.random()*1300);}}
+  try{do{vkAgain=false;r=await vkPut();}while(vkAgain&&r===1);vkErrN=0;vkTill=0;}
+  catch(e){cloudDirty=true;vkErrT=Date.now();const w=Math.min(6e5,30000*Math.pow(2,vkErrN++))*(.9+Math.random()*.2);vkTill=vkErrT+w;clearTimeout(cloudT);cloudT=setTimeout(()=>{cloudT=0;cloudSave();},w);} // паузы 30 с, 1, 2, 4, 8, 10 мин
+  finally{vkBusy=false;}
+  if(r===2){vkTwo=Date.now();cloudLoaded=false;cloudDirty=true;setTimeout(()=>vkCloudInit(3),200+Math.random()*1300);}}
 /* битое облако — не пустое: не затираем, а перечитываем; только если оно так и не собралось, пишем своё. Устройство, которое облака ещё не видело, поверх битого не пишет:
    там прогресс, его вернёт прежнее устройство; не вернуло за 3 суток — пишем, чтобы игрок не остался без облака */
 function vkBadOld(){try{const t=+localStorage.getItem(CLBAD)||0;if(!t){localStorage.setItem(CLBAD,String(Date.now()));return false;}return Date.now()-t>2592e5;}catch(e){return false;}}
-async function vkCloudInit(tries){let d;try{d=await vkLoadCloud(!(tries>0));try{localStorage.removeItem(CLBAD);}catch(e){}}catch(e){
-  if(tries>0)setTimeout(()=>vkCloudInit(tries-1),e&&e.nokey?2000:10000);else if(e&&e.broken&&(!(BOOT.fresh||BOOT.old)||vkBadOld()))cloudIn(null);else setTimeout(()=>vkCloudInit(1),60000);return;}
+let vkSaid=0,vkRdN=0;
+function vkWrote(){try{return localStorage.getItem('oborona-clw')==='1';}catch(e){return false;}} // облако писало это самое устройство — оно и починит
+function vkBadSay(){if(vkSaid)return;if(typeof G!=='undefined'&&G||$('modal').classList.contains('on')){setTimeout(vkBadSay,5000);return;}vkSaid=1;
+  toast(Lg('Прогресс с другого устройства пока загружается. Играй спокойно: здесь всё сохраняется. Открой игру там, где играл раньше, — и всё соединится.','Progress from your other device is still loading. Keep playing: everything is saved here. Open the game where you played before and it will all come together.'));}
+async function vkCloudInit(tries,again){let d;try{d=await vkLoadCloud(!(tries>0));try{localStorage.removeItem(CLBAD);}catch(e){}}catch(e){
+  if(e&&e.wait)setTimeout(()=>vkCloudInit(0),15000+Math.random()*5000);
+  else if(e&&e.moved)setTimeout(()=>vkCloudInit(1,again),1500+Math.random()*1500);
+  else if(tries>0)setTimeout(()=>vkCloudInit(tries-1),e&&(e.nokey||e.broken)?2000:10000);
+  else if(e&&e.broken&&(!BOOT.fresh&&(!BOOT.old||vkWrote())||vkBadOld())){if(!again){setTimeout(()=>vkCloudInit(0,1),2000);return;}cloudIn(null);} // прежде чем писать поверх — ещё раз читаем оба набора
+  else{if(e&&e.broken)vkBadSay();setTimeout(()=>vkCloudInit(1),Math.min(3e5,60000*Math.pow(2,vkRdN++)));}return;}
+  vkRdN=0;
   cloudIn(d);}
 // VK web: высота окна под экран браузера (модерация VK 29.09: VKWebAppResizeWindow)
 var VK_FIT={top:130,min:560,max:900,last:0,t:0};
