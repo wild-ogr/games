@@ -4,7 +4,7 @@ var AL=window.Z3ALB;if(!AL||AL.RANKS)return;
 var A=AL.A,ev=AL.ev,sv=AL.sv,lsG=AL.lsG,cards=AL.cards,num=AL.num;
 function h32(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);}
 function norm(t){return String(t||'').replace(/ё/g,'е').replace(/Ё/g,'Е').replace(/\s+/g,' ').trim().toLowerCase();}
-function vyDays(){var o=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),m=/^z3-vy-(\d+)$/.exec(k||'');if(!m)continue;
+function vyDays(){var o=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i)||'',e=window.AK&&AK.s||'';if(e){if(k.slice(-e.length)!==e)continue;k=k.slice(0,-e.length);}var m=/^z3-vy-(\d+)$/.exec(k);if(!m)continue;
 var v=lsG(k,null);if(v&&v.ok)o.push(+m[1]);}}catch(e){}o.sort(function(a,b){return a-b;});return o;}
 function vyN(){var P=window.Z3PD;return P&&P.vy&&P.vy.length||12;}
 function vyPics(){var n=vyN(),seen={},o=[];vyDays().forEach(function(d){var p=((Math.floor(d/7)%n)+n)%n;if(!seen[p]){seen[p]=1;o.push({p:p,d:d});}});return o;}
