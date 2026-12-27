@@ -23,12 +23,10 @@ var FIX=[],MRG=[],MINE=/^(my|alb|prt$|lga|sea)/;
 MY.fix=function(f){FIX.push(f);try{f();}catch(e){MY.err('fix',e);}};
 MY.merge=function(f){MRG.push(f);};
 MY.runFix=function(){FIX.forEach(function(f){try{f();}catch(e){MY.err('fix',e);}});};
-var BOOT_PRT=0;
 (function(){var m0=window.mergeSave;if(typeof m0!=='function')return;
 window.mergeSave=function(d){var loc={};try{for(var k in S)if(MINE.test(k))loc[k]=JSON.parse(JSON.stringify(S[k]));}catch(e){}
 var r=m0.apply(this,arguments);
 if(isO(d)){for(var k2 in loc)S[k2]=loc[k2];
-if(typeof d.prt==='number'&&isFinite(d.prt)){var lp=MY.num(loc.prt);S.prt=Math.max(0,Math.round(d.prt+(lp-BOOT_PRT)));BOOT_PRT=S.prt;}
 MRG.forEach(function(f){try{f(loc,d);}catch(e){MY.err('merge',e);}});MY.runFix();try{MY.fire('merge');}catch(e){}}
 return r;};})();
 MY.mMax=function(d,k){if(typeof d[k]==='number'&&isFinite(d[k]))S[k]=Math.max(MY.num(S[k]),d[k]);};
@@ -48,7 +46,6 @@ var EV={};MY.on=function(n,f){(EV[n]=EV[n]||[]).push(f);};MY.fire=function(n,a){
 var CAP={lvl:6,mg:6,dove:3},DAY_ALL=40;
 MY.fix(function(){MY.fNum('prt');S.prt=Math.round(S.prt);if(!isO(S.myPd))S.myPd={};var d=S.myPd;if(typeof d.d!=='number')d.d=0;
 ['lvl','mg','all'].forEach(function(k){if(typeof d[k]!=='number'||!(d[k]>=0))d[k]=0;});MY.fNum('myPt');});
-BOOT_PRT=MY.num(S.prt);
 MY.merge(function(loc,d){MY.mMax(d,'myPt');if(isO(d.myPd)&&d.myPd.d===S.myPd.d)['lvl','mg','all'].forEach(function(k){S.myPd[k]=Math.max(S.myPd[k]||0,d.myPd[k]||0);});});
 function pd(){var t=MY.dayNo();if(S.myPd.d!==t){S.myPd={d:t,lvl:0,mg:0,all:0};}return S.myPd;}
 function capOf(src){var c=CAP[src];if(src==='mg')c+=MY.fn('play');return c;}

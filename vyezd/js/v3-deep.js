@@ -14,7 +14,7 @@ function rm(F,i){var c=F.cars[i].c;for(var k=0;k<c.length;k++)F.occ[c[k][1]*F.w+
 function frees(F){var f=[];for(var i=0;i<F.n;i++)if(F.alive[i]&&free(F,i))f.push(i);return f;}
 function left(F){var s=0;for(var i=0;i<F.n;i++)s+=F.alive[i];return s;}
 function key(F){var s='',a=0;for(var i=0;i<F.n;i++){if(F.alive[i])a|=1<<(i%30);if(i%30===29||i===F.n-1){s+=a.toString(36)+',';a=0;}}return s;}
-var ARCH={C:3,soft:4,from:30,maxCars:75,minArch:4};
+var ARCH={C:3,soft:4,max:6,from:30,maxCars:75,minArch:4};
 function archMove(L,st,i,tow){var n=st.n+1,q=st.q,rel=0;if(n%2===0&&q>0){q--;rel=1;}
 if(!tow&&L.a[i]){if(q>=L.C)return{ok:false};q++;}
 st.n=n;st.q=q;if(q>(st.mx||0))st.mx=q;return{ok:true,rel:rel,arch:!tow&&!!L.a[i]};}
@@ -41,8 +41,9 @@ var dead=0,runs=16;for(var s=0;s<runs;s++)if(!archPlay(F,L,R,'any').win)dead++;
 L.dead=dead/runs;L.sc=(L.dead>.8?-5:L.dead)*10+na/F.n+R()*.01;
 cand.push(L);}
 cand.sort(function(x,y){return y.sc-x.sc;});
-for(var k=0;k<cand.length;k++)if(archSolve(F,cand[k],{q:0,n:0},40000)===true)return cand[k];
+for(var k=0;k<cand.length;k++)if(archSolve(F,cand[k],{q:0,n:0},40000)===true)return archEase(F,cand[k],rng(seed*43+idx));
 return null;}
+function archEase(F,L,R){for(;L.C<ARCH.max;L.C++){var w=0,n=30;for(var s=0;s<n;s++)w+=archPlay(F,L,R,'any').win?1:0;if(w>=n*.9)break;}return L;}
 function archNo(idx){var n=0;for(var i=ARCH.from;i<=idx;i++)if(archSlot(i))n++;return n;}
 function archSlot(idx){if(idx<ARCH.from)return false;var r=Math.floor(idx/10),s=idx%10+1;if(s!==6)return false;return idx<60||r%2===1;}
 function drawOk(F,i,path){var v=F.cars[i],h=v.c[0],px=h[0],py=h[1],seen={};
@@ -165,7 +166,7 @@ if(f.some(function(u){return V.archOk(Q.L,Q.st,u.id);}))return;
 g.v3dead=1;g.over=true;sayL(K.loseLine(),'bench');try{STAT.ev('v3dead',{k:'arch',i:g.idx+1,l:idle.length});}catch(e){}try{loseLater(1100);}catch(e){}}
 function introD(g){var Q=g.v3k,s=Sv();if(!s||!s.tipSeen)return;var k='v3'+Q.kind;
 var first=!s.tipSeen[k];if(first){s.tipSeen[k]=1;sv();var tip=el('tip');
-var tt=Q.kind==='arch'?Lg('🧱 Узкая арка: кто едет к арке (сторона с кирпичами) — встаёт в очередь на '+Q.L.C+' машины, арка пропускает одну раз в 2 касания. Остальные уезжают в переулок и дают арке время.','🧱 Narrow arch: cars heading to the arch (the brick side) queue up — room for '+Q.L.C+', and it lets one through every 2 taps. Others take the side street and buy the arch time.')
+var tt=Q.kind==='arch'?Lg('🧱 Узкая арка: кто едет к арке (сторона с кирпичами) — встаёт в очередь на '+Q.L.C+' '+(Q.L.C<5?'машины':'машин')+', арка пропускает одну раз в 2 касания. Остальные уезжают в переулок и дают арке время.','🧱 Narrow arch: cars heading to the arch (the brick side) queue up — room for '+Q.L.C+', and it lets one through every 2 taps. Others take the side street and buy the arch time.')
 :Lg('🚕 Такси едет не по стрелке — нажми на такси или ✏️ и проведи путь по клеткам до края двора.','🚕 The taxi ignores arrows — tap the taxi or ✏️ and mark its route cell by cell to the edge of the yard.');
 if(tip&&tip.style.display!=='block'){tip.textContent=tt;tip.style.display='block';try{TIPM={k:k,z:0,t0:Date.now()};tipAutoHide();}catch(e){}}}
 setTimeout(function(){if(curG()===g&&!g.over)sayL(Q.kind==='arch'?bank('arch.hi','Арка у нас узкая, по одной проезжают. Не толпитесь!','Our arch is narrow — one at a time. No crowding!',{}):bank('draw.hi','Такси у нас с характером: куда покажешь, туда и поедет.','Our taxi has a mind of its own: it goes where you point.',{}),'bench',first?false:true);},900);}

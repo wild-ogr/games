@@ -74,7 +74,7 @@ var cc=document.getElementById('mCancel');if(cc)cc.onclick=function(){try{hideMo
 function mapHtml(k,lab){if(!open(k))return'';var h=lab?'<span class="lvmlab">'+(k*10+1)+'–'+(k*10+10)+'</span>':'';
 for(var m in MODES)h+='<button class="btn sec sm lvm" style="flex:1 1 40%;min-width:130px;padding:6px 8px;font-size:14px" onclick="LVLM.pick('+k+',\''+m+'\')">'+MODES[m].ico+' '+L2(MODES[m].ru,MODES[m].en)+' · ★'+stars(k,m)+'/'+(m==='rush'?10:30)+'</button>';
 return'<div class="lvmrow" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:4px 8px 8px">'+h+'</div>';}
-(W.mapSlots=W.mapSlots||[]).push({id:'lvl-modes',order:30,zone:'region',render:function(ctx){try{
+(Array.isArray(W.mapSlots)?W.mapSlots:(W.mapSlots=[])).push({id:'lvl-modes',order:30,zone:'region',render:function(ctx){try{
 var R=REGIONS,ri=-1,i0=ctx.region*10;for(var q=0;q<R.length;q++)if(R[q].from===i0){ri=q;break;}if(ri<0)return null;
 var r=R[ri],nx=R[ri+1],to=nx?nx.from:r.from+10,h='',many=to-r.from>10;
 for(var k=Math.floor(r.from/10);k*10<to&&k<21;k++)h+=mapHtml(k,many);return h||null;}catch(e){return null;}}});
