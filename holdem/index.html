@@ -322,6 +322,7 @@ document.addEventListener('visibilitychange',function(){if(!a)return;if(document
   </section>
 
   <div id="modal" class="modal"><div class="card" id="mcard"></div></div>
+  <div id="adLd" class="ad"><div>…</div></div>
   <div id="ad" class="ad"><div>📺 <span id="adTxt">Реклама</span><br><small id="adSub">скоро продолжим</small><div id="adT" class="adt">3</div></div></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
@@ -892,7 +893,8 @@ const PLACES=[
   {id:'depot',n:['Автобаза','Truck depot'],ic:'🚚',bi:4000,o:['vovan','vitek','galina','semyon'],t:'metal',bg:'linear-gradient(#c0703a,#8a4a22)',about:['Комната отдыха водителей','The drivers\' rest room']},
   {id:'club',n:['Шахматный клуб','Chess club'],ic:'♟️',bi:8000,o:['edik','galina','vovan','lyuda','semyon'],t:'chess',bg:'linear-gradient(#7a5a9a,#4e3670)',about:['Финал: здесь собираются лучшие','The final: the best gather here']}
 ];
-const TOUR_H=15,LV=[1,2,3,4,6],LV_EVERY=3; // раздач в турнире; блайнды растут каждые 3 раздачи
+const TOUR_H=15,FIRST_H=6,tourH=t=>(t||0)<1?FIRST_H:TOUR_H, /* p3: самый первый турнир короткий (6 раздач ≈ 2 минуты): 65 из 194 новичков бросали его на середине, 26.12 */
+  LV=[1,2,3,4,6],LV_EVERY=3; //  раздач в турнире; блайнды растут каждые 3 раздачи
 // «мягкий» стол для новичка: в Гараже Толика соперники полегче всегда, а в первых 3 турнирах игрока — совсем мягкие (botP, BOTS)
 // «вторая стена» (аудит release-f): за каждым новым столом (2–5) 1-й турнир — соперники совсем мягкие (1.3), 2-й — как новичку в Гараже (1), 3-й — мягче (.6);
 // tt — сколько турниров игрок уже начинал за этим столом (S.tp[pi]); подобрано моделью: новичок вылетает ≈ как в Гараже
@@ -1079,7 +1081,7 @@ function vkSay(){if(vkSaid)return;vkSaid=1;setTimeout(()=>{if(vkBad)try{toast(LA
 const PLAT=IS_VK?'vk':'yandex';
 const OK=PLAT==='vk'&&/[?&](vk_client=ok|vk_platform=[a-z_]*_ok|ok=1)(&|$)/.test(location.search);
 // rules2510: VK на iPhone/iPad — оплата голосами недоступна (VKWebAppShowOrderBox только Android/Web) → покупки не запускаем, кнопок нет. ОК (mobile_iphone_ok) — не сюда
-const VK_IOS=PLAT==='vk'&&!OK&&/[?&]vk_platform=mobile_(iphone|ipad)(&|$)/.test(location.search);
+const VK_IOS=PLAT==='vk'&&!OK&&/[?&]vk_platform=mobile_(iphone|ipad)(_messenger)?(&|$)/.test(location.search);
 const OK_LINK='https://ok.ru/game/512005367341'; // ссылка на игру в ОК (пусто — «Поделиться» в ОК спрятано)
 let ysdk=null,YP=null,VK=null,paused=false;
 /*STAT*/
@@ -1348,7 +1350,7 @@ var STAT=(function(){
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 // Турнир / раздача дня / турнир недели / учебная раздача — «уровень» STAT: lvl в newGame/resumeLive, end в finishGame (win/lose/draw) и leaveGame (quit).
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'holdem',gv:'v3.1-122613',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'holdem',gv:'v3.4-122703',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
 /* STAT v1.2: progress — после облака, но не позже 2,5 с: pl — турниров сыграно, cn — спички, bt — облако хоть раз отдавало сохранение
    (метка устройства holdem-cl, в сохранение не пишется); cfg — настройки сеанса: th — выбранный стол, snd, calm */
 let statPr=0;function statProg(){if(statPr)return;statPr=1;let bt=0;try{bt=localStorage.getItem('holdem-cl')?1:0;}catch(e){}
@@ -1788,6 +1790,7 @@ const AD_CLOSED=()=>L('Ролик закрыт до конца — наград�
 /* межэкранная — только между турнирами: по кнопке «Дальше/Ещё раз» в окне итогов (не после вылета игрока; раз в AD_EVERY=2 турнира), не раньше AD_GAP после ЛЮБОЙ рекламы и после запуска,
    со 2-го турнира (S.tours ≥ 2), «долг» S.adW — турниров с прошлого показа (AD_EVERY) */
 let lastAdT=Date.now(),AD_GAP=180000,AD_EVERY=2;
+window.addEventListener('keydown',e=>{const l=$('adLd');if(l&&l.classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();}},true);
 // спички за рекламу (решение владельца 27.09): +AD_M за ролик, не больше AD_M_DAY в день, между роликами — AD_GAP (как у любой рекламы)
 let AD_M=250,AD_M_DAY=5,lastRewT=0,adRwT=0; // adRwT — последний ролик за награду (STAT: межэкранная «рано после ролика»)
 let adBusy=false;
@@ -1939,11 +1942,34 @@ function adDue(){return !PAY.own('no_ads')&&(S.adW||0)>=AD_EVERY&&(S.tours||0)>=
 const adNew=()=>(S.tours||0)<AD_NEW;
 /* STAT v1.2: adReq('int') перед показом; не показана — none c=nofill (площадка не дала) / nosdk (нет моста), ошибка — err c=код;
    положена, но рано — none c=cap (после ролика за награду) / gap (после прошлой межэкранной) — в statInt() */
-function showInterstitial(cb0){STAT.adReq('int');
+const INT_L=(ru,en)=>L(ru,en);
+/* m3-int (27.12, МАЛЫЕ-3; один текст в Дураке, Кирпичиках, пасьянсах, Гастрономе, Козле, Викторине, Покере — править во всех): межэкранная VK отвечает поздно или не отвечает вовсе.
+   Было: пока ждём (до 60 с), окно итога живое — человек уходил на карту и начинал другую партию, а поздний ответ сбрасывал её (01.11–26.12: Косынка 8, Дурак 7, Паук 4, Кирпичики 1).
+   Стало: 1) запрос один: второе нажатие нового не шлёт (intOnce), продолжение — ровно один раз; 2) пока ждём, экран закрыт (intScr): другую партию не начать;
+   3) с INT_BTN_MS — кнопка «Играть дальше» (виден экран игры — значит, рекламы на нём нет): ad int err c=tap; само — через INT_MAX_MS (c=timeout). Раньше сами не отпускаем: на ПК настоящий ролик бывает дольше 15 с;
+   4) реклама показалась уже после кнопки — партию не трогаем, только отметка времени и статистика: ad int show c=late. Числа — let (стенд укорачивает). */
+let intW=null,INT_TXT_MS=1200,INT_BTN_MS=8000,INT_MAX_MS=60000;
+function intKey(e){if(!(e.target&&e.target.id==='intGo')){e.preventDefault();e.stopImmediatePropagation();}}
+function intScr(on,txt,go){let w=document.getElementById('intWait');window.removeEventListener('keydown',intKey,true);if(!on){if(w)w.style.display='none';return;}
+  if(!w){w=document.createElement('div');w.id='intWait';w.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:99998;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:800;font-size:20px;line-height:1.35';document.body.appendChild(w);}
+  window.addEventListener('keydown',intKey,true);w.style.background=txt?'rgba(0,0,0,.74)':'transparent';w.textContent=txt||'';
+  if(go){const b=document.createElement('button');b.id='intGo';b.className='noenter';b.textContent=INT_L('Играть дальше','Keep playing');b.style.cssText='margin-top:18px;min-height:56px;padding:12px 26px;border:0;border-radius:14px;background:#fff;color:#222;font:inherit;font-size:20px;font-weight:800;cursor:pointer';b.onclick=go;w.appendChild(b);}
+  w.style.display='flex';}
+function intOnce(cb0,run){intScr(0);if(intW&&Date.now()-intW.t0<INT_MAX_MS+30000){intW.cb=cb0;if(intW.scr)intW.scr();return;}
+  const w=intW={cb:cb0,t0:Date.now()};run(()=>{if(w.fin||intW!==w)return;w.fin=1;intW=null;w.cb();},w);}
+function intVk(w){return new Promise((ok,no)=>{const t0=Date.now(),T=[];let d=0,st=[1];
+  const end=(f,x)=>{if(d)return;d=1;T.forEach(clearTimeout);w.scr=null;intScr(0);f(x);},scr=(...a)=>{st=a;intScr(...a);},tx=INT_L('Загрузка…','Loading…');w.scr=()=>intScr(...st);scr(1);
+  T.push(setTimeout(()=>scr(1,tx),INT_TXT_MS),setTimeout(()=>scr(1,tx,()=>end(no,new Error('tap'))),INT_BTN_MS),setTimeout(()=>end(no,new Error('timeout')),INT_MAX_MS));
+  try{window.vkBridge.send('VKWebAppShowNativeAds',{ad_format:'interstitial'}).then(r=>{if(!d)end(ok,r);else if(r&&r.result){lastAdT=Date.now();S.adW=0;save();STAT.ev('ad',{f:'int',p:'int',r:'show',c:'late',ms:Date.now()-t0});}},e=>end(no,e));}catch(e){end(no,e);}});}
+/* /m3-int */
+/* 27.12: сторожа 10/15 с (INT_WD) больше нет — на ПК он снимал паузу под ещё идущим роликом */
+function showInterstitial(cb0){intOnce(cb0,(go,w)=>showInt0(go,w));}
+function showInt0(cb0,intw){STAT.adReq('int');
   const fin=(r,c)=>{lastAdT=Date.now();STAT.ad('int',r,c);if(r==='show'){S.adW=0;save();}cb0();};
   const cb=shown=>fin(shown!==false?'show':'none',shown!==false?'':'nofill');
   if(PLAT==='vk'&&!VK){if(VK_REAL){STAT.ad('int','none','nosdk');cb0();}else stubAd(cb);return;}
-  if(VK){adOpen();vkSend('VKWebAppShowNativeAds',{ad_format:'interstitial'},60000).then(r=>{adClose();cb(!!(r&&r.result));},e=>{adClose();if(adNoFill(e))cb(false);else fin('err',adErrCode(e));});return;}
+  if(VK){adOpen();const end=(r,c)=>{adClose();fin(r,c);};
+    intVk(intw).then(r=>{if(r&&r.result)end('show','');else end('none','nofill');},e=>{if(adNoFill(e))end('none','nofill');else end('err',adErrCode(e)||'x');});return;}
   if(!ysdk){if(AD_LOCAL)stubAd(cb);else{STAT.ad('int','none','nosdk');cb0();}return;} // Яндекс без SDK: заглушка — только локально (AD_LOCAL), как в «Дураке»
   ysdk.adv.showFullscreenAdv({callbacks:{onOpen:adOpen,onClose:w=>{adClose();cb(w!==false);},onError:()=>{adClose();fin('err','');}}});
 }
@@ -2175,7 +2201,9 @@ function nowMs(){try{if(ysdk&&ysdk.serverTime){const t=ysdk.serverTime();if(type
 function dayKey(off){const d=new Date(nowMs());d.setDate(d.getDate()+(off||0));return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
 // неделя: номер недели с понедельника (по местной дате), одинаковый у всех в эту неделю
 function weekKey(){const d=new Date(nowMs());const day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return Math.floor((day+3)/7);}
-const speed=()=>S.speed==='slow'?1.5:S.speed==='fast'?.55:S.speed==='test'?.02:1; // test — только для автопрогона
+// p3: первые три турнира — сбросил карты, значит, ждать нечего: соперники доигрывают раздачу быстрее (только при обычной скорости)
+const foldFast=()=>!!G&&G.mode==='tour'&&(S.tours||0)<3&&(!S.speed||S.speed==='norm'||S.speed==='normal')&&G.s.phase==='bet'&&!!G.s.seats[0].f;
+const speed=()=>foldFast()?.55:S.speed==='slow'?1.5:S.speed==='fast'?.55:S.speed==='test'?.02:1; // test — только для автопрогона
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 
 /* ================= украшения: что выбрано и что есть ================= */
@@ -2574,7 +2602,7 @@ function finishGame(){const s=G.s,me=s.seats[0],mode=G.mode;YG.stop();liveClear(
       <p class="box">${L('В коробке','In your box')}: <b>${mH(S.coins)}</b></p>
       <div class="places">${list}</div>${coach?coachHtml(coach):quote(q)}${recs}${rankIdx()>rk0?`<p class="goal tipl">🏅 ${L('Новое звание','New rank')}: <b>${rankOf()}</b></p>`:''}
       ${opened?`<p class="goal tipl">🔓 ${L('Открылся новый стол','A new table is open')}: <b>${opened}</b></p>`:stars<2&&pi+1<PLACES.length&&S.unlocked<pi+2?`<p class="goal">${L('Займите 1-е или 2-е место — откроется следующий стол.','Finish 1st or 2nd to open the next table.')}</p>`:''}
-      ${fsLine()}${tmrwLine()}${me.out?REVB():''}
+      ${S.tours===1&&G.H<TOUR_H?`<p class="goal">${L('Это был короткий турнир для начала. Дальше — по 15 раздач.','That was a short one to start with. Next ones have 15 hands.')}</p>`:''}${fsLine()}${tmrwLine()}${me.out?REVB():''}
       <div class="row"><div class="row2"><button class="btn" id="rMenu">${L('В меню','Menu')}</button><button class="btn green" id="rAgain">${L('Ещё раз','Again')}</button></div></div>`;
     mailOk=!newTable&&rankIdx()<=rk0; // mail2410: не в окне с новым столом/званием
     if(place===1){SND.win();confetti();}else if(me.out&&!ins)SND.lose();else if(ins)SND.coin();}
@@ -2706,7 +2734,7 @@ function confetti(){if(calm())return;const app=$('app'),W=app.clientWidth,cols=[
     const dx=x+(Math.random()-.5)*120,dy=app.clientHeight*(.6+Math.random()*.5),rot=Math.random()*720;
     d.animate?d.animate([{transform:`translate(${x}px,-20px) rotate(0)`},{transform:`translate(${dx}px,${dy}px) rotate(${rot}deg)`}],{duration:1600+Math.random()*900,easing:'cubic-bezier(.2,.6,.4,1)'}).onfinish=()=>d.remove():d.remove();}}
 // выход из-за стола
-function askLeave(){if(!G||G.over)return;const s=G.s,me=s.seats[0],inHandNow=s.phase==='bet'&&!me.f&&me.bet+me.tot>0;
+function askLeave(){if(!G){deadTable();return;}if(G.over)return;const s=G.s,me=s.seats[0],inHandNow=s.phase==='bet'&&!me.f&&me.bet+me.tot>0;
   const keep=me.st;
   modal(`<h2>${L('Выйти из-за стола?','Leave the table?')}</h2>
     <p>${G.mode==='tour'?L('Вы заберёте','You will take')+' <b>'+mH(keep)+'</b>'+(inHandNow?L(' — то, что уже в банке этой раздачи, останется на столе.',' — what you already put in this pot stays on the table.'):'.')+' '+L('Звёзд за этот турнир не будет.','No stars for this tournament.')
@@ -2724,14 +2752,18 @@ function randSeed(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);ret
 function startTour(pi){const P=PLACES[pi];if(!P||S.unlocked<pi+1)return;
   if(S.coins<P.bi){noMatches(P.bi);return;}
   const tt=tablePlayed(pi);S.tp[pi]=tt+1;S.coins-=P.bi;STAT.ev('spend',{k:'bi'+(pi+1),c:P.bi});save();updCoins();
-  newGame('tour',{pi,opp:P.o,stack:P.bi,sb:P.bi/100,bb:P.bi/50,seed:randSeed(),tn:S.tours||0,tt});enterGame();}
+  newGame('tour',{pi,H:tourH(S.tours),opp:P.o,stack:P.bi,sb:P.bi/100,bb:P.bi/50,seed:randSeed(),tn:S.tours||0,tt});enterGame();}
 // сколько турниров игрок начинал за столом pi; у старых сохранений (до S.tp) стол со звёздами считаем сыгранным
 function tablePlayed(pi){const v=S.tp[pi];return typeof v==='number'?v:(S.best[pi]||0)>0?NEW_SOFT.length:0;}
-function noMatches(need){STAT.screen('nomatch');const free=needRefill(),left=adMLeft();
+// p3 (27.12): окно могло открыться после итога турнира, когда игры уже нет, — под ним оставался мёртвый стол без кнопок (25 человек из 77, 56 раз). Теперь под окном меню,
+// и первой кнопкой — самый дорогой стол, который по карману
+function deadTable(){if(!G&&$('scr-game').classList.contains('on')&&!modalOn&&!$('ad').classList.contains('on'))openMenu();}
+function noMatches(need){if(!G)openMenu();STAT.screen('nomatch');const free=needRefill(),left=adMLeft();
+  let bp=-1;PLACES.forEach((P,i)=>{if(S.unlocked>=i+1&&S.coins>=P.bi)bp=i;});
   modal(`<h2>${L('Не хватает спичек','Not enough matches')}</h2><p>${L('Чтобы сесть за этот стол, нужно','To sit at this table you need')} <b>${mH(need)}</b>, ${L('у вас','you have')} <b>${mH(S.coins)}</b>.</p>
-    <p>${L('Выиграйте за столом попроще, заберите подарок дня или спички за рекламу.','Win at an easier table, collect the daily gift or matches for an ad.')}</p>
-    <div class="row">${free?`<button class="btn green" id="nmRef">🔥 ${L('Взять новый коробок бесплатно','Take a new box for free')}</button>`:''}<button class="btn" id="nmBox">${L('Мои спички','My matches')}</button><button class="btn" id="nmOk">${L('Понятно','OK')}</button></div>`);
-  if($('nmRef'))$('nmRef').onclick=doRefill;$('nmBox').onclick=openCoins;$('nmOk').onclick=hideModal;}
+    <p>${bp>=0?L('Выиграйте за столом попроще — и возвращайтесь.','Win at an easier table and come back.'):L('Заберите подарок дня или спички за рекламу.','Collect the daily gift or matches for an ad.')}</p>
+    <div class="row">${bp>=0?`<button class="btn green" id="nmSit">${PLACES[bp].ic} ${L('Сесть за стол','Take a seat')} «${T2(PLACES[bp].n)}» · ${mH(PLACES[bp].bi)}</button>`:''}${free?`<button class="btn green" id="nmRef">🔥 ${L('Взять новый коробок бесплатно','Take a new box for free')}</button>`:''}<button class="btn" id="nmBox">${L('Мои спички','My matches')}</button><button class="btn" id="nmOk">${L('Понятно','OK')}</button></div>`);
+  if($('nmRef'))$('nmRef').onclick=doRefill;if($('nmSit'))$('nmSit').onclick=()=>{STAT.ev('mod',{m:'nomatch',a:'sit',l:bp+1});hideModal();startTour(bp);};$('nmBox').onclick=openCoins;$('nmOk').onclick=hideModal;}
 // раздача дня: одна раздача, колода от даты — у всех одинаковая; берём первое зерно, где у игрока «играбельные» карты
 function dailySeed(k){for(let t=0;t<60;t++){const seed=hash32(k,1000+t),s=newTable({seed,stacks:[1000,1000,1000,1000],sb:10,bb:20,btn:0});startHand(s,0);
   const c=s.seats[0].c,a=CR(c[0]),b=CR(c[1]);if(a===b||Math.min(a,b)>=10||(CS(c[0])===CS(c[1])&&Math.max(a,b)>=12)||chen(c)>=9)return seed;}return hash32(k,999);}
@@ -2788,7 +2820,7 @@ function openPlace(i){STAT.screen('place');const P=PLACES[i];
     <div class="places">${P.o.map(id=>`<div><span class="av">${portrait(id)}</span><span><b>${T2(CHARS[id].full)}</b><br><small>${T2(CHARS[id].about)}</small></span><i>${T2(CHARS[id].st)}</i></div>`).join('')}</div>
     ${i>0&&botMod(i,S.tours||0,tablePlayed(i))?`<p class="goal tipl">🌱 ${tablePlayed(i)===0?L('Ваш первый турнир здесь: соперники играют мягко, а вылет вернёт вход.','Your first tournament here: the opponents play softly, and busting returns your buy-in.'):L('Вы здесь новичок: соперники пока играют мягче.','You\'re new here: the opponents still play softer.')}</p>`:''}
     ${i===0&&botMod(i,S.tours||0)?`<p class="goal tipl">🌱 ${(S.tours||0)<3?L('Ваши первые турниры: соперники здесь играют совсем мягко.','Your first tournaments: the opponents here play very softly.'):L('Стол для разминки: соперники здесь играют мягче.','A warm-up table: the opponents here play softer.')}</p>`:''}
-    <p>${L('Вход','Buy-in')}: <b>${mH(P.bi)}</b> · ${L('у каждого соперника столько же','each opponent has the same')}.<br>${TOUR_H} ${L('раздач, блайнды растут каждые','hands, blinds go up every')} ${LV_EVERY}. ${L('Что останется — ваше.','Whatever you have left is yours.')}</p>
+    <p>${L('Вход','Buy-in')}: <b>${mH(P.bi)}</b> · ${L('у каждого соперника столько же','each opponent has the same')}.<br>${tourH(S.tours)} ${L('раздач, блайнды растут каждые','hands, blinds go up every')} ${LV_EVERY}. ${L('Что останется — ваше.','Whatever you have left is yours.')}</p>
     <div class="row"><button class="btn green" id="pGo">${L('Сесть за стол','Take a seat')} · ${mH(P.bi)}</button><button class="btn" id="pBack">${L('Назад','Back')}</button></div>`);
   $('pGo').onclick=()=>{hideModal();startTour(i);};$('pBack').onclick=hideModal;}
 function openWeek(){STAT.screen('week');const k=weekKey(),n=S.wkN[k]||0;
@@ -2820,9 +2852,11 @@ function ageGate(){STAT.screen('age');modal(`<div class="age">18+</div><h2>${L('
   <p>${L('Это покер на спички: игра без реальных денег и призов. Спички нельзя купить, продать, подарить или вывести — только играть.','This is matchstick poker: no real money or prizes. Matches can\'t be bought, sold, gifted or cashed out — only played with.')}</p>
   <p>${L('Вам есть 18 лет?','Are you 18 or older?')}</p><div class="row"><button class="btn green" id="age1">${L('Да, мне есть 18','Yes, I\'m 18+')}</button><button class="btn noenter" id="age0">${L('Нет','No')}</button></div>`);
   $('age1').onclick=()=>{S.age=1;STAT.ev('tut',{s:'age'});save();hideModal();if(!(S.tours>0)&&!(S.hands>0)&&!liveGet())welcome();else menuPopups();};
-  $('age0').onclick=()=>{STAT.ev('tut',{s:'age0'});modal(`<h2>${L('Извините','Sorry')}</h2><p>${L('Эта игра только для взрослых. Загляните в наши другие игры!','This game is for adults only. Take a look at our other games!')}</p>`);};}
+  $('age0').onclick=()=>{STAT.ev('tut',{s:'age0'});modal(`<h2>${L('Извините','Sorry')}</h2><p>${L('Эта игра только для взрослых.','This game is for adults only.')}${SOC.can('more')?' '+L('Загляните в наши другие игры!','Take a look at our other games!'):''}</p>
+    <div class="row">${SOC.can('more')?`<button class="btn green" id="agMore">🎲 ${L('Другие игры','Other games')}</button>`:''}<button class="btn noenter" id="agBack">${L('Я нажал не туда','I tapped by mistake')}</button></div>`);
+    if($('agMore'))$('agMore').onclick=()=>{STAT.ev('mod',{m:'soc',a:'age'});SOC.showMore(ageGate);};$('agBack').onclick=()=>{STAT.ev('tut',{s:'age1b'});ageGate();};};}
 function welcome(){STAT.ev('tut',{s:'wel'});modal(`<div class="av">${portrait('tolik','happy')}</div><h2>${L('Заходи в гараж!','Come on into the garage!')}</h2>
-  <p>${L('Играем в техасский холдем на спички. Вот тебе коробок —','We play Texas Hold\'em for matches. Here\'s a box for you —')} <b>${mH(S.coins)}</b>. ${L('За первым столом подскажу, что к чему.','At the first table I\'ll show you the ropes.')}</p>
+  <p>${L('Играем в техасский холдем на спички. Вот тебе коробок —','We play Texas Hold\'em for matches. Here\'s a box for you —')} <b>${mH(S.coins)}</b>. ${L('За первым столом подскажу, что к чему. Первый турнир короткий — 6 раздач.','At the first table I\'ll show you the ropes. The first tournament is short — 6 hands.')}</p>
   <div class="row"><button class="btn green" id="wcGo">${L('Сесть за стол','Take a seat')}</button><button class="btn noenter" id="wcRules">📖 ${L('Сначала правила','Rules first')}</button></div>`);
   $('wcGo').onclick=()=>{STAT.ev('tut',{s:'go'});hideModal();startTour(0);};$('wcRules').onclick=()=>{STAT.ev('tut',{s:'rules'});openHow(welcome);};}
 function askResume(o){STAT.screen('resume');const nm=o.mode==='tour'?T2(PLACES[o.pi].n):o.mode==='week'?L('Турнир недели','Weekly tournament'):L('Раздача дня','Hand of the day');
@@ -3135,7 +3169,7 @@ document.addEventListener('DOMContentLoaded',function(){XPZ.mount({"at": "btnMor
 </script><!--/XPZ-->
 <!--SHR0611: межэкранная вне турнира (второй путь) — js/shr-rekl.js; переходник игры SHR_A-->
 <script>window.SHR_A={inGame:()=>$('scr-game').classList.contains('on'),
-  busy:()=>modalOn||adBusy||paused||PAY.busy||document.hidden||$('ad').classList.contains('on'),
+  busy:()=>modalOn||adBusy||$('adLd').classList.contains('on')||paused||PAY.busy||document.hidden||$('ad').classList.contains('on'),
   ok:()=>PAY.own('no_ads')?'noads':(S.tours||0)<10?'new':!ses2()?'ses1':'',
   ready:()=>adReady()&&adOk(),last:()=>lastAdT,
   show:()=>{toast(L('Загрузка… реклама через секунду','Loading… ad in a second'),1200);setTimeout(()=>{if(modalOn||$('scr-game').classList.contains('on')){SHR.cancel();return;}showInterstitial(()=>{});},1000);},
