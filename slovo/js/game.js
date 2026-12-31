@@ -351,7 +351,7 @@ const NOVICE=10,novice=()=>!!G&&!G.daily&&G.idx<NOVICE&&S.lv<NOVICE;
 function updPrices(){const f=learnFree()||freeLeft()||typeof hfFree==='function'&&hfFree(),h=!f&&hbN();$('prLet').textContent=f?'даром':h?'есть '+h:PRICE.letter;$('hLet').title=f?'Открыть букву — сегодня даром':h?'Открыть букву — в запасе '+h:'Открыть букву';$('prWord').textContent=PRICE.word;}
 function pay(kind,then){
 const pr=PRICE[kind],g=G,ad=adsOk(),enough=S.coins>=pr,ic=kind==='letter'?'💡':'📜',fr=ad&&!enough&&adfOk();
-const doPay=()=>{addCoins(-pr);STAT.ev('spend',{k:kind,c:pr});S.hintsUsed=(S.hintsUsed||0)+1;updPrices();then();};
+const doPay=()=>{if(!G)return;addCoins(-pr);STAT.ev('spend',{k:kind,c:pr});S.hintsUsed=(S.hintsUsed||0)+1;updPrices();then();};
 if(enough&&S.tip.noAsk){doPay();return;}
 modal(`<h2>${kind==='letter'?'💡 Открыть букву?':'📜 Открыть слово?'}</h2><div style="width:96px;height:96px;margin:4px auto">${zinaSVG('norm')}</div>
     <p>${kind==='letter'?'Одну букву':'Самое длинное слово'} — за <b>${pr}</b> ${COIN_I}${ad?'<span class="adtx"> или за рекламу</span>':''}. У тебя ${S.coins}.</p>
@@ -375,7 +375,7 @@ toast(c?'Держи подсказку даром. Такое — раз в де
 function hintLetter(){
 if(!G||G.won)return;poke();
 const closed=[...G.cells.values()].filter(c=>!c.open);if(!closed.length)return;
-const open=(msg,keep)=>{
+const open=(msg,keep)=>{if(!G||G.won)return;
 const ok=c=>!c.open&&!c.lock,ws=G.words.filter(w=>!w.found&&wordCells(w).some(ok)).sort((a,b)=>wordCells(a).filter(c=>c.open).length/a.w.length-wordCells(b).filter(c=>c.open).length/b.w.length);
 const c=ws.length&&wordCells(ws[0]).find(ok)||closed.find(ok)||closed[0];
 if(!keep)G.hinted=true;STAT.use('hint');openCell(c,0,'hint');SND.open();zina(msg||say('hint'),'norm',msg?4.5:0);checkAutoFoundAndWin();saveCur();
