@@ -35,6 +35,12 @@ function payAfter(){if($('modal').classList.contains('on')&&PAY.re)PAY.re();else
 // rules2510: клиент VK на iOS (vk_platform=mobile_iphone|mobile_ipad, без хвоста _ok) — VKWebAppShowOrderBox там не работает. ОК (…_ok) не трогаем
 const PAY_IOS=PLAT==='vk'&&!OK&&/[?&]vk_platform=mobile_(iphone|ipad)(&|$)/.test(location.search);
 const payObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+/* v6.8: ДОВЫДАЧА — ТОЛЬКО ПОСЛЕ СЛИЯНИЯ С ОБЛАКОМ. На новом телефоне (или у второго аккаунта) облако приходит позже: в бою оно ждёт конца боя. Довыдача до слияния
+   выдавала купленное ещё раз (у «Узелка новичка» — +60 мин ускорения сверху, счёт по устройствам их потом складывал). Облако прочитано, но ждёт боя — ждём без предела;
+   не прочиталось — ждём до 60 с и довыдаём (купленное важнее). Покупку и довыдачу разом не ведём (PAY.busy) */
+function payCloud(){const has=PLAT==='vk'?!!VK:!!ysdk;if(!has)return Promise.resolve();const t0=Date.now();
+  return new Promise(res=>{const f=()=>{if(cloudLoaded&&!cloudPending||!cloudPending&&Date.now()-t0>60000)res();else setTimeout(f,1000);};f();});}
+async function payBoot(){try{await payCloud();while(PAY.busy)await new Promise(r=>setTimeout(r,500));PAY.busy=true;try{await PAY.restore();}finally{PAY.busy=false;}}catch(e){}}
 const PAY={on:false,p:null,v:null,list:[],busy:false,
   test:/[?&]paytest=/.test(location.search),
   // запуск: после SDK/моста и облака. Незавершённые покупки обрабатываем, даже если каталог не пришёл
@@ -43,14 +49,14 @@ const PAY={on:false,p:null,v:null,list:[],busy:false,
     try{if(ysdk)PAY.p=ysdk.getPayments?await payT(ysdk.getPayments({signed:false})):ysdk.payments;
       else if(PAY.test&&!window.YaGames)PAY.p=payStub();}catch(e){PAY.p=null;}
     if(!PAY.p)return;
-    try{await PAY.restore();}catch(e){}
+    payBoot();
     try{const c=await payT(PAY.p.getCatalog());PAY.list=(Array.isArray(c)?c:[]).filter(x=>x&&PAY_ITEMS[x.id]);}catch(e){PAY.list=[];}
     PAY.on=PAY.list.length>0;if(PAY.on)payAfter();},
   async initVK(){
     if(VK){let ok=false;try{ok=!!(VK.supportsAsync&&await payT(VK.supportsAsync('VKWebAppShowOrderBox'),8000));}catch(e){}if(ok)PAY.v=payVK();}
     else if(PAY.test&&!VK_REAL)PAY.v=payStubVK();
     if(!PAY.v)return;
-    try{await PAY.restore();}catch(e){}
+    payBoot();
     if(PAY_IOS){PAY.list=[];PAY.on=false;return;} // rules2510: VK на iPhone/iPad — покупки за голоса недоступны, кнопок и лавки за голоса нет (довыдача прежних — выше)
     PAY.list=Object.keys(PAY_ITEMS).filter(id=>PAY_ITEMS[id].vk>0).map(id=>({id}));
     PAY.on=PAY.list.length>0;if(PAY.on)payAfter();},
@@ -62,7 +68,7 @@ const PAY={on:false,p:null,v:null,list:[],busy:false,
     else payAdd(it.n||0);
     if(it.give)it.give();},
   // при запуске и «Восстановить покупки»: постоянные — выдать, если флага нет; расходуемые — довыдать и отметить
-  async restore(){let got=0;
+  async restore(){let got=0;await payCloud();
     if(PAY.v)got=await PAY.restoreVK();
     else{const ps=await payT(PAY.p.getPurchases());
       for(const x of (Array.isArray(ps)?ps:[])){const it=x&&PAY_ITEMS[x.productID];if(!it)continue;
@@ -84,7 +90,7 @@ const PAY={on:false,p:null,v:null,list:[],busy:false,
     if(!t||S.payT.indexOf(t)<0){PAY.give(x.productID);if(t)S.payT.push(t);if(S.payT.length>30)S.payT=S.payT.slice(-30);save();payFlush();fresh=true;}
     try{if(t)await payT(PAY.p.consumePurchase(t));}catch(e){}
     return fresh;},
-  async buy(id){const it=PAY_ITEMS[id];if(!it||PAY.busy||!PAY.on||!PAY.item(id)||(it.perm&&PAY.own(id)))return;PAY.busy=true;payPause(true);
+  async buy(id){const it=PAY_ITEMS[id];if(!it||AK.sw||PAY.busy||!PAY.on||!PAY.item(id)||(it.perm&&PAY.own(id)))return;PAY.busy=true;payPause(true);
     try{if(PAY.v){const r=await PAY.v.order(id);if(!r||!r.success)throw new Error('cancel');
         const oid=r.order_id!=null?String(r.order_id):'';if(!Array.isArray(S.payV))S.payV=[];
         if(!oid||S.payV.indexOf(oid)<0){PAY.give(id);payMark(oid||'x:'+id);}

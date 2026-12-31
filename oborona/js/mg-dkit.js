@@ -134,8 +134,8 @@ function fxRun(st,g,dt){const cl=cloud();for(let i=st.fx.length-1;i>=0;i--){cons
   }g.globalAlpha=1;}
 
 /* ---------- окно итогов: ступени-звёзды, счёт, рекорд, своё содержимое ---------- */
-function rec(id){try{return +(JSON.parse(localStorage.getItem('oborona-mgd-rec')||'{}')[id]||0);}catch(e){return 0;}}
-function setRec(id,v){try{const o=JSON.parse(localStorage.getItem('oborona-mgd-rec')||'{}');o[id]=v;localStorage.setItem('oborona-mgd-rec',JSON.stringify(o));}catch(e){}}
+function rec(id){try{return +(JSON.parse(localStorage.getItem('oborona-mgd-rec'+AK.s)||'{}')[id]||0);}catch(e){return 0;}}
+function setRec(id,v){try{const o=JSON.parse(localStorage.getItem('oborona-mgd-rec'+AK.s)||'{}');o[id]=v;localStorage.setItem('oborona-mgd-rec'+AK.s,JSON.stringify(o));}catch(e){}}
 // o: {title, tier 0..3, score, rec, sub, body(g,x,y,w,h) — своё содержимое, bodyH, btn, onDone}; рисовать каждый кадр через drawResult
 function result(st,o){st.res=Object.assign({t0:st.t,shown:0},o);st.res.played=[];}
 function drawResult(st){const R=st.res;if(!R)return;if(R.auto&&st.t-R.t0>R.auto&&!R.done){R.done=1;R.onDone&&R.onDone();return;}const g=st.g,W=st.W,H=st.H,a=Math.min(1,(st.t-R.t0)/.35);

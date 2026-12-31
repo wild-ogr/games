@@ -8,7 +8,7 @@ if(OB2.reg('lavka',{s:'LAVKA',t:'Лавка, украшения по глава�
   const P=PAY_ITEMS,cat=LAV_CAT||PAY.test,xb=id=>{if(typeof xbnGive==='function')xbnGive(id);},it=(id,v,ic,o)=>{P[id]=Object.assign({vk:cat?v:0,ic:ic,name:id,desc:''},o);PAY_TEST[id]=v*7;};
   if(cat)P.skins_firebird.vk=11;
   it('kvas',4,'🍺',{give(){lkBoost(1200);lkK().kv=(lkK().kv|0)+1;}});
-  it('starter',5,'🎒',{perm:1,give(){lkBoost(3600);xb('voev');lkK().sf=1;}});
+  it('starter',5,'🎒',{perm:1,give(){const b=payObj(S.buyB)?S.buyB:(S.buyB={});if(!b.starter){b.starter=1;lkBoost(3600);lkK().sf=1;}xb('voev');}});   // v6.8: отметка «подарок выдан» (S.buyB, в облаке — объединение): час ускорения — один раз на игрока
   it('speed_box',7,'⏩',{give(){lkBoost(10800);}});
   it('night_kit',10,'🎃',{perm:1,give(){for(const t of TW_ORDER)S.skins[t+'.night']=1;lkDeco('lantern');xb('luna');}});
   OB2.slot('map','lavka',()=>{if(S.wins>=2||lkK().gw===1)lkX().then(x=>x.map()).catch(lkE);});
