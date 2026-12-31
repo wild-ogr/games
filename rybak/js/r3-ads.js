@@ -16,11 +16,12 @@ function drop(id){var A=E();return part('drop')&&!!A&&!!A.drop&&A.drop.indexOf(i
 W.r3AdDrop=drop;if(typeof adCoinsLeft==='function'){var acl=adCoinsLeft;adCoinsLeft=function(){var n=acl.apply(this,arguments);try{if(drop('coins'))return 0;}catch(e){}return n;};}
 function zon(){return!!(typeof G!=='undefined'&&G&&G.zor&&!G.over&&!G.tourn&&!G.cup&&!G.guest);}
 function moreCan(){if(!part('more')||!zon()||G.uiFirst||G.extra||G.r3more||!s2()||left('m')<=0||!adCan())return false;try{if(interSoon())return false;}catch(e){}return true;}
+function x2Old(){try{return(+R3E.ad.x2Days||0)>0;}catch(e){return true;}}
 function casts(){var A=E();return A&&A.more&&A.more.casts||3;}
 function newLeg(){var s=G.zor;if(!s||typeof ZOR==='undefined')return;try{s.legs++;var sp=ZOR.zSpots(s);ZOR.zLeg(s,sp[0]);G.zsg={};for(var i=0;i<sp.length;i++)G.zsg[sp[i].k]=sp[i].sign;s.spots=sp;G.zStep=1;}catch(e){}}
 if(typeof endSession==='function'){var es=endSession;endSession=function(){try{if(zon()){if(moreCan())return moreAsk();if(ON&&part('more')){var al=adLikely;adLikely=function(){return false;};try{return es.apply(this,arguments);}finally{adLikely=al;}}}}catch(e){}
 return es.apply(this,arguments);};}
-function moreAsk(){var g=G,n=casts();G.phase='done';G.adAsked=1;hint('');try{SND.phone();buzz([100,80,100]);}catch(e){}
+function moreAsk(){var g=G,n=casts();G.phase='done';G.r3moreAsk=1;if(x2Old())G.adAsked=1;hint('');try{SND.phone();buzz([100,80,100]);}catch(e){}
 modal('<h2>📞 '+L('Звонит жена','Your wife is calling')+'</h2><p class="quote"><b>'+L('Жена','Wife')+'</b>'+esc(pick(PH.wife))+'</p>'
 +'<p class="r3adN">'+esc(L('Петрович: «Клёв только пошёл… Ещё заход? Пройдём к новому месту — '+n+' заброса.»',''))+'</p>'
 +'<div class="row"><button class="btn accent noenter" id="eMore">📺 '+L('Ещё заход за рекламу','One more spot for an ad')+' <small>+'+n+' '+L('заброса','casts')+'</small></button><button class="btn green" id="eHome">🏠 '+L('Иду-иду!','Coming!')+'</button></div>');try{STAT.offer('r3more');}catch(e){}ev('more','offer');$('eHome').onclick=function(){hideModal();finish();};$('eMore').onclick=function(){if(adHold('r3more'))return;hideModal();try{STAT.place('r3more');}catch(e){}
