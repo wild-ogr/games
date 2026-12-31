@@ -15,13 +15,18 @@ function adCan(){try{return adOk()&&adLikely();}catch(e){return false;}}
 function drop(id){var A=E();return part('drop')&&!!A&&!!A.drop&&A.drop.indexOf(id)>=0;}
 W.r3AdDrop=drop;if(typeof adCoinsLeft==='function'){var acl=adCoinsLeft;adCoinsLeft=function(){var n=acl.apply(this,arguments);try{if(drop('coins'))return 0;}catch(e){}return n;};}
 function zon(){return!!(typeof G!=='undefined'&&G&&G.zor&&!G.over&&!G.tourn&&!G.cup&&!G.guest);}
-function moreCan(){if(!part('more')||!zon()||G.uiFirst||G.extra||G.r3more||!s2()||left('m')<=0||!adCan())return false;try{if(interSoon())return false;}catch(e){}return true;}
+function moreCan(){return moreCan0()&&!(one()&&x2Will());}
+function moreCan0(){if(!part('more')||!zon()||G.uiFirst||G.extra||G.r3more||!s2()||left('m')<=0||!adCan())return false;try{if(interSoon())return false;}catch(e){}return true;}
 function x2Old(){try{return(+R3E.ad.x2Days||0)>0;}catch(e){return true;}}
+function one(){return part('one');}
+function x2Will(){try{return!!(X2_ON&&adOk()&&!G.tourn&&!G.adAsked&&(S.sessions||0)+1>=3&&G.earned>=10&&!interSoon());}catch(e){return false;}}
+var NEED=/^(uha|mg_perekur|r2_pkrec|pkrec)$/;if(typeof W.slotsHtml==='function'){var sh=W.slotsHtml;W.slotsHtml=function(list,ctx,max){try{if(one()&&typeof resultSlots!=='undefined'&&list===resultSlots&&ctx&&ctx.g&&(ctx.g.adAsked||ctx.g.r3x2))list=list.filter(function(o){return!(o&&NEED.test(o.id));});}catch(e){}
+return sh.call(this,list,ctx,max);};}
 function casts(){var A=E();return A&&A.more&&A.more.casts||3;}
 function newLeg(){var s=G.zor;if(!s||typeof ZOR==='undefined')return;try{s.legs++;var sp=ZOR.zSpots(s);ZOR.zLeg(s,sp[0]);G.zsg={};for(var i=0;i<sp.length;i++)G.zsg[sp[i].k]=sp[i].sign;s.spots=sp;G.zStep=1;}catch(e){}}
-if(typeof endSession==='function'){var es=endSession;endSession=function(){try{if(zon()){if(moreCan())return moreAsk();if(ON&&part('more')){var al=adLikely;adLikely=function(){return false;};try{return es.apply(this,arguments);}finally{adLikely=al;}}}}catch(e){}
+if(typeof endSession==='function'){var es=endSession;endSession=function(){try{if(zon()){if(moreCan())return moreAsk();if(one()&&moreCan0())G.r3x2=1;if(ON&&part('more')){var al=adLikely;adLikely=function(){return false;};try{return es.apply(this,arguments);}finally{adLikely=al;}}}}catch(e){}
 return es.apply(this,arguments);};}
-function moreAsk(){var g=G,n=casts();G.phase='done';G.r3moreAsk=1;if(x2Old())G.adAsked=1;hint('');try{SND.phone();buzz([100,80,100]);}catch(e){}
+function moreAsk(){var g=G,n=casts();G.phase='done';G.r3moreAsk=1;if(one()||x2Old())G.adAsked=1;hint('');try{SND.phone();buzz([100,80,100]);}catch(e){}
 modal('<h2>📞 '+L('Звонит жена','Your wife is calling')+'</h2><p class="quote"><b>'+L('Жена','Wife')+'</b>'+esc(pick(PH.wife))+'</p>'
 +'<p class="r3adN">'+esc(L('Петрович: «Клёв только пошёл… Ещё заход? Пройдём к новому месту — '+n+' заброса.»',''))+'</p>'
 +'<div class="row"><button class="btn accent noenter" id="eMore">📺 '+L('Ещё заход за рекламу','One more spot for an ad')+' <small>+'+n+' '+L('заброса','casts')+'</small></button><button class="btn green" id="eHome">🏠 '+L('Иду-иду!','Coming!')+'</button></div>');try{STAT.offer('r3more');}catch(e){}ev('more','offer');$('eHome').onclick=function(){hideModal();finish();};$('eMore').onclick=function(){if(adHold('r3more'))return;hideModal();try{STAT.place('r3more');}catch(e){}
@@ -62,4 +67,4 @@ if(ON)try{var css=document.createElement('style');css.textContent='.r3adHint{pos
 +'.r3adMk.on{display:block;animation:r3adP 1.2s ease-in-out infinite}.r3adMk b{display:block;font-size:30px;line-height:1}'
 +'@keyframes r3adP{0%,100%{margin-top:0}50%{margin-top:-6px}}.r3adN{font-size:15px;opacity:.9}'
 +'html.rbNoAd #r3adHint{display:none!important}';document.head.appendChild(css);}catch(e){}
-if(ON)setInterval(function(){hintSync();banSync();},700);return{on:function(){return ON;},drop:drop,left:left,moreCan:moreCan,hintCan:hintCan,where:where,ban:BN,banOk:banOk,banWant:banWant,pc:pc};})();
+if(ON)setInterval(function(){hintSync();banSync();},700);return{on:function(){return ON;},drop:drop,left:left,moreCan:moreCan,moreCan0:moreCan0,x2Will:x2Will,hintCan:hintCan,where:where,ban:BN,banOk:banOk,banWant:banWant,pc:pc};})();
