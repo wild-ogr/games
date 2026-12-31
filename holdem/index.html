@@ -924,6 +924,33 @@ function rankOf(){return T2(RANKS[rankIdx()][1]);}
 function rankNext(){const i=rankIdx();if(i>=RANKS.length-1)return null;const x0=RANK_XP[i],x1=RANK_XP[i+1],xp=xpNow(),wl=RANKS[i+1][0]-(S.wins||0);
   return {n:T2(RANKS[i+1][1]),f:Math.max(0,Math.min(1,(xp-x0)/(x1-x0))),xp:x1-xp,w:wl};}
 
+/* v3.5 АККАУНТ. Память телефона одна на всех, кто входит с него. Сохранение — того, кто вошёл первым (own): его имена ключей прежние, для него не меняется ничего.
+   У остальных к личным ключам (сохранение, турнир в процессе, облачные метки) приписан хвост '#'+метка (AK.s) — обёртка вокруг localStorage, как в Зине v7.84. Ничего не копируем: обрыв в миг смены безопасен.
+   Язык, статистика, заглушки покупок — про телефон, а не про человека: без хвоста. Метка — свёртка номера; сам номер не храним и не шлём.
+   ВК и ОК: номер в адресе — знаем сразу. Яндекс: после getPlayer — AK.ya до чтения облака запоминает метку и перезагружает страницу один раз. Номера нет, гость Яндекса — как раньше.
+   Хвостов держим 4: лишний, самый давний, убираем, только если всё его сохранение уже в облаке (AK.ok — ts сохранения, которое точно легло в облако) */
+const AK=(function(){var R='holdem-ak',MY=/^holdem-(v1|live|did|cl|clold|clbad)$/,
+  A={s:'',sw:false,ok:function(){},ya:function(){return false;}},q=location.search,o={},t='',P,g,w,d,L;
+  try{L=window.localStorage;P=Storage.prototype;g=P.getItem;w=P.setItem;d=P.removeItem;o=JSON.parse(g.call(L,R)||'{}');}catch(e){if(!L)return A;}
+  if(!o||typeof o!=='object')o={};if(!o.l||typeof o.l!=='object')o.l={};
+  function h(x){var a=2166136261,b=5381,i,c;for(i=0;i<x.length;i++){c=x.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c;}return (a>>>0).toString(36)+(b>>>0).toString(36);}
+  function put(){try{var j=JSON.stringify(o);w.call(L,R,j);return g.call(L,R)===j;}catch(e){return false;}}
+  function mine(k){return MY.test(String(k));}
+  function wrap(){P.getItem=function(k){return g.call(this,this===L&&mine(k)?k+A.s:k);};
+    P.setItem=function(k,v){if(this===L&&mine(k)){if(A.sw)return;k+=A.s;}w.call(this,k,v);};
+    P.removeItem=function(k){if(this===L&&mine(k)){if(A.sw)return;k+=A.s;}d.call(this,k);};}
+  if(IS_VK){var m=/[?&]vk_user_id=(\d+)/.exec(q);if(m&&+m[1])t=(/[?&](vk_client=ok|vk_platform=[a-z_]*_ok|ok=1)(&|$)/.test(q)?'o':'v')+h(m[1]);}else t=o.cur||'';
+  if(t&&!o.own){o.own=t;put();}
+  if(t&&t!==o.own){A.s='#'+t;var n=Date.now(),z=o.l[t]||[0,0];o.l[t]=[n,z[1]];
+    var K=Object.keys(o.l).filter(function(k){return k!==t;}).sort(function(a,b){return o.l[a][0]-o.l[b][0];});
+    K.forEach(function(k){if(Object.keys(o.l).length<=4)return;var ts=1/0,x=[],i,e='#'+k;try{ts=+(JSON.parse(g.call(L,'holdem-v1'+e)||'{}').ts)||0;}catch(r){}
+      if(ts>o.l[k][1])return;try{for(i=0;i<L.length;i++){var c=L.key(i);if(c&&c.slice(-e.length)===e)x.push(c);}x.forEach(function(c){d.call(L,c);});delete o.l[k];}catch(r){}});
+    if(put())wrap();else A.s='';}
+  A.ok=function(ts){if(A.s&&!A.sw&&o.l[t]&&ts>o.l[t][1]){try{o.l[t][1]=ts;put();}catch(e){}}};
+  A.ya=function(p){if(A.sw)return true;var u='';try{if(p.getMode?p.getMode()!=='lite':p.isAuthorized&&p.isAuthorized())u=String((p.getUniqueID?p.getUniqueID():p.getID&&p.getID())||'');}catch(e){}if(!u)return false;var n='y'+h(u);
+    if(!o.own){o.own=o.cur=t=n;put();return false;}if(n===(t||o.own))return false;var c=o.cur;o.cur=n;if(!put()){o.cur=c;return false;}
+    A.sw=true;if(!A.s)wrap();var T0=Date.now();(function go(){var b=1;try{b=PAY.busy||adBusy||G&&Date.now()-T0<9e5;}catch(e){b=0;}if(b)setTimeout(go,1000);else location.reload();})();return true;};
+  return A;})();
 /* ================= сохранение ================= */
 const SKEY='holdem-v1',LKEY='holdem-live',START_M=1000,REFILL_TO=1000;
 let S={coins:START_M,unlocked:1,best:{},tours:0,wins:0,hands:0,pots:0,bestHand:0,daily:{},wkN:{},wkB:{},wkBest:0,own:{},tips:{},adM:{},sel:{t:'auto',b:'auto',l:'cap'},adW:0};
@@ -1076,6 +1103,13 @@ async function vkTake(e){try{const h=obHash(e.raw)+'.'+e.raw.length,dk=Math.floo
     await vkSet('qsvn',e.svn);vkEv({a:'fix',r:'take'});localStorage.removeItem(K);return true;}catch(x){return false;}}
 function vkSay(){if(vkSaid)return;vkSaid=1;setTimeout(()=>{if(vkBad)try{toast(LANG==='en'?'Cloud progress cannot be read yet. Keep playing: everything is saved on this device. Open the game on your previous device and the cloud will repair itself.':'Прогресс в облаке пока не читается. Играйте спокойно: всё сохраняется на этом устройстве. Откройте игру там, где играли раньше, — облако починится само.',9000);}catch(e){}},4000);}
 /*/OBL*/
+// v3.5 АККАУНТ: обёртки вокруг общего блока облака. AK.sw — в Яндексе вошёл другой человек, сейчас перезагрузка: ничего не пишем и облако не читаем.
+// AK.ok — ts сохранения, которое целиком в облаке (по нему убираем давние хвосты чужих аккаунтов)
+{const s0=save,c0=cloudLoad,v0=vkSaveCloud;
+  save=function(){if(AK.sw)return;return s0.apply(this,arguments);};
+  cloudLoad=function(){if(AK.sw)return Promise.resolve();return c0.apply(this,arguments);};
+  vkSaveCloud=function(){const r=v0.apply(this,arguments);if(r&&r.then)r.then(x=>{if(x!==false&&!vkBad&&vkLast&&vkLast===obSig(OBC.out()))AK.ok(S.ts);},()=>{});return r;};}
+function akYP(){if(!YP||YP.__ak||!YP.setData)return;const f=YP.setData.bind(YP);YP.__ak=1;YP.setData=(o,fl)=>{const ts=o&&o.ts;return f(o,fl).then(r=>{AK.ok(ts);return r;});};}
 
 /* ================= площадка: Яндекс Игры или VK (модули — из «Выезда»/«Дурака») ================= */
 const PLAT=IS_VK?'vk':'yandex';
@@ -1350,7 +1384,7 @@ var STAT=(function(){
 // Адрес боевой; на маке/LAN/в headless модуль молчит сам (03.10). ?stat=dev на localhost — журнал [STAT] в консоль без отправки.
 // Турнир / раздача дня / турнир недели / учебная раздача — «уровень» STAT: lvl в newGame/resumeLive, end в finishGame (win/lose/draw) и leaveGame (quit).
 const STAT_URL='https://functions.yandexcloud.net/d4efqgmii6honbajplim?op=ev';
-STAT.init({g:'holdem',gv:'v3.4-122703',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
+STAT.init({g:'holdem',gv:'v3.5-123113',plat:PLAT,lang:LANG,url:STAT_URL,now:()=>nowMs(),S:S});
 /* STAT v1.2: progress — после облака, но не позже 2,5 с: pl — турниров сыграно, cn — спички, bt — облако хоть раз отдавало сохранение
    (метка устройства holdem-cl, в сохранение не пишется); cfg — настройки сеанса: th — выбранный стол, snd, calm */
 let statPr=0;function statProg(){if(statPr)return;statPr=1;let bt=0;try{bt=localStorage.getItem('holdem-cl')?1:0;}catch(e){}
@@ -1717,10 +1751,10 @@ async function initSDK(){
       ysdk.on&&ysdk.on('game_api_resume',()=>setPause('sdk',false));
       try{const sl=ysdk.environment&&ysdk.environment.i18n&&ysdk.environment.i18n.lang;if(sl&&!LANG_MAN&&!(QLANG&&LOCAL))setLang(sl);}catch(e){}
       try{ysdk.getFlags&&ysdk.getFlags().then(applyFlags).catch(()=>{});}catch(e){}
-      try{YP=await timeLim(ysdk.getPlayer({scopes:false}),8000);await cloudLoad();}catch(e){}
+      try{YP=await timeLim(ysdk.getPlayer({scopes:false}),8000);akYP();if(!AK.ya(YP))await cloudLoad();}catch(e){}
     }catch(e){ysdk=null;}
   }
-  PAY.init();
+  if(!AK.sw)PAY.init();
   window.__sdkDone=true;if(!G&&!window.__demo&&$('scr-menu').classList.contains('on')&&!modalOn){openMenu();menuPopups();}
   if(G&&!modalOn)YG.start();
 }
@@ -2177,7 +2211,7 @@ const LB={
       ${authed?'':'<p><small>'+L('Чтобы попасть в рейтинг, войди в аккаунт.','Log in to get on the leaderboard.')+'</small></p>'}
       <div class="row">${authed||!(ysdk&&ysdk.auth)?'':'<button class="btn accent noenter" id="lbAuth">'+L('Войти','Log in')+'</button>'}<button class="btn" id="lbClose">${L('Закрыть','Close')}</button></div>`);
     $('lbClose').onclick=back;
-    const a=$('lbAuth');if(a)a.onclick=async()=>{try{await ysdk.auth.openAuthDialog();YP=await ysdk.getPlayer({scopes:false});
+    const a=$('lbAuth');if(a)a.onclick=async()=>{try{await ysdk.auth.openAuthDialog();YP=await ysdk.getPlayer({scopes:false});akYP();if(AK.ya(YP))return;
       clearTimeout(cloudT);cloudT=0;cloudReady=false;cloudTry=0;await cloudLoad(true);updCoins();await LB.submit();}catch(e){}LB.show(back);};}
 };
 
