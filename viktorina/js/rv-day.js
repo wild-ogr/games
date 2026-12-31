@@ -1,7 +1,7 @@
 /* rv-day.js — «Листок дня» Михалыча (революция «Весь двор отвечает», поток П4; журнал hobby-analytics/release-i/vk-rev-0611/RV-П4.md, план PLAN-VK.md §2.2, §7).
    ОДНО окно-листок отрывного календаря вместо двух всплывашек («Серия входа» + «Михалыч у подъезда»):
      дата крупно · «листок N-й подряд» (= серия входа js/today.js) · пословица дня (VMB_POSL, js/vmg-posl-data.js) ·
-     гостинец сам в копилку + маленькая «×2 за ролик» (#tdSerAd — уже в AD_BTN_SEL) · вопрос дня прямо на листке ·
+     гостинец сам в копилку (кнопка «×2 за ролик» убрана 31.12; #tdSerAd — только «вернуть счёт листков») · вопрос дня прямо на листке ·
      «вчера знали N из 10 соседей» (KNOW.of — П0) · после ответа «знают N из 10» и «Завтра спрошу про «…»» — обещание хранится и ВЫПОЛНЯЕТСЯ ·
      одна строка события (праздник → тема недели → новая тема) · строка «Дела дня N из 5 ›».
    На главном — карточка листка: homeSlots id 'rv-day' (место и вид — П5). На входе — не больше одного окна за день (листок):
@@ -91,7 +91,7 @@ function head(){var d=new Date(now()),n=leafNo();
 function giftRow(){var r=st(),g=null;try{g=giftState();}catch(e){}var a=gAmt(),h='';
   if(restoreOk){var x=ser();if(x&&x.canRestore&&adOk())return '<p class="rvd-g"><span>Были пропуски — листки пошли с '+(x.n+1)+'-го.</span><button class="btn rvd-ad" id="tdSerAd" type="button">📺 Вернуть '+(x.from+1)+'-й</button></p>';restoreOk=false;claimNow();a=gAmt();}
   if(!a)return '';
-  h='<p class="rvd-g"><span>🎁 Гостинец <b>+'+coinsTxt(a)+'</b> в копилке'+(r.x2===dk()?' · ×2 ✓':'')+'</span>'+(r.x2!==dk()&&adOk()?'<button class="btn rvd-ad" id="tdSerAd" type="button">📺 ×2</button>':'')+'</p>';
+  h='<p class="rvd-g"><span>🎁 Гостинец <b>+'+coinsTxt(a)+'</b> в копилке'+(r.x2===dk()?' · ×2 ✓':'')+'</span></p>'; // кнопка «📺 ×2» убрана 31.12 (ВИКТОРИНА-ТЕМЫ): 724 показа → 11 нажатий → 1 досмотр за 01.11–25.12; x2() оставлен, вернуть — кнопку id tdSerAd
   return h;}
 function yRow(){var r=st(),y=r.y;if(!isO(y)||!y.i||y.d>=dk())return '';var q=null;try{q=QI[y.i];}catch(e){}if(!q)return '';var k=know(q);
   return '<p class="rvd-y">'+(y.d===dk(-1)?'Вчера':'В прошлый раз')+' «'+esc(tn(q.t))+'»: '+(k.real?'знали ':'обычно знают ')+'<b>'+k.n10+' из 10</b> — '+(y.ok?'и ты в их числе ✓':'в тот раз мимо')+'</p>';}
