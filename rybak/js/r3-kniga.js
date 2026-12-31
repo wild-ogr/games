@@ -76,7 +76,7 @@ function first(key,d){var a=D()[key];return a&&a.length?a[0]:d;}
 function txt(key,ctx,d){try{if(W.R3T){var t=R3T.pick(key,ctx||{});if(t)return t;}}catch(e){}return d||'';}
 function sayP(t,ms){if(!t)return;try{say('petr',t,ms||4200);}catch(e){try{toast(t,ms||4200,true);}catch(x){}}}
 function U(){return S.r3kb;}
-var LSK='rybak-r3kn',YC=null;function lsGet(){try{var a=JSON.parse(localStorage.getItem(LSK)||'[]');return Array.isArray(a)?a.filter(function(x){return typeof x==='string';}):[];}catch(e){return[];}}
+var LSK='rybak-r3kn'+(window.AK&&AK.s||''),YC=null;function lsGet(){try{var a=JSON.parse(localStorage.getItem(LSK)||'[]');return Array.isArray(a)?a.filter(function(x){return typeof x==='string';}):[];}catch(e){return[];}}
 function Y(){var o=S.r3kc;if(!YC||YC.src!==o||YC.c0!==o.c||YC.f0!==o.f)YC={src:o,c0:o.c,f0:o.f,c:K.cardsTrim(K.unpackAll(o.c).concat(lsGet())),f:K.favUnpack(o.f),n:o.n};return YC;}
 function yFlush(){if(!YC||YC.src!==S.r3kc)return;var c=K.cardsTrim(YC.c),o=S.r3kc;o.c=K.packAll(c.slice(0,K.CLOUD_N));o.f=YC.f.slice(0,K.E().fav).map(K.favPack).join('');o.n=Math.max(o.n,YC.n||0);try{localStorage.setItem(LSK,JSON.stringify(c.slice(K.CLOUD_N)));}catch(e){}YC.c=c;YC.c0=o.c;YC.f0=o.f;}
 function zOn(g){g=g||G;try{if(K.Z.force.on)return!!g;return!!(g&&g.zor&&!g.tourn&&!g.cup&&!g.guest&&!g.demo&&W.ZOR&&ZOR.onFor(g));}catch(e){return false;}}
