@@ -106,7 +106,7 @@ if(rv){rv.innerHTML='📺 '+L('+1 жизнь за ролик','+1 life for a vid
 if(lf){var pr=(lf.textContent.match(/(\d+)\s*💰/)||[])[1];lf.innerHTML='❤️ '+L('+1 жизнь','+1 life')+(pr?' — '+pr+' 💰':'');life.appendChild(lf);}
 re.className='btn green rsw-main';re.textContent=L('Ещё раз','Try again');
 mp.className='btn sec rsw-2';
-var keep={'v3p-vyr':1,'v3p-place':1,'v3h-skip':1},extra=[],gone=[];
+var keep={'vyh-ad':1,'v3p-vyr':1,'v3p-place':1,'v3h-skip':1},extra=[],gone=[];
 [].slice.call(card.children).forEach(function(e){if(e===row||e.tagName==='H2'||e.classList.contains('shura'))return;var s=slotOf(e);
 if(keep[s])extra.push(e);else{hide(e);var t=txt(e);if(t)gone.push({k:s||'lose',t:t.slice(0,140)});}});
 row.innerHTML='';row.appendChild(re);if(life.children.length)row.appendChild(life);extra.forEach(function(e){row.appendChild(e);});row.appendChild(mp);
